@@ -20,3 +20,8 @@ pretty/*
 rom/*
 vanilla/*
 !vanilla/README.md
+
+# FF5 Ultimate: the user's GBA ROM and everything made from it
+vanilla_gba/*
+!vanilla_gba/README.md
+build/

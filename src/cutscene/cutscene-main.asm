@@ -473,6 +473,25 @@ CutsceneProg:
 
 ; ------------------------------------------------------------------------------
 
+; unused leftover bytes in the original japanese rom (stale data that the
+; developers' build never cleared); ripped only so the vanilla build matches
+; byte-for-byte
+.if !LANG_EN
+
+.segment "cutscene_stale1"
+
+; c3/0170
+        .incbin "stale_c30170.dat"
+
+.segment "cutscene_stale2"
+
+; c3/a06f
+        .incbin "stale_c3a06f.dat"
+
+.endif
+
+; ------------------------------------------------------------------------------
+
 .segment "cutscene_wram"
 
         fixed_block $4500

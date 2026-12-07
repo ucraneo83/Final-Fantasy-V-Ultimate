@@ -1,3 +1,22 @@
+# Final Fantasy V Ultimate
+
+The SNES Final Fantasy V rebuilt from the disassembly below, with the content
+of Final Fantasy V Advance and the PSX movies (MSU-1). Same approach as
+FF3 Ultimate: nothing copyrighted is committed; data, text and fonts come from
+your own ROMs at build time.
+
+- Plan: [docs/plan.md](docs/plan.md); status: [docs/status.md](docs/status.md).
+- Put the Japanese 1.0 ROM in `vanilla/` and run `make rip` once.
+- Put your FF5 Advance (USA) ROM in `vanilla_gba/ff5a.gba`.
+- `make check` builds the Japanese ROM and checks it matches the original.
+- `make gba-text` dumps the GBA script to `build/gba/` (never commit it).
+- Ripped files are not ignored by git (upstream layout): stage files by name,
+  or run `make distclean` before committing.
+
+The original disassembly README follows.
+
+---
+
 # Final Fantasy V Disassembly
 
 This is a disassembly of Final Fantasy V for the Super Famicom/SNES. It

@@ -17,7 +17,7 @@ ROMS = $(foreach V, $(VERSIONS), $(ROM_DIR)/$(V).sfc)
 # the SPC program
 SPC_PRG = src/sound/ff5-spc.dat
 
-.PHONY: all rip clean spc distclean rng lz cmp text world_tilemap \
+.PHONY: all rip check gba-text clean spc distclean rng lz cmp text world_tilemap \
 	battle_bg_tiles battle_bg_flip $(VERSIONS)
 
 # disable default suffix rules
@@ -36,6 +36,20 @@ setup:
 # rip data from ROMs
 rip: setup
 	$(PYTHON) tools/extract_assets.py
+
+# FF5 Ultimate: the user's FF5 Advance (USA) ROM, never committed
+GBA_ROM ?= vanilla_gba/ff5a.gba
+GBA_BUILD = build/gba
+
+# dump the whole GBA script (copyrighted text: build/ is untracked)
+gba-text: $(GBA_BUILD)/text.en.txt
+$(GBA_BUILD)/text.en.txt: $(GBA_ROM) tools/gba_text.py
+	mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_text.py $(GBA_ROM) > $@
+
+# build the japanese rom and check it against the original (regression base)
+check: ff5-jp
+	$(PYTHON) -I tools/check_rom.py $(FF5_JP_PATH) c1bc267d
 
 # shuffle the RNG table
 rng:

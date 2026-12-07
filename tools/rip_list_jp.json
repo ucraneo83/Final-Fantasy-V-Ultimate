@@ -325,8 +325,16 @@
       "asset_range": "0xC37B92-0xC37E4C"
     },
     {
+      "file_path": "src/cutscene/stale_c30170.dat",
+      "asset_range": "0xC30170-0xC301FF"
+    },
+    {
       "file_path": "src/cutscene/cutscene_code.bin.lz",
       "asset_range": "0xC37E4D-0xC3A06E"
+    },
+    {
+      "file_path": "src/cutscene/stale_c3a06f.dat",
+      "asset_range": "0xC3A06F-0xC3A2FF"
     },
     {
       "file_path": "src/gfx/map_pal/map_pal_%s.pal",
