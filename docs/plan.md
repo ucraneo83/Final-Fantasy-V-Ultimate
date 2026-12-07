@@ -29,17 +29,25 @@ movies are made from the user's PSX disc.
 
 ## Phases
 
-| Phase | Content |
-|---|---|
-| P0 Foundation | Disassembly (everything8215/ff5) building the Japanese ROM byte for byte; GBA script decoder; plan. **Done.** |
-| P1 English game | ROM expanded to 4 MB (HiROM, banks C0-FF); GBA fonts (dialogue, menu, 8x8) read at build; VWF for dialogue, field menus and battle; the whole GBA script imported (names, menu labels, dialogue, battle messages and dialogue, descriptions, map titles). Result: the SNES game, fully in Advance's English. |
-| P2 GBA data and fixes | Advance's changes to jobs, abilities, items, spells, monsters, shops and formations (table diffs against the GBA ROM); the SNES bugs Advance fixed. |
-| P3 New jobs | Gladiator, Cannoneer, Oracle, Necromancer: job and ABP data, commands and abilities, stat/equipment tables, menus, field and battle sprites for all five characters, where Advance hands them out. |
-| P4 New items, spells, monsters | Advance's new equipment and items, the Necromancer's Dark Arts, the new monsters (stats, AI, graphics). |
-| P5 New content | Sealed Temple, Cloister of the Dead and its boss rematches, Omega Mk.II, Neo Shinryu, Enuo; maps, events, dialogue, formations, chests. |
-| P6 Extras and menus | Bestiary, Music Player (unlocked by a cleared save), dash, Advance's Config options, the GBA menu look, cleared-game flag. Quicksave not ported (as FF3). |
-| P7 Movies | PSX opening and ending through MSU-1 (port of FF3 Ultimate's player and tools; needs the PSX disc). |
-| P8 Regression and play-tests | Vanilla build kept byte-exact (`make check`); data tables against both ROMs; event sweeps; full play-through. |
+Model and effort are suggestions, as in FF3 Ultimate: Opus · high for new
+engine code (65816 routines, renderers, battle commands, event conversion),
+Sonnet · medium for mechanical work (table diffs, porting finished tools,
+regression runs).
+
+| Phase | Content | Done when | Model · effort |
+|---|---|---|---|
+| P0 Foundation ✓ | Disassembly (everything8215/ff5) building the Japanese ROM byte for byte; GBA script decoder; plan | `make check` matches `C1BC267D` | Opus · high |
+| P1a Test harness | Headless Mesen2 harness for the SNES ROM and the GBA ROM (screenshots, RAM pokes, button input, traces), as FF3 Ultimate's `test/` | Both ROMs boot to the title headless; screenshots match | Sonnet · medium |
+| P1b ROM expansion | 4 MB HiROM (banks C0-FF), header, checksum; free banks for new code and text | Expanded ROM plays the same as vanilla (boot, field, battle, menu) | Sonnet · medium |
+| P1c Fonts and VWF | GBA dialogue, menu and 8x8 fonts read at build; new proportional dialogue renderer; VWF for field menus and battle names/lists | English test strings draw in all three places, widths as the GBA | Opus · high |
+| P1d Script import | Control-code map GBA→SNES; names, menu labels, dialogue, battle messages and dialogue, descriptions, map titles imported at build; text relocated to the free banks | Whole game in Advance's English; every entry's choices and variables match the Japanese entry | Opus · high |
+| P2 GBA data and fixes | Advance's changes to jobs, abilities, items, spells, monsters, shops and formations (table diffs against the GBA ROM); the SNES bugs Advance fixed | Changed tables equal the GBA's; vanilla tables unchanged otherwise | Sonnet · medium |
+| P3 New jobs | Gladiator, Cannoneer, Oracle, Necromancer: job and ABP data, commands and abilities, stat/equipment tables, menus, field and battle sprites for all five characters, where Advance hands them out | Each job obtained, mastered and used in battle on the debug ROM | Opus · high |
+| P4 New items, spells, monsters | Advance's new equipment and items, the Necromancer's Dark Arts, the new monsters (stats, AI, graphics) | All in menus, shops, battle; monster AI checked against the GBA | Opus · high |
+| P5 New content | Sealed Temple, Cloister of the Dead and its boss rematches, Omega Mk.II, Neo Shinryu, Enuo; maps, events, dialogue, formations, chests | Debug walkthrough of every new map and boss | Opus · high |
+| P6 Extras and menus | Bestiary, Music Player (unlocked by a cleared save), dash, Advance's Config options, the GBA menu look, cleared-game flag. Quicksave not ported (as FF3) | Each screen compared with GBA captures | Opus · high |
+| P7 Movies | PSX opening and ending through MSU-1 (port of FF3 Ultimate's player and tools; needs the PSX disc) | Both movies play; Start skips; no MSU-1 = normal game | Sonnet · medium |
+| P8 Regression and play-tests | Vanilla build kept byte-exact (`make check`); data tables against both ROMs; event sweeps; full play-through | Sweeps pass; your play-through | Sonnet · medium |
 
 Each phase keeps the vanilla Japanese build available (`make check`), so every
 engine change can be compared against the original game, as in FF3 Ultimate.
