@@ -22068,13 +22068,22 @@ RNGTbl:
 
 ; ===========================================================================
 
+.if ULTIMATE
+; FF5 Ultimate: free space in banks e0-ff (new code and data are placed here)
+.segment "ult_free"
+.endif
+
 .segment "snes_header"
 
 ; c0/ffc0
         .byte   "FINAL FANTASY 5      " ; rom title
         .byte   $21                     ; HiROM, SlowROM
         .byte   $02                     ; rom + ram + sram
+.if ULTIMATE
+        .byte   $0c                     ; rom size: 32 Mbit
+.else
         .byte   $0b                     ; rom size: 16 Mbit
+.endif
         .byte   $03                     ; sram size: 64 kbit
         .byte   $00                     ; destination: japan
         .byte   $c3                     ; publisher: squaresoft

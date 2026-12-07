@@ -23,6 +23,7 @@ CONST_INC = 1
 
         def_config LANG_EN, 0
         def_config BUGFIX_DECOMP, 0
+        def_config ULTIMATE, 0          ; FF5 Ultimate build (4 MB, Advance content)
 
 ; define language suffix
 .if LANG_EN

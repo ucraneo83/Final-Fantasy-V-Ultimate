@@ -9,7 +9,9 @@ LINK = ld65
 LINKFLAGS =
 
 # list of ROM versions
-VERSIONS = ff5-jp ff5-en
+# ff5-ult: FF5 Ultimate (japanese sources, 4 MB, Advance content); ff5-en
+# (RPGe) is still buildable on its own but is not part of FF5 Ultimate
+VERSIONS = ff5-jp ff5-ult
 OBJ_DIR = obj
 ROM_DIR = rom
 ROMS = $(foreach V, $(VERSIONS), $(ROM_DIR)/$(V).sfc)
@@ -18,7 +20,7 @@ ROMS = $(foreach V, $(VERSIONS), $(ROM_DIR)/$(V).sfc)
 SPC_PRG = src/sound/ff5-spc.dat
 
 .PHONY: all rip check gba-text clean spc distclean rng lz cmp text world_tilemap \
-	battle_bg_tiles battle_bg_flip $(VERSIONS)
+	battle_bg_tiles battle_bg_flip $(VERSIONS) ff5-en
 
 # disable default suffix rules
 .SUFFIXES:
@@ -77,16 +79,20 @@ distclean: clean
 # ROM filenames
 FF5_JP_PATH = $(ROM_DIR)/ff5-jp.sfc
 FF5_EN_PATH = $(ROM_DIR)/ff5-en.sfc
+FF5_ULT_PATH = $(ROM_DIR)/ff5-ult.sfc
 
 ff5-jp: $(FF5_JP_PATH)
 ff5-en: $(FF5_EN_PATH)
+ff5-ult: $(FF5_ULT_PATH)
 
 # set up target-specific variables
 ff5-jp: VERSION_EXT = jp
 ff5-en: VERSION_EXT = en
+ff5-ult: VERSION_EXT = ult
 
 ff5-jp: ASMFLAGS += -D ROM_VERSION=0
 ff5-en: ASMFLAGS += -D LANG_EN=1 -D ROM_VERSION=0
+ff5-ult: ASMFLAGS += -D ROM_VERSION=0 -D ULTIMATE=1
 
 %.lz: %
 	$(PYTHON) tools/ff5_compress.py $< lzss
@@ -100,6 +106,7 @@ INC_FILES = $(wildcard include/*.inc) $(wildcard include/*/*.inc)
 # target-specific object filenames
 OBJ_FILES_JP = $(foreach M,$(MODULES),$(OBJ_DIR)/$(M)-jp.o)
 OBJ_FILES_EN = $(foreach M,$(MODULES),$(OBJ_DIR)/$(M)-en.o)
+OBJ_FILES_ULT = $(foreach M,$(MODULES),$(OBJ_DIR)/$(M)-ult.o)
 
 LZ_LIST = $(wildcard src/field/overlay_prop/overlay_prop_*.dat) \
 $(wildcard src/field/sub_tilemap/*.dat) \
@@ -241,5 +248,15 @@ $(FF5_EN_PATH): cfg/ff5-en.cfg spc text_en cmp lz world_tilemap battle_bg_tiles 
 	@printf '.segment "cutscene_code_lz"\n.incbin "cutscene.lz"' > $(CUTSCENE_LZ_ASM)
 	$(ASM) --bin-include-dir $(LZ_DIR) $(CUTSCENE_LZ_ASM) -o $(CUTSCENE_LZ).o
 	$(LINK) $(LINKFLAGS) --dbgfile $(@:sfc=dbg) -m $(@:sfc=map) -o $@ -C $< $(OBJ_FILES_EN) $(CUTSCENE_LZ).o
+	@$(RM) -r $(LZ_DIR)
+	$(PYTHON) tools/fix_checksum.py $@
+
+$(FF5_ULT_PATH): cfg/ff5-ult.cfg spc text_jp cmp lz world_tilemap battle_bg_tiles battle_bg_flip $(OBJ_FILES_ULT)
+	@mkdir -p $(LZ_DIR) $(ROM_DIR)
+	$(LINK) $(LINKFLAGS) -o "" -C $< $(OBJ_FILES_ULT)
+	$(PYTHON) tools/encode_cutscene.py $(CUTSCENE_LZ:lz=bin) $(CUTSCENE_LZ)
+	@printf '.segment "cutscene_code_lz"\n.incbin "cutscene.lz"' > $(CUTSCENE_LZ_ASM)
+	$(ASM) --bin-include-dir $(LZ_DIR) $(CUTSCENE_LZ_ASM) -o $(CUTSCENE_LZ).o
+	$(LINK) $(LINKFLAGS) --dbgfile $(@:sfc=dbg) -m $(@:sfc=map) -o $@ -C $< $(OBJ_FILES_ULT) $(CUTSCENE_LZ).o
 	@$(RM) -r $(LZ_DIR)
 	$(PYTHON) tools/fix_checksum.py $@
