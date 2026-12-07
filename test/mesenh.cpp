@@ -23,6 +23,8 @@ void Stop();
 void Release();
 void SetEmulationFlag(EmulationFlags, bool);
 void SetDebugConfig(DebugConfig);
+void SetSnesConfig(SnesConfig);
+void SetGbaConfig(GbaConfig);
 int32_t LoadScript(char*, char*, char*, int32_t);
 void GetLog(char*, uint32_t);
 }
@@ -44,6 +46,18 @@ int main(int argc, char** argv) {
 	dc.ScriptAllowIoOsAccess = true;
 	dc.ScriptTimeout = 100;
 	SetDebugConfig(dc);
+	// deterministic runs: power on with zeroed RAM (Mesen's default is random)
+	SnesConfig sc = SnesConfig();
+	sc.RamPowerOnState = RamState::AllZeros;
+	sc.DisableFrameSkipping = true;               // screenshots of the exact frame
+	sc.Port1.Type = ControllerType::SnesController; // emu.setInput needs a pad
+	SetSnesConfig(sc);
+	GbaConfig gc = GbaConfig();
+	gc.RamPowerOnState = RamState::AllZeros;
+	gc.DisableFrameSkipping = true;
+	gc.SkipBootScreen = true;
+	gc.Controller.Type = ControllerType::GbaController;
+	SetGbaConfig(gc);
 	if(!LoadRom(argv[2], (char*)"")) { fprintf(stderr, "cannot load %s\n", argv[2]); return 2; }
 	if(LoadScript((char*)path.c_str(), (char*)dir.c_str(), (char*)script.c_str(), -1) < 0) {
 		fprintf(stderr, "cannot load script\n"); return 2;
