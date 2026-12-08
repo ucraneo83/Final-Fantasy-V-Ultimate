@@ -4014,6 +4014,10 @@ NotMagicCommand:
         cmp #$20	;drink
         beq Item
         cmp #$1F	;mix
+.if ::ULTIMATE
+        beq Mix
+        cmp #$60        ; Advance's Combine: two items as Mix
+.endif
         bne NotItem
 Mix:
         lda MenuData::SecondSelectedItem
@@ -26926,7 +26930,7 @@ CmdTableEx:
         .addr   CmdNotYet               ; $36 Condemn
         .addr   CmdNotYet               ; $37 Predict
         .addr   CmdOpenFire             ; $38 Open Fire
-        .addr   CmdNotYet               ; $39 Combine
+        .addr   CmdCombine               ; $39 Combine
         .addr   CmdBladeblitz           ; $3A Bladeblitz
         .addr   CmdFinisher             ; $3B Finisher
 
@@ -26978,7 +26982,7 @@ AtkTypeTarget_ext:
 AtkTypeEx:
         .addr   AtkNotYet, AtkFinisher, AtkNotYet, AtkNotYet    ; $80-$83
         .addr   AtkCannon                                       ; $84 cannon shot
-        .addr   AtkNotYet, AtkNotYet, AtkDrainTouch             ; $85-$87
+        .addr   AtkCombineShot, AtkNotYet, AtkDrainTouch        ; $85-$87
         .addr   AtkDark88, AtkDark89, AtkDark8A, AtkDark8B      ; $88-$8B
         .addr   AtkCurse, AtkDoomsday, AtkDemonRod, AtkNotYet   ; $8C-$8F
 
@@ -27900,6 +27904,297 @@ SpellTargetting_ext:
         plx
         plp
         rtl
+
+; ---------------------------------------------------------------------------
+; Combine (Cannoneer), Advance 0x058098, 0x05721C, 0x05BB50
+
+; ammo Buckshot, Blastshot, Blitzshot (Advance $100-$102) are Ultimate items
+; $79-$7B; the other item gives the kind of shot (Advance 0x05705C)
+.export CombineItems
+CombineItems:
+        .byte   $fc,$fd,$fe,$62,$5a,$5b,$e7,$ea,$eb,$f2,$f3,$f5,$f4,$f6,$ec,$ed
+
+; [ command $60: Combine: ammo + item -> special ability $6B + 3 x item +
+;   ammo (Advance's table 0x12CBF0), cast as Mix casts its result ]
+CmdCombine:
+        lda #$ff                        ; all enemies, whatever the menu's
+        sta MonsterTargets              ; target (Advance takes the
+        stz PartyTargets                ; command's, $48)
+        ldx AttackerOffset
+        lda CharStruct::SelectedItem,X
+        sta $0E
+        lda CharStruct::SecondSelectedItem,X
+        sta $0F
+        lda $0E                         ; which of the two is the ammo
+        sec
+        sbc #$79
+        cmp #3
+        bcc @ammo
+        lda $0E                         ; the second: swap
+        pha
+        lda $0F
+        sta $0E
+        pla
+        sta $0F
+        lda $0E
+        sec
+        sbc #$79
+        cmp #3
+        bcs @fail
+@ammo:  sta $10                         ; ammo 0-2
+        ldx #15
+:       lda f:CombineItems,X
+        cmp $0F
+        beq :+
+        dex
+        bpl :-
+        bra @fail
+:       txa                             ; 3 x item + ammo + $6B
+        asl
+        adc f:CombineIndex3,X           ; (x * 2 + x)
+        clc
+        adc $10
+        adc #$6b
+        sta TempSpell
+        stz TempAttachedSpell
+        stz TempSkipNaming
+        lda #$01
+        sta TempIsEffect
+        c2call CastSpell
+        jml BtlRts
+@fail:  jml CmdNotYet                   ; no shot: nothing happens
+
+CombineIndex3:
+        .byte   0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+
+; [ attack type $85: Combine shots ]
+; misses a target with Status3 bit 1; damage (shot formula, element or
+; creature crit by Param3), then by Param3 a status at Param1 % (darkness,
+; slow, confuse/poison/death by power, berserk, Attack51 for Vulner, old,
+; mini); parameters put back
+AtkCombineShot:
+        ldx TargetOffset
+        lda CharStruct::Status3,X
+        ora CharStruct::AlwaysStatus3,X
+        and #$02
+        beq :+
+        inc AtkMissed
+        jml BtlRts
+:       lda Param1
+        pha                             ; 3,s
+        lda Param2
+        pha                             ; 2,s
+        lda Param3
+        pha                             ; 1,s
+        cmp #$02
+        bne @k4
+        lda #$80                        ; humans
+        sta Param1
+        stz Param3
+        jsr ShotDamage
+        bra @after
+@k4:    cmp #$04
+        bne @kA
+        lda #$10                        ; dragons
+        sta Param1
+        stz Param3
+        jsr ShotDamage
+        bra @after
+@kA:    cmp #$0a
+        bne @k0
+        lda 3,s                         ; element in Param1
+        sta Param3
+        stz Param1
+        jsr ElementShot
+        jmp @end
+@k0:    stz Param1
+        stz Param3
+        jsr ShotDamage
+@after: stz AtkMissed
+        lda 3,s
+        sta Param1
+        lda 1,s
+        cmp #1
+        bne @c3
+        stz Param2                      ; darkness
+        lda #$01
+        sta Param3
+        jsr ShotRoll
+        bne @endj
+        c2call ApplyStatus1
+@endj:  jmp @end
+@c3:    cmp #3
+        bne @c5
+        jsr ShotRoll                    ; slow (two rolls, as Advance)
+        bne @endj
+        lda 3,s
+        sta Param1
+        lda #$63
+        sta Param2
+        lda #$04
+        sta Param3
+        jsr ShotRoll
+        bne @endj
+        c2call ApplyStatus3
+        jmp @end
+@c5:    cmp #5
+        bne @c6
+        lda #$63
+        sta Param2
+        jsr ShotRoll
+        bne @endj
+        lda 2,s                         ; by power: confuse, poison, death
+        cmp #$64
+        bcs @p2
+        lda #$10
+        sta Param3
+        c2call ApplyStatus2
+        jmp @end
+@p2:    cmp #$a0
+        bcs @p3
+        lda #$04
+        sta Param3
+        c2call ApplyStatus1
+        jmp @end
+@p3:    inc TargetDead
+        lda #$80
+        sta Param3
+        c2call ApplyStatus1
+        lda AtkMissed
+        bne @endk
+        lda #$ff
+        sta DamageToTarget+1
+@endk:  jmp @end
+@c6:    cmp #6
+        bne @c7
+        lda #$63                        ; berserk
+        sta Param2
+        lda #$08
+        sta Param3
+        jsr ShotRoll
+        bne @endk
+        c2call ApplyStatus2
+        jmp @end
+@c7:    cmp #7
+        bne @c8
+        jsr ShotRoll                    ; vulner: attack type $51
+        bne @endk
+        lda Param1
+        pha
+        lda Param2
+        pha
+        lda Param3
+        pha
+        lda 6,s
+        sta Param1
+        lda #$20
+        sta Param2
+        stz Param3
+        c2call Attack51
+        pla
+        sta Param3
+        pla
+        sta Param2
+        pla
+        sta Param1
+        jmp @end
+@c8:    cmp #8
+        bne @c9
+        lda #$80                        ; old
+        sta Param3
+        jsr ShotRoll
+        bne @end
+        c2call ApplyStatus2
+        bra @end
+@c9:    cmp #9
+        bne @end
+        lda #$10                        ; mini
+        sta Param3
+        jsr ShotRoll
+        bne @end
+        c2call ApplyStatus1
+@end:   pla
+        sta Param3
+        pla
+        sta Param2
+        pla
+        sta Param1
+        jml BtlRts
+
+; [ status roll at Param1 %: AtkMissed + 1 (and Z clear) on a miss ]
+ShotRoll:
+        c2call Random_0_99
+        cmp Param1
+        beq :+
+        bcc :+
+        inc AtkMissed
+:       lda AtkMissed
+        rts
+
+; [ Advance 0x05C8FC: Attack = Param2 + 0..Param2/8, M = level^2/256 + 4,
+;   Defense 0 ]
+ShotFormula:
+        lda Param2
+        lsr
+        lsr
+        lsr
+        ldx #0                          ; (clr_ax would clear A too)
+        c2call Random_X_A
+        clc
+        adc Param2
+        sta Attack
+        lda #0
+        adc #0
+        sta Attack+1
+        lda Level
+        sta $24
+        sta $25
+        c2call Multiply_8bit
+        lda $27                         ; level^2 / 256
+        clc
+        adc #4
+        sta M
+        stz M+1
+        stz Defense
+        stz Defense+1
+        rts
+
+; [ Advance 0x05CBE8: shot damage, element Param3, creature crit by Param1 ]
+ShotDamage:
+        lda AtkMissed
+        bne @null
+        lda Param3
+        sta AtkElement
+        jsr ShotFormula
+        c2call MultiTargetMod
+        c2call TargetStatusModMag
+        c2call ElementUpMod
+        c2call CheckCreatureCrit
+        lda AtkMissed
+        bne @null
+        c2call CalcFinalDamage
+@null:  lda MagicNull
+        beq :+
+        stz AtkMissed
+:       rts
+
+; [ Advance 0x05CAA8: elemental shot (single target formula) ]
+ElementShot:
+        lda AtkMissed
+        bne @null
+        lda Param3
+        sta AtkElement
+        jsr ShotFormula
+        c2call TargetStatusModMag
+        c2call ElementUpMod
+        c2call ElementDamageModMag
+        lda AtkMissed
+        bne @null
+        c2call CalcFinalDamage
+@null:  lda MagicNull
+        beq :+
+        stz AtkMissed
+:       rts
 
 ; [ attack type $8E: Demon's Rod, Advance 0x05C4AC ]
 ; the rod attack (type $3B) with Param2 0 and element $08 (Param3); the

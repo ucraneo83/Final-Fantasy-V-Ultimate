@@ -22,7 +22,8 @@ $7E:E000-$FF3F) and saves it right after each slot, at slot + $600.
 | $24 | 8 | not saved state: who killed each monster this battle (Dark Arts learning) |
 | $2C-$2F | 4 | free |
 | $30-$5F | 48 | not saved state: cursor memory of the battle lists of Dark Arts, Condemn, Predict (cleared each battle) |
-| $60-$AF | 80 | free |
+| $60 | 1 | not saved state: battle Mix menu in Combine mode |
+| $61-$AF | 79 | free |
 | $B0-$B3 | 4 | not saved state: the menu's tile copy (`mvn bank,$7E; rtl`, P3c) |
 | $B4-$BC | 9 | free |
 | $BD-$BF | 3 | battle scratch: Finisher element, Bladeblitz hands, Open Fire shot |

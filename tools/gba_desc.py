@@ -25,7 +25,8 @@ import ff5u_charmap  # noqa: E402
 WRAP = 27
 
 LISTS = (
-    ("ItemDescEn", 256, lambda i: 5264 + i),
+    # $79-$7C: Advance's items $100-$103 (P4, as gba_names.py)
+    ("ItemDescEn", 256, lambda i: 5264 + (0x100 + i - 0x79 if 0x79 <= i <= 0x7C else i)),
     # jobs 22-25: Advance's Necromancer, Oracle, Cannoneer, Gladiator (P3a)
     ("JobDescEn", 26, lambda i: 3571 + i if i < 20 else
      {20: 3595, 21: 3596, 22: 3591, 23: 3592, 24: 3593, 25: 3594}[i]),

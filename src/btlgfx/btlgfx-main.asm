@@ -51,7 +51,7 @@ SpellListFlags = $2f3c
 
 .if ULTIMATE
 .import BtlGetName_ext, DlgFontGfx, DlgFontWidth, JobName26, CmdMenuU
-.import SpellTargetting_ext, SchoolPropU
+.import SpellTargetting_ext, SchoolPropU, ItemModeFlags_ext
 SchoolProp := SchoolPropU
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
 BTLNAME_ITEM    = 0                     ; kinds of BtlGetName_ext (ex-main.asm)
@@ -1226,7 +1226,7 @@ _c1085a:
 ; [ clear the cursor positions of Advance's list menus (schools 9-11, $7E:FF70-
 ;   $FF9F, in the Ultimate block: not checksummed, cleared each battle) ]
 _c1UltCursorClear:
-        ldx     #$002f
+        ldx     #$0030                  ; (and the Combine flag, $ffa0)
         clr_a
 :       sta     $ff70,x
         dex
@@ -9842,7 +9842,11 @@ _c1455e:
         lda     $db4e
         ora     $db4f
         beq     @45b3
+.if ULTIMATE
+        jsl     ItemModeFlags_ext       ; (Combine: its own eligible items)
+.else
         lda     $2b34,x
+.endif
         bra     @45b6
 @45b3:  lda     $2c34,x
 @45b6:  and     $7a
@@ -10223,6 +10227,9 @@ _c147b6:
 @47b6:  stz     $cfc3
         stz     $db4e
         stz     $db4f
+.if ULTIMATE
+        stz     $ffa0                   ; not Combine
+.endif
         lda     #$04
         sta     $cdfa
         lda     #$04
@@ -11942,7 +11949,20 @@ _c154f1:
         .repeat 16
         .addr   _c14676
         .endrep
-        .addr   _c1DarkArtsMenu,_c14676,_c14676,_c14676
+        .addr   _c1DarkArtsMenu,_c14676,_c1CombineMenu,_c14676
+
+; [ battle command menu $22: combine (the mix menu, Combine's items) ]
+_c1CombineMenu:
+        jsr     _c147b6
+        lda     #$01
+        sta     $ffa0                   ; Combine (cleared by _c147b6)
+        lda     #$08
+        sta     $f891
+        lda     #$01
+        sta     $cfc3
+        inc
+        sta     $db4e
+        rts
 
 ; [ battle command menu $20: dark arts (list state $1e) ]
 _c1DarkArtsMenu:
@@ -12565,7 +12585,11 @@ _c1594e:
         phx
         lda     $cfd4
         tax
+.if ULTIMATE
+        jsl     ItemModeFlags_ext       ; (Combine: its own eligible items)
+.else
         lda     $2b34,x
+.endif
         plx
         and     #$02
         jne     @5a97
@@ -12611,7 +12635,11 @@ _c1594e:
         jsr     _c15ad0
         lda     $2734,x
         sta     $d0d0
+.if ULTIMATE
+        jsl     ItemModeFlags_ext
+.else
         lda     $2b34,x
+.endif
         sta     $d0d1
         lda     $2c34,x
         sta     $d0d2
@@ -12669,7 +12697,11 @@ _c1594e:
         bra     @5a6f
 @5a6d:  lda     #$10
 @5a6f:  sta     $92
+.if ULTIMATE
+        jsl     ItemModeFlags_ext
+.else
         lda     $2b34,x
+.endif
         and     $92
         beq     @5a9a
         bra     @5a97
@@ -13147,7 +13179,11 @@ _c15e3b:
         beq     @5e6f
         cmp     #$01
         beq     @5e66
+.if ULTIMATE
+        jsl     ItemModeFlags_ext
+.else
         lda     $2b34,x
+.endif
         and     #$02
         beq     @5e7a
         bra     @5e76

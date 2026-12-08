@@ -288,6 +288,19 @@ Plan: docs/plan.md.
   is imported for the SNES monsters; its new monsters and bosses come with
   P5. Tested: a Necromancer kills a Zombie Dragon (formation patched for
   the test): "Gained Evil Mist!", learned bit 3 set.
+- Combine (Cannoneer, command $60, Advance 0x058098 and attack type $85,
+  0x05BB50): Advance's ammo (its items $100-$102) are Ultimate items
+  $79-$7B (unused SNES weapon slots; the Medal of Smiting $103 is $7C),
+  with Advance's names and descriptions. Battle menu $22 is the SNES Mix
+  menu with Combine's eligible items (ammo and the 16 items of Advance's
+  0x05705C); the two items are used up as Mix's; shot = special ability
+  $6B + 3 x item + ammo, cast at all enemies; attack type $85 (shot
+  formula, element or creature crit, status at Param1 % by kind) and the
+  48 special ability names (Advance's name table is shifted there).
+  Tested on three Goblins: Flame Shot (Buckshot + Flame Scroll) kills all
+  three; Chaos Shot (Buckshot + Dark Matter) ~800 damage and Confuse on two
+  of three (75 % each); Chaos Cannon's Death misses (Goblins are immune).
+  The Mix menu still asks for a target (ignored).
 - Fixed in passing: the c2call macro defines an anonymous label, so a
   branch to `:+` must never cross it (named labels in the dispatch chains).
 - Seen in passing: the battle "Miss" sprite is still Japanese (P6, GBA

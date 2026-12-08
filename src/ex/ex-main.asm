@@ -727,6 +727,34 @@ SchoolPropU:
         .byte   $8c,$93,$80,$ff,$00,$00,$00,$00
         .byte   $94,$96,$90,$ff,$00,$00,$00,$00
 
+; [ btlgfx item lists: A = the item's "can't" flags ($2b34), or in Combine
+;   mode (flag $7e:ffa0) $00 for ammo ($79-$7b) and Combine's 16 items,
+;   $ff for others ]
+.export ItemModeFlags_ext
+.import CombineItems
+ItemModeFlags_ext:
+        lda     f:$7effa0
+        bne     @comb
+        lda     f:$7e2b34,x
+        rtl
+@comb:  phx
+        lda     f:$7e2734,x             ; item id
+        cmp     #$79
+        bcc     :+
+        cmp     #$7c
+        bcc     @yes
+:       ldx     #15
+:       cmp     f:CombineItems,x
+        beq     @yes
+        dex
+        bpl     :-
+        plx
+        lda     #$ff
+        rtl
+@yes:   plx
+        lda     #$00
+        rtl
+
 ; [ menu _c2d304: copy one 32-byte sprite tile, X = source, Y = 7E:dest ]
 ; The SNES picks the source bank among d2, d3 and d4; Ultimate's 26-job
 ; sprites are in banks e8-eb. Bank = $e2 + carry of the address add; the

@@ -38,7 +38,9 @@ import ff5u_charmap  # noqa: E402
 
 TABLES = {
     # name: (gba index for entry i, or a function)
-    "item_name": lambda i: 3311 + i,
+    # $79-$7C (unused SNES weapon slots): Advance's items $100-$103
+    # (Buckshot, Blastshot, Blitzshot, Medal of Smiting), P4
+    "item_name": lambda i: 3311 + (0x100 + i - 0x79 if 0x79 <= i <= 0x7C else i),
     "magic_name": lambda i: 4579 + i,
     "attack_name": lambda i: 4666 + i if i < 152 else ATTACK_OLD.get(i),
     "monster_name": lambda i: 4859 + i,
@@ -117,6 +119,8 @@ def main():
             icon = jp.startswith("{") and len(entry) and (entry[0] >= 0xE3 or entry[0] == 0xFF)
             if name == "attack_name" and 156 <= i <= 168:
                 icon = False        # Advance's Dark Arts and Predict ranks
+            if name == "item_name" and 0x79 <= i <= 0x7C:
+                icon = False        # Advance's ammo and medal (not weapons)
             head = entry[:1] if icon else b""
             room = size - len(head)
             short = shorten(en, room)
@@ -143,6 +147,24 @@ def main():
                     pairs[body] = enc(en)
                 names.append(en)
             open(os.path.join(out, f"{name}_ult_ex.dat"), "wb").write(data)
+        if name == "special_ability_name":
+            # Advance's records 105-179 (P4): its name table is shifted
+            # against the records there: Combine shots ($6B-$9A) and Oath's
+            # demons ($9B-$9E) by 2, Predict outcomes ($A0-$A9) by 3,
+            # Condemn's names at $AA-$B1 as they are; none for the timers
+            # ($69-$6A, $9F)
+            def special_new(r):
+                if 0x6B <= r <= 0x9E:
+                    return 5609 + r - 2
+                if 0xA0 <= r <= 0xA9:
+                    return 5609 + r - 3
+                if 0xAA <= r <= 0xB3:
+                    return 5609 + r
+                return None
+            for r in range(len(names), 180):
+                k = special_new(r)
+                en = re.sub(r"\{[0-9A-F]{3}\}", "", gba_str(k)) if k else ""
+                names.append(en)
         if name == "job_name":
             # Advance's four jobs as Ultimate jobs 22-25 (P3a): 26 names of
             # 8 bytes in JobName26, full names appended

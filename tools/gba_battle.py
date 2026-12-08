@@ -47,8 +47,8 @@ def main():
     # Cannoneer's Open Fire (attack type $84): shot index by random 0-15,
     # shots of 12 bytes (status 1-4, power, message, kill flag)
     # battle menu for each command (99): Advance's own menus $20-$23 (Dark
-    # Arts, Predict, Combine, Condemn); $21-$23 are "none" until ported
-    rows("CmdMenuU", [bytes(b if b < 0x21 else 0 for b in g[0x132E08:0x132E08 + 99])])
+    # Arts, Predict, Combine, Condemn); $21 and $23 are "none" until ported
+    rows("CmdMenuU", [bytes(b if b < 0x21 or b == 0x22 else 0 for b in g[0x132E08:0x132E08 + 99])])
     rows("CannonIndex", [g[0x12CE84:0x12CE84 + 16]])
     rows("CannonShots", [g[0x12CE54 + 12 * k:0x12CE54 + 12 * k + 12] for k in range(4)])
     # Gladiator's Finisher: outcome (0 fails, 1 fights, 2 Finisher) by
