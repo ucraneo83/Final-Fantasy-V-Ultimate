@@ -14,6 +14,7 @@ byte 0; docs/gba_map.md):
   CmdMenuU         99       battle menu of each command
   CannonIndex      16       Open Fire: random 0-15 -> shot
   CannonShots     4 x 12    Open Fire shots
+  FinisherRows    5 x 16    Finisher outcome by job level and random
 
 Usage: python3 -I gba_battle.py <gba> <out.asm>
 """
@@ -46,6 +47,9 @@ def main():
     rows("CmdMenuU", [bytes(b if b < 0x20 else 0 for b in g[0x132E08:0x132E08 + 99])])
     rows("CannonIndex", [g[0x12CE84:0x12CE84 + 16]])
     rows("CannonShots", [g[0x12CE54 + 12 * k:0x12CE54 + 12 * k + 12] for k in range(4)])
+    # Gladiator's Finisher: outcome (0 fails, 1 fights, 2 Finisher) by
+    # Gladiator job level 0-4 (rows) and random 0-15
+    rows("FinisherRows", [g[0x12CE94 + 16 * k:0x12CE94 + 16 * k + 16] for k in range(5)])
     open(sys.argv[2], "w").write("\n".join(lines) + "\n")
 
 

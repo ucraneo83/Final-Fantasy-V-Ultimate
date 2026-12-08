@@ -21,7 +21,7 @@
 
 .if ULTIMATE
 .import CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU
-.import CannonIndex, CannonShots
+.import CannonIndex, CannonShots, FinisherRows
 BattleCmdProp           := CmdPropU
 BattleCmdDelay          := CmdDelayU
 BattleCmdStatBonus      := CmdStatBonusU
@@ -26857,7 +26857,7 @@ CmdTableEx:
         .addr   CmdOpenFire             ; $38 Open Fire
         .addr   CmdNotYet               ; $39 Combine
         .addr   CmdBladeblitz           ; $3A Bladeblitz
-        .addr   CmdNotYet               ; $3B Finisher
+        .addr   CmdFinisher             ; $3B Finisher
 
 ; [ DispatchAttack: A = attack type, set $08-$0A to its routine ]
 ; Advance's encoding: $00-$8F, $7E always misses, $7F does nothing
@@ -26905,7 +26905,7 @@ AtkTypeTarget_ext:
 
 ; Advance's attack types $80-$8F (bank E0, return with jml BtlRts)
 AtkTypeEx:
-        .addr   AtkNotYet, AtkNotYet, AtkNotYet, AtkNotYet      ; $80-$83
+        .addr   AtkNotYet, AtkFinisher, AtkNotYet, AtkNotYet    ; $80-$83
         .addr   AtkCannon                                       ; $84 cannon shot
         .addr   AtkNotYet, AtkNotYet, AtkNotYet                 ; $85-$87
         .addr   AtkNotYet, AtkNotYet, AtkNotYet, AtkNotYet      ; $88-$8B
@@ -26927,6 +26927,7 @@ AtkTypeEx:
 :
 .endmacro
 
+ULT_SAVE        = $7eff40               ; Ultimate save block (docs/save.md)
 ULT_SHOT        = $7effff               ; Open Fire's shot (0-15), Ultimate block + $BF
 
 ; [ command $5F: Open Fire (routine $38), Advance 0x0584D4 ]
@@ -27153,6 +27154,139 @@ BladeblitzHand:
         inc ProcSequence
         c2call GFXCmdDamageNumbers
         rts
+
+; [ command $62: Finisher (routine $3B), Advance 0x057714 ]
+; outcome = FinisherRows[Gladiator job level][random 0-15]: 0 "Attempt
+; failed..." (message $70), 1 a normal attack (Fight, or Double Lance with a
+; Twin Lance, item $1E, in a hand), 2 Finisher (record $62, attack type
+; $81). Not ported: Advance's own animations ($A8/$A9, ability $53: placeholder
+; $01) and its counter +0x1109A.
+CmdFinisher:
+        c2call Random_0_99
+        and #$0f
+        pha
+        lda AttackerIndex               ; Gladiator (job 25) level: Ultimate block
+        asl3
+        clc
+        adc #2+3*2
+        tax
+        lda f:ULT_SAVE+1,x              ; high byte: llll aaaa
+        lsr4
+        cmp #5
+        bcc :+
+        lda #4
+:       asl4                            ; row * 16
+        sta $0e
+        pla
+        clc
+        adc $0e
+        tax
+        lda f:FinisherRows,x
+        bne :+
+        jmp @fail
+:       cmp #1
+        bne :+
+        jmp @fight
+:       lda #$62                        ; Finisher
+        c2call CopyAbilityInfo
+        c2call GetTargets
+        c2call CheckMultiTarget
+        c2call CheckRetarget
+        c2call BuildTargetBitmask
+        lda #$62                        ; name: Finisher
+        c2call GFXCmdAttackNameA
+        lda #$01                        ; animation: Advance's $53 in P3c
+        c2call GFXCmdAbilityAnim
+        c2call MagicAtkTypeSingleTarget
+        c2call FinishCommand
+        jml GFXCmdDamageNumbers
+@fight: ldx AttackerOffset
+        lda CharStruct::RHWeapon,X
+        cmp #$1e                        ; Twin Lance
+        beq @lance
+        lda CharStruct::LHWeapon,X
+        cmp #$1e
+        beq @lance
+        jml FightCommand
+@lance: jml CommandTable33
+@fail:  lda MessageBoxOffset
+        tax
+        lda #$70                        ; "Attempt failed..."
+        sta MessageBoxes,X
+        jml GFXCmdMessage
+
+; [ attack type $81: Finisher, Advance 0x05B850 ]
+; 9999 damage of the Gladiator's element (Bartz wind, Lenna water, Galuf
+; and Krile earth, Faris fire): absorbed heals, nullified misses, halved
+; 4999, a weakness kills (not heavy monsters: death status, hit 100%)
+FIN_ELEMENT     = $7efffd
+AtkFinisher:
+        ldx AttackerOffset
+        lda CharStruct::CharRow,X
+        and #$07
+        tax
+        lda f:@elem,x
+        sta f:FIN_ELEMENT
+        lda #<9999
+        sta DamageToTarget
+        lda #>9999
+        sta DamageToTarget+1
+        ldx TargetOffset
+        lda f:FIN_ELEMENT
+        and CharStruct::EAbsorb,X
+        beq :+
+        inc AtkHealed
+        bra @apply
+:       lda f:FIN_ELEMENT
+        and CharStruct::EBlock,X
+        bne @miss
+        lda f:FIN_ELEMENT
+        and CharStruct::EImmune,X
+        bne @miss
+        lda f:FIN_ELEMENT
+        and CharStruct::EHalf,X
+        beq :+
+        lda #<4999
+        sta DamageToTarget
+        lda #>4999
+        sta DamageToTarget+1
+        bra @apply
+:       lda f:FIN_ELEMENT
+        and CharStruct::EWeak,X
+        beq @apply
+        inc TargetDead
+        bra @apply
+@miss:  inc AtkMissed
+@apply: lda AtkHealed
+        beq :+
+        lda DamageToTarget              ; absorbed: heal instead
+        sta HealingToTarget
+        lda DamageToTarget+1
+        sta HealingToTarget+1
+        stz DamageToTarget
+        stz DamageToTarget+1
+        bra @kill
+:       lda AtkMissed
+        beq @kill
+        stz DamageToTarget
+        stz DamageToTarget+1
+@kill:  lda TargetDead                  ; Advance 0x05C88C
+        beq @done
+        ldx TargetOffset
+        lda CharStruct::CreatureType,X
+        and #$20                        ; heavy: no instant death
+        bne @done
+        lda #$80
+        sta Param1                      ; hit 100%
+        sta Param3                      ; death
+        c2call ApplyStatus1
+        lda AtkMissed
+        bne @done
+        lda #$ff
+        ora DamageToTarget+1
+        sta DamageToTarget+1
+@done:  jml BtlRts
+@elem:  .byte   $40,$80,$20,$01,$20
 
 ; not ported yet: do nothing, as attack type $7F
 CmdNotYet:
