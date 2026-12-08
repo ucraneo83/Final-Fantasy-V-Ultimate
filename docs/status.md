@@ -212,7 +212,7 @@ Plan: docs/plan.md.
   0x05A3D0, attack types $82, $83) comes with them; Combine (menu $22,
   attack type $85) needs Advance's items above $FF.
 
-## P3c: the new jobs' graphics (in progress, 2026-12-08)
+## P3c: the new jobs' graphics (2026-12-08)
 - Battle sprites and palettes of Advance's four jobs for the five
   characters, made at build (`tools/gba_sprites.py`): Advance's sprite
   sheets (LZ77, pointers at 0x130008, 57 tiles of which the SNES uses 48 in
@@ -226,6 +226,11 @@ Plan: docs/plan.md.
   Gladiator), Lenna, Faris and Krile as Oracles, the main menu with each
   new job, a Knight unchanged, the job screen with 26 sprites.
 - The field sprite does not depend on the job (as the SNES).
+- Animations: the new commands use SNES ability animations (fight for
+  Bladeblitz, Finisher and Open Fire, Release's for Oath). Advance's own
+  ($50-$54, its summon for Oath) are not a SNES-style table of routines
+  (no matching pointer table in its ROM): left for later polish (P8), with
+  credits poses ($46+) for the four jobs if Advance's ending shows them.
 
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160
