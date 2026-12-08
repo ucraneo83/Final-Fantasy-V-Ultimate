@@ -106,7 +106,19 @@ INC_FILES = $(wildcard include/*.inc) $(wildcard include/*/*.inc)
 # target-specific object filenames
 OBJ_FILES_JP = $(foreach M,$(MODULES),$(OBJ_DIR)/$(M)-jp.o)
 OBJ_FILES_EN = $(foreach M,$(MODULES),$(OBJ_DIR)/$(M)-en.o)
-OBJ_FILES_ULT = $(foreach M,$(MODULES),$(OBJ_DIR)/$(M)-ult.o)
+OBJ_FILES_ULT = $(foreach M,$(MODULES),$(OBJ_DIR)/$(M)-ult.o) $(OBJ_DIR)/ex-ult.o
+
+# FF5 Ultimate extension module (banks e0-ff); its GBA-derived data is made
+# under build/gba at build time from the user's GBA ROM
+EX_SRC := $(wildcard src/ex/*)
+EX_GBA_DATA = $(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin
+$(OBJ_DIR)/ex-ult.o: $(EX_SRC) $(INC_FILES) $(EX_GBA_DATA)
+	@mkdir -p $(OBJ_DIR)
+	$(ASM) $(ASMFLAGS) --bin-include-dir $(GBA_BUILD) -l $(@:o=lst) src/ex/ex-main.asm -o $@
+
+$(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin &: $(GBA_ROM) tools/gba_font.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_font.py $(GBA_ROM) $(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin
 
 LZ_LIST = $(wildcard src/field/overlay_prop/overlay_prop_*.dat) \
 $(wildcard src/field/sub_tilemap/*.dat) \

@@ -39,6 +39,10 @@ inc_lang "text/job_desc_%s.inc"
 .import InitSound_ext, ExecSound_ext
 
 .import WindowPal, WindowGfx, BigFontGfx, KanjiGfx, TimerFontGfx
+.if ULTIMATE
+.import DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
+.import DlgLoadGlyph_ext
+.endif
 .import MapBG3Gfx, MapBG3GfxPtrs, MapGfx, MapGfxPtrs
 .import MapPal, MapAnimGfx, MapSpritePal, MapOverlayGfx
 .import MapSpritePal_8, VehiclePal, MapSpritePal_bf05
@@ -13352,7 +13356,7 @@ _c07241:
         jsr     DrawObjSprites
         jsr     DrawOverlaySprites
         ldy     $ab
-.if ::LANG_EN
+.if ::LANG_EN || ::ULTIMATE
         cpy     #$00f0
 .else
         cpy     #$0040
@@ -13410,8 +13414,8 @@ _c07241:
 
 ; [ load dialogue text ]
 
-.if LANG_EN
-        DLG_WIDTH = $f0
+.if LANG_EN || ULTIMATE
+        DLG_WIDTH = $f0                 ; ultimate: 4 lines of $3c (ex-main.asm)
         wDlgBuf = $1b00
         wDlgDakutenBuf = $1c00
 .else
@@ -13515,6 +13519,8 @@ _c084af:
 .if LANG_EN
         jsl     _e02ee6
         nop3
+.elseif ULTIMATE
+        jsl     DlgNextLine_ext
 .else
         and     #$fff0
         clc
@@ -14178,7 +14184,7 @@ _8d3e:  ldy     $ab
 .else
         cmp     #$00
         bne     _8d99
-        lda     #$40
+        lda     #DLG_WIDTH
         sta     $ab
 .endif
         jmp     _8e07
@@ -14194,7 +14200,7 @@ _8d9d:  lda     $a8
         jsr     DrawOverlaySprites
         lda     $a8
         clc
-.if ::LANG_EN
+.if ::LANG_EN || ::ULTIMATE
         adc     #$10
 .else
         adc     #$0d
@@ -14209,6 +14215,10 @@ _8d9d:  lda     $a8
         nop8
         nop3
 ::_c08dcd:
+.elseif ::ULTIMATE
+        tya
+        jsl     DlgRenderNextLine_ext
+        beq     _8e07
 .else
         tya
         and     #$f0
@@ -14231,6 +14241,11 @@ _8d9d:  lda     $a8
 _8de1:  lda     wDlgDakutenBuf,y
         xba
         lda     wDlgBuf,y
+.if ::ULTIMATE
+        longa
+        sta     $1cf0                   ; wDlgCode (ex-main.asm)
+        shorta
+.endif
         iny
         sty     $ab
         jsr     _c08f01
@@ -14240,6 +14255,8 @@ _8de1:  lda     wDlgDakutenBuf,y
 .if ::LANG_EN
         jsl     _e02de0
         nop
+.elseif ::ULTIMATE
+        jsl     DlgAdvance_ext
 .else
         clc
         adc     #$0d
@@ -14389,6 +14406,10 @@ _c08f01:
 @8f01:  longa
         cmp     #$0100
         bcs     @8f2c
+.if ULTIMATE
+        jsl     DlgLoadGlyph_ext        ; english letter
+        rts
+.endif
 
 ; katakana or hiragana
         asl3
@@ -14449,7 +14470,7 @@ _c08f54:
         sta     wDlgBuf,x
         stz     wDlgDakutenBuf,x
         inx
-.if LANG_EN
+.if LANG_EN || ULTIMATE
         cpx     #$0100
 .else
         cpx     #$0040
@@ -22067,11 +22088,6 @@ RNGTbl:
         .incbin "rng_tbl.dat"
 
 ; ===========================================================================
-
-.if ULTIMATE
-; FF5 Ultimate: free space in banks e0-ff (new code and data are placed here)
-.segment "ult_free"
-.endif
 
 .segment "snes_header"
 

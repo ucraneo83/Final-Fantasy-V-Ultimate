@@ -10,6 +10,28 @@ Plan: docs/plan.md.
 | 4 MB ROM (P1b) | `make` builds `rom/ff5-ult.sfc` (4 MB HiROM, banks E0-FF free, `ULTIMATE=1`). Against vanilla: title, New Game and the prologue, 12,000 frames, all 25 screenshots identical. |
 | GBA script (P0) | `make gba-text` decodes the whole FF5 Advance script (6009 strings) from `vanilla_gba/ff5a.gba` to `build/gba/text.en.txt` (untracked). Same format as FF6 Advance: `TEXT` bank at `0x36DD54`, dialogue font at `0x3ED9B0`, strings end with code `0x0D`. |
 
+## P1c: English dialogue renderer (in progress)
+- The Japanese field renderer already draws at pixel level (a glyph shifted
+  into a 32-pixel buffer, 16-pixel blocks sent to VRAM); it always advanced
+  13 px. The Ultimate build keeps it and changes, under `ULTIMATE`: the glyph
+  source (GBA dialogue font, `tools/gba_font.py`, made at build from the GBA
+  ROM into `build/gba/`), the advance (the GBA width of each letter), and the
+  page buffer (4 lines of 60 bytes at $1B00, as RPGe; $1AD1-$1CFF is never
+  touched in the prologue). New code: `src/ex/ex-main.asm` (bank E0).
+- Encoding: Japanese control codes unchanged ($00 end, $01 new line, waits,
+  names, items); letters $20-$AC = GBA glyph + $20; the MTE word codes stay
+  available for a dictionary later.
+- Text width stays 208 px (13 blocks of 16 px): widening needs the window
+  frame, yes/no and gil tiles ($3D0-$3FF) moved; for later (GBA look). The
+  importer re-wraps the 438 of 6642 GBA lines (6.6%) wider than 208 px.
+- Tested: the king's first prologue line replaced at run time
+  (`test/dlg_poke.py` + `PRGPOKE`): four lines of English in the GBA font,
+  proportional, correct line starts and page end. A line wider than 208 px is
+  cut at the window edge (the importer must prevent it).
+- Left: letter shadow (the Japanese window has none; FF3 kept the GBA shadow),
+  names and items inside dialogue (still kana tables), map title centering
+  (by character count), menus and battle text.
+
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160
   entries), ability names, battle messages and battle dialogue, commands and
