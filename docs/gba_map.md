@@ -241,6 +241,17 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
   with a mode of its own, 0x099560). The SNES list menu shows the 130-entry
   battle spell list ($2D34, flags $2F3C) scrolled to a school: the three
   new lists need entries past 130 (P4, with the new spells).
+- Battle list menus (0x0962C4, switch on the list id at +0xC86C, 35
+  cases, the SNES `_c13a96`): ids 9-$11 open the magic list with school
+  0-8, as the SNES; Advance adds $1F Dark Arts (school 9, 0x099638), $20
+  Condemn (school 10, 0x099614), $21 Predict (school 11, 0x0995F0), $22
+  Combine (0x0995E0). School table 0x132DC0 (6 bytes: first, last, rows):
+  0 spellblade 00-11, 1 white 12-23, 2 black 24-35, 3 time 36-47, 4
+  summon 48-56, 5 blue 5F-7D, 6 song 57-5E, 7 red 12-35, 8 x-magic 00-56,
+  9 Dark Arts 7F-88, 10 Condemn 8C-93, 11 Predict 94-96 (three ranks). So
+  Advance's battle spell list has about 151 entries per character (the
+  SNES `CharSpells`, $2D34: ID, Level, MP, Targetting, Flags x 130, 650
+  bytes a character).
 - Special ability records by attack type: $82 0x61-0x6A (10: countdown in
   Param2, status in Param3), $83 0xA0-0xA9 (Predict's outcomes Cleansing
   ... Pestilence, Param1 0-7), $85 0x6B-0x9A (Combine's 48 shots, Flame
