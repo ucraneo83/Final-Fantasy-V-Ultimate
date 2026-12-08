@@ -17,7 +17,8 @@ SNES dialogue glyph (field renderer, LoadGlyph): 24 bytes, 16x12 pixels,
 Japanese window draws no shadow).
 
 SNES code = GBA glyph number + 0x20 (0x20-0xAC); codes up to 0xFF are
-written, unused ones blank.
+written, unused ones blank, except $AD: an em dash (the GBA draws it with a
+control code, $0C7), 8 px wide.
 
 Usage: python3 -I gba_font.py <gba> <glyphs.bin> <widths.bin> [font offset]
 """
@@ -73,6 +74,13 @@ def main():
         else:
             gfx += bytes(24)
             widths.append(0)
+    # $AD: em dash, one row across 7 pixels at the middle of the lowercase
+    dash = [[0] * 16 for _ in range(12)]
+    for x in range(7):
+        dash[6][x] = 1
+    i = 0xAD - FIRST
+    gfx[i * 24:(i + 1) * 24] = snes_glyph(dash)
+    widths[i] = 8
     open(sys.argv[2], "wb").write(gfx)
     open(sys.argv[3], "wb").write(widths)
 

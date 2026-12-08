@@ -15,7 +15,8 @@
 .include "const.inc"
 
 .export DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
-.export DlgLoadGlyph_ext
+.export DlgFlush_ext, DlgNmiUndo_ext
+.export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 
 ; ---------------------------------------------------------------------------
 
@@ -26,6 +27,13 @@ DLG_WIDTH = DLG_LINE * 4
 
 ; code of the letter being drawn (dakuten:code), set by the field renderer
 wDlgCode := $1cf0
+
+; set when the partly drawn 16-pixel block was queued (DlgFlush_ext)
+wDlgFlush := $1cf4
+
+; bank of the current dialogue (the japanese buffer area $19d3-$1a52 is free
+; in the english build; RPGe used the same byte)
+wDlgBank := $19d5
 
 ; field ram
 FIELD_GLYPH_BUF := $1973        ; 4 columns x 12 rows, 1bpp
@@ -67,6 +75,9 @@ FIELD_GLYPH_BUF := $1973        ; 4 columns x 12 rows, 1bpp
 .a8
 .i16
 .proc DlgRenderNextLine_ext
+        xba                             ; b = 0: the caller uses tax (16-bit)
+        lda     #0
+        xba
         ldx     #0
 :       inx2                            ; x = (line + 1) * 2
         sec
@@ -112,10 +123,54 @@ NextLineTbl:
 
 ; ---------------------------------------------------------------------------
 
+; [ show the partly drawn block before a pause ]
+
+; the field nmi sends one finished 16-pixel block per frame ($a7) and moves
+; the vram pointer ($a9) on; letters in an unfinished block would stay hidden
+; during a pause (the japanese script put a space before every pause). this
+; queues the unfinished block once; DlgNmiUndo_ext then moves the pointer
+; back, so the block is sent again when it is finished. a, x, y kept.
+
+.proc DlgFlush_ext
+        php
+        shorta
+        pha
+        lda     $a8
+        beq     :+                      ; nothing drawn in this block
+        inc     $a7
+        lda     #1
+        sta     wDlgFlush
+:       pla
+        plp
+        rtl
+.endproc
+
+; ---------------------------------------------------------------------------
+
+; [ nmi: undo the vram pointer move after sending an unfinished block ]
+
+.proc DlgNmiUndo_ext
+        php
+        shorta
+        lda     wDlgFlush
+        beq     :+
+        stz     wDlgFlush
+        longa
+        lda     $a9
+        sec
+        sbc     #$0040
+        sta     $a9
+:       plp
+        rtl
+.endproc
+
+; ---------------------------------------------------------------------------
+
 ; [ load a letter's graphics into the field glyph buffer ]
 
-; a16 in: letter code ($20-$ff); out: a8, glyph in $1973-$198a, $198b-$19a2
-; cleared (same as the japanese kana path)
+; a16 in: letter code ($20-$ff); out: a8 with b = 0, glyph in $1973-$198a,
+; $198b-$19a2 cleared (same as the japanese kana path; the renderer's wait
+; code relies on b = 0)
 
 .a16
 .i16
@@ -128,6 +183,7 @@ NextLineTbl:
         clc
         adc     $0d
         tax
+        lda     #0                      ; leave b = 0, as the japanese code does
         shorta
         ldy     #0
 :       lda     f:DlgFontGfx,x
@@ -143,6 +199,59 @@ NextLineTbl:
 
 ; ---------------------------------------------------------------------------
 
+; [ get pointer to dialogue ]
+
+; a16 in: dialogue index; out: $b1 = offset in its bank, wDlgBank = bank
+
+.a16
+.i16
+.proc DlgGetPtr_ext
+        sta     $b1
+        asl
+        clc
+        adc     $b1
+        tax
+        lda     f:DlgEnPtrs,x
+        sta     $b1
+        shorta
+        lda     f:DlgEnPtrs+2,x
+        sta     wDlgBank
+        longa
+        rtl
+.endproc
+
+; ---------------------------------------------------------------------------
+
+; [ read a dialogue byte ]
+
+; x in: offset in the dialogue's bank; a8 out: the byte (DlgReadByte1: x + 1)
+
+.a8
+.i16
+.proc DlgReadByte1_ext
+        inx
+        jsl     DlgReadByte_ext
+        dex
+        rtl
+.endproc
+
+.proc DlgReadByte_ext
+        phb
+        lda     wDlgBank
+        pha
+        plb
+        lda     a:$0000,x
+        plb
+        cmp     #0                      ; flags from the byte (callers test them)
+        rtl
+.endproc
+
+; ---------------------------------------------------------------------------
+
+; english field dialogue (GBA script, tools/gba_dlg_import.py, made at build)
+DlgEnPtrs:
+        .incbin "dlg_en_ptrs.bin"
+
 ; english dialogue font (GBA dialogue font, made at build by tools/gba_font.py
 ; from the user's FF5 Advance ROM): codes $20-$ff, 24 bytes each
 DlgFontGfx:
@@ -153,3 +262,9 @@ DlgFontWidth:
         .incbin "dlg_width.bin"
 
 ; ---------------------------------------------------------------------------
+
+.segment "dlg_en"
+
+; c-bank-aligned english dialogue text (e1/0000-)
+DlgEn:
+        .incbin "dlg_en.bin"

@@ -41,7 +41,8 @@ inc_lang "text/job_desc_%s.inc"
 .import WindowPal, WindowGfx, BigFontGfx, KanjiGfx, TimerFontGfx
 .if ULTIMATE
 .import DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
-.import DlgLoadGlyph_ext
+.import DlgFlush_ext, DlgNmiUndo_ext
+.import DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 .endif
 .import MapBG3Gfx, MapBG3GfxPtrs, MapGfx, MapGfxPtrs
 .import MapPal, MapAnimGfx, MapSpritePal, MapOverlayGfx
@@ -500,6 +501,9 @@ _036c:  lda     $a5
 :       lda     $a7
         beq     :+
         jsr     _c08e23
+.if ::ULTIMATE
+        jsl     DlgNmiUndo_ext
+.endif
 
 :       jsr     _c08f78       ; draw yes/no indicator
         lda     $9f
@@ -13343,6 +13347,8 @@ _c07241:
         ldx     $b1
 .if ::LANG_EN
         jsl     _e02d60
+.elseif ::ULTIMATE
+        jsl     DlgReadByte_ext
 .else
         lda     f:Dlg,x
 .endif
@@ -13392,6 +13398,8 @@ _c07241:
 .if ::LANG_EN
         jsl     _e02d40
         nop4
+.elseif ::ULTIMATE
+        jsl     DlgGetPtr_ext
 .else
         asl
         tax
@@ -13431,6 +13439,8 @@ LoadDlgText:
 _842b:  ldx     $b1
 .if ::LANG_EN
         jsl     _e02d60
+.elseif ::ULTIMATE
+        jsl     DlgReadByte_ext
 .else
         lda     f:Dlg,x
 .endif
@@ -13469,6 +13479,8 @@ _c08466:
         ldy     $ab
 .if LANG_EN
         jsl     _e02d60
+.elseif ULTIMATE
+        jsl     DlgReadByte_ext
 .else
         lda     f:Dlg,x
 .endif
@@ -13482,6 +13494,8 @@ _c08477:
         ldy     $ab
 .if LANG_EN
         jsl     _e02d60
+.elseif ULTIMATE
+        jsl     DlgReadByte_ext
 .else
         lda     f:Dlg,x
 .endif
@@ -13490,6 +13504,8 @@ _c08477:
         iny
 .if LANG_EN
         jsl     _e02d60
+.elseif ULTIMATE
+        jsl     DlgReadByte_ext
 .else
         lda     f:Dlg,x
 .endif
@@ -13790,6 +13806,8 @@ _c08a6a:
 _8a73:
 .if LANG_EN
         jsl     _e02dd0
+.elseif ULTIMATE
+        jsl     DlgReadByte1_ext
 .else
         lda     f:Dlg+1,x
 .endif
@@ -14161,6 +14179,9 @@ _8d3e:  ldy     $ab
         iny
         sty     $ab
 .endif
+.if ::ULTIMATE
+        jsl     DlgFlush_ext            ; show the letters before the pause
+.endif
 @8d6e:  jsr     WaitVBlank
         jsr     DrawPlayerSprite
         jsr     DrawObjSprites
@@ -14184,6 +14205,9 @@ _8d3e:  ldy     $ab
 .else
         cmp     #$00
         bne     _8d99
+.if ::ULTIMATE
+        jsl     DlgFlush_ext            ; show the last letters
+.endif
         lda     #DLG_WIDTH
         sta     $ab
 .endif
@@ -19316,6 +19340,8 @@ EventCmd_ad:
         ldx     $b1
 .if LANG_EN
         jsl     _e02d60
+.elseif ULTIMATE
+        jsl     DlgReadByte_ext
 .else
         lda     f:Dlg,x   ; dialog
 .endif
@@ -19326,7 +19352,7 @@ EventCmd_ad:
 @bb6c:  jsr     _c08d3b
         jsr     WaitVBlank
         ldy     $ab
-.if LANG_EN
+.if LANG_EN || ULTIMATE
         cpy     #$00f0
 .else
         cpy     #$0040
@@ -20411,6 +20437,8 @@ EventCmd_f0:
         ldx     $b1
 .if LANG_EN
         jsl     _e02d60
+.elseif ULTIMATE
+        jsl     DlgReadByte_ext
 .else
         lda     f:Dlg,x
 .endif
@@ -20421,7 +20449,7 @@ EventCmd_f0:
 @c2e2:  jsr     _c08d3b
         jsr     WaitVBlank
         ldy     $ab
-.if LANG_EN
+.if LANG_EN || ULTIMATE
         cpy     #$00f0
 .else
         cpy     #$0040

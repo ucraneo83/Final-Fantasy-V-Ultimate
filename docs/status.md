@@ -32,6 +32,33 @@ Plan: docs/plan.md.
   names and items inside dialogue (still kana tables), map title centering
   (by character count), menus and battle text.
 
+## P1d: field dialogue imported (2026-12-08)
+- Advance reordered its script: 87 new entries in front, the five identical
+  inn messages merged into one, new lines inserted, and its events use a
+  format of their own (no SNES event bytes found, raw or LZ77). The mapping
+  SNES id -> GBA id is found by content (`tools/gba_dlg_align.py`: banded
+  alignment on speakers, name/item/gil/spell variables, digits and length,
+  merges only for identical Japanese entries) and committed as numbers only
+  (`assets/dlg_map.txt`, 2160 entries; 1 hand fix: 8 "unlocked"). Checked:
+  the 14 most uncertain pairs, 14 random pairs, the start and the end.
+- `tools/gba_dlg_import.py` converts each mapped GBA entry at build (170 KB,
+  banks E1-E3, 24-bit pointers): portraits dropped, boxes become 4-line pages
+  (a box ends with new lines to the next page), lines wider than 208 px are
+  word-wrapped (centering spaces trimmed first), the Japanese wait values are
+  kept where both versions have as many waits, `{0B8}` (close without a key)
+  is kept only where the Japanese entry has `{page}`, em dash glyph $AD.
+- Engine: all dialogue reads go through `DlgReadByte_ext` (bank in $19D5, as
+  RPGe), `DlgGetPtr_ext`, page checks for the 240-byte page (show, inn,
+  yes/no). Two fixes found by the test: the wait code needs the accumulator's
+  high byte clear (the Japanese glyph loader leaves it 0); letters before a
+  pause stayed hidden (a 16-pixel block is sent only when full): before a
+  pause and at the end the unfinished block is sent once and the NMI moves the
+  VRAM pointer back (`DlgFlush_ext`, `DlgNmiUndo_ext`).
+- Tested: the prologue from New Game to the pirate ship (16,000 frames):
+  every line in Advance's English, timed scenes advance by themselves, letters
+  before pauses shown. Not yet: Bartz's name, item and spell names inside
+  dialogue (still the Japanese name tables), map titles, the rest of the game.
+
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160
   entries), ability names, battle messages and battle dialogue, commands and

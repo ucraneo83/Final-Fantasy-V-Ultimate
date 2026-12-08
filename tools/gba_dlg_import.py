@@ -1,0 +1,224 @@
+"""Import the FF5 Advance field dialogue into the FF5 Ultimate encoding.
+
+The output is copyrighted text: it is written under build/ at build time from
+the user's ROMs and never committed. Only assets/dlg_map.txt (numbers: SNES
+dialogue id -> GBA text id, made by tools/gba_dlg_align.py) is committed.
+
+Encoding (field renderer, src/ex/ex-main.asm):
+  $00 end, $01 new line, $02 Bartz's name, $0C short wait, $0F close the page
+  without a key press, $10 gil, $11 item, $12 spell, $17 n wait n,
+  $20-$AC letters (GBA glyph + $20), $AD em dash (made by tools/gba_font.py).
+A page is 4 lines; a line holds at most 208 px and 59 bytes.
+
+GBA codes: $08E new line, $0B7 wait for a key (end of a box), $0D1 end of a
+speaker's box, $0A5-$0B2 portraits (dropped), $0B3 name, $0B4 item, $0B5 gil,
+$0B6 spell, $0B8 close without a key (kept only where the Japanese entry has
+{page}), $0B9 short wait, $0BA-$0BD timed waits (the Japanese {wait:n} values
+are kept when both have as many waits), $0C7 em dash, $0CB/$0CC buttons.
+
+Usage: python3 -I gba_dlg_import.py <gba> <dlg_jp.json> <dlg_map.txt>
+                                     <out data.bin> <out ptrs.bin> [report]
+"""
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gba_text      # noqa: E402
+import gba_font      # noqa: E402
+
+BASE_BANK = 0xE1         # dialogue data starts at E1/0000 (cfg/ff5-ult.cfg)
+LINE_PX = 208
+LINE_BYTES = 59
+LINES = 4
+EM_DASH = 0xAD
+WAIT_DEFAULT = {0xBA: 1, 0xBB: 3, 0xBC: 4, 0xBD: 6}
+VAR_PX = {0x02: 36, 0x10: 30, 0x11: 80, 0x12: 60}   # name, gil, item, spell
+BUTTONS = {0xCB: "B", 0xCC: "X"}
+
+
+class Line:
+    def __init__(self):
+        self.codes = []      # list of (kind, value): ("c", code) or ("ctl", bytes)
+
+    def text_px(self, widths):
+        px = 0
+        for kind, v in self.codes:
+            if kind == "c":
+                px += widths.get(v, 0)
+            elif kind == "var":
+                px += VAR_PX[v]
+        return px
+
+
+def gba_boxes(codes):
+    """Split a GBA string into boxes (lists of lines of tokens)."""
+    boxes, box, line = [], [], []
+    for c in codes:
+        if 0xA5 <= c <= 0xB2 or c == 0xD1:
+            continue
+        if c == 0x8E:
+            box.append(line)
+            line = []
+        elif c == 0xB7:
+            box.append(line)
+            boxes.append(box)
+            box, line = [], []
+        else:
+            line.append(c)
+    if line or box:
+        box.append(line)
+        boxes.append(box)
+    # a box starting with a new line right after the previous box: the GBA
+    # writes "{0B7}{08E}" between boxes; drop that leading empty line
+    for b in boxes[1:]:
+        if len(b) > 1 and not b[0]:
+            b.pop(0)
+    return boxes
+
+
+def convert(codes, jp, widths, space_w, log):
+    jp_waits = [int(n) for n in re.findall(r"\{wait:(\d+)\}", jp)]
+    gba_waits = [c for c in codes if 0xBA <= c <= 0xBD]
+    use_jp_waits = len(jp_waits) == len(gba_waits)
+    keep_page = "{page}" in jp
+    wait_i = 0
+    out = bytearray()
+    boxes = gba_boxes(codes)
+    for bi, box in enumerate(boxes):
+        # tokens per line
+        lines = []
+        tail = bytearray()       # waits / page flag: placed at the end of the box
+        for raw in box:
+            toks = []
+            for c in raw:
+                if c < 0x8D:
+                    toks.append(("c", c + 0x20))
+                elif c == 0xB3:
+                    toks.append(("var", 0x02))
+                elif c == 0xB4:
+                    toks.append(("var", 0x11))
+                elif c == 0xB5:
+                    toks.append(("var", 0x10))
+                elif c == 0xB6:
+                    toks.append(("var", 0x12))
+                elif c == 0xC7:
+                    toks.append(("c", EM_DASH))
+                elif c in BUTTONS:
+                    for ch in BUTTONS[c]:
+                        toks.append(("c", ch_code[ch]))
+                elif c == 0xB9:
+                    toks.append(("ctl", bytes([0x0C])))
+                elif 0xBA <= c <= 0xBD:
+                    n = jp_waits[wait_i] if use_jp_waits else WAIT_DEFAULT[c]
+                    wait_i += 1
+                    tail += bytes([0x17, n])
+                elif c == 0xB8:
+                    if keep_page:
+                        tail += b"\x0f"
+                else:
+                    log.append(f"unknown code {c:#x}")
+            lines.append(toks)
+        # fit lines to the window: strip centering spaces, then word-wrap
+        fitted = []
+        for toks in lines:
+            while toks and toks[-1] == ("c", ch_code[" "]):
+                toks.pop()
+
+            def px(t):
+                return sum(widths.get(v, 0) if k == "c" else VAR_PX[v] if k == "var" else 0
+                           for k, v in t)
+            while px(toks) > LINE_PX and toks and toks[0] == ("c", ch_code[" "]):
+                toks.pop(0)
+            while px(toks) > LINE_PX or len(toks) > LINE_BYTES:
+                # break at the last space that fits
+                w, cut = 0, None
+                for k, (kind, v) in enumerate(toks):
+                    w += widths.get(v, 0) if kind == "c" else VAR_PX.get(v, 0) if kind == "var" else 0
+                    if w > LINE_PX or k >= LINE_BYTES:
+                        break
+                    if (kind, v) == ("c", ch_code[" "]):
+                        cut = k
+                if cut is None:
+                    log.append("line too wide, no space to break")
+                    break
+                fitted.append(toks[:cut])
+                toks = toks[cut + 1:]
+            fitted.append(toks)
+        # emit the box
+        for li, toks in enumerate(fitted):
+            if li:
+                out.append(0x01)
+            for kind, v in toks:
+                out += bytes([v]) if kind in ("c", "var") else v
+        last = bi == len(boxes) - 1
+        out += tail
+        if last:
+            out.append(0x00)
+        else:
+            # move to the next page: from line n of a page, 5 - n new lines
+            n = (len(fitted) - 1) % LINES + 1
+            out += bytes([0x01] * (LINES + 1 - n))
+    return bytes(out)
+
+
+ch_code = {}
+
+
+def main():
+    gba_rom, jp_json, map_txt, out_bin, out_ptrs = sys.argv[1:6]
+    report = sys.argv[6] if len(sys.argv) > 6 else None
+    g = open(gba_rom, "rb").read()
+    _, glyphs = gba_font.read_font(g, gba_font.DLG_FONT)
+    widths = {i + 0x20: w for i, (w, _) in enumerate(glyphs)}
+    widths[EM_DASH] = 8
+    dec = gba_text.load_table(g)
+    for code, ch in dec.items():
+        ch_code.setdefault(chr(ch), code + 0x20)
+    ptrs = gba_text.strings(g)
+    jp = json.load(open(jp_json, encoding="utf8"))["text"]
+    mapping = {}
+    for line in open(map_txt):
+        if line.startswith("#"):
+            continue
+        s, j = line.split()[:2]
+        mapping[int(s)] = int(j)
+    data = bytearray()
+    ptr_tbl = bytearray()
+    cache = {}
+    rep = []
+    for i in range(len(jp)):
+        j = mapping[i]
+        log = []
+        if j in cache:
+            enc = cache[j]
+        else:
+            enc = convert(list(gba_text.codes(g, ptrs[j])), jp[i], widths,
+                          widths[ch_code[" "]], log)
+        # keep each entry inside one bank
+        if (len(data) & 0xFFFF) + len(enc) > 0x10000:
+            data += bytes(0x10000 - (len(data) & 0xFFFF))
+        if j in cache:
+            off = cache_off[j]
+        else:
+            off = len(data)
+            data += enc
+            cache[j] = enc
+            cache_off[j] = off
+        ptr_tbl += bytes([off & 0xFF, (off >> 8) & 0xFF, BASE_BANK + (off >> 16)])
+        if log:
+            rep.append(f"{i} -> {j}: " + "; ".join(log))
+    open(out_bin, "wb").write(data)
+    open(out_ptrs, "wb").write(ptr_tbl)
+    if report:
+        with open(report, "w") as f:
+            f.write("\n".join(rep) + "\n")
+    print(f"dialogue: {len(jp)} entries, {len(data)} bytes, {len(rep)} with notes",
+          file=sys.stderr)
+
+
+cache_off = {}
+
+if __name__ == "__main__":
+    main()
