@@ -175,7 +175,7 @@ Plan: docs/plan.md.
   be all zeros (an all-zero slot counts as a save and the load menu then
   skips New Game); it is a copy of the Japanese ROM's random file.
 
-## P3b: the new commands in battle (in progress, 2026-12-08)
+## P3b: the new commands in battle (2026-12-08)
 - Ultimate uses Advance's attack encoding (attack type $00-$8F in byte 4,
   "hits dead targets" in byte 0 bit 2): item and attack records are written
   that way, battle commands (99), special abilities (170), command delays,
@@ -206,10 +206,11 @@ Plan: docs/plan.md.
   ApplyGear instead, which those same tests read. Tested: the bit is set
   for a Necromancer and a Knight with Undead, not for a plain Knight. Two
   more Advance calls sit in its own new attack code and come with it.
-- Left: Condemn, Predict (the Oracle's countdown: Advance 0x058968,
-  0x05A334, 0x05A3D0, hooked in its timer tick), Combine; attack types $82,
-  $83, $85; the battle menus of Dark Arts, Predict, Combine and Condemn;
-  Dark Arts spells (with P4's spells).
+- Moved to P4: Dark Arts, Condemn and Predict open Advance's list menus
+  $1F-$21, which need battle spell lists past the SNES's 130 entries
+  (docs/gba_map.md); Predict's countdown (Advance 0x058968, 0x05A334,
+  0x05A3D0, attack types $82, $83) comes with them; Combine (menu $22,
+  attack type $85) needs Advance's items above $FF.
 
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160

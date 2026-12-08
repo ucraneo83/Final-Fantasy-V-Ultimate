@@ -204,5 +204,35 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
   (+0x1D47C = $FF) if the Oracle is dead, stone or zombie; the countdown
   messages ($48-$6E "Countdown to ...", $71-$7A "The future brings ...") and
   the delayed effect are handled elsewhere in Advance's turn loop (to find).
+- Advance's character structure, command block: +0x65 ActionFlag, +0x66
+  Command, +0x67 MonsterTargets, +0x68 PartyTargets, +0x6A SelectedItem
+  (u16), +0x6C SelectedItem (byte), +0x6D the second action (0x093A30,
+  0x0F1090). The SNES block is $56-$5F, so shifts differ inside it
+  (CreatureType $65 is at +0x79).
+- Condemn (routine $36, 0x0583B0): as the SNES special-ability commands
+  (Animals, Gaia): TempSpell = SelectedItem, the 8-byte record of
+  SpecialPropU[TempSpell] copied to the attack info, the selected targets,
+  then CastSpell.
+- Battle menus (0x096C0C, switch at 0x096C98 on the command's menu id, 36
+  cases): $01-$09 the SNES magic menus, which open the list menu 0x09731C
+  with list ids 9-$11 as the SNES ($CD39: spellblade 9 ... x-magic $11);
+  Advance adds $20 Dark Arts (list $1F), $21 Predict (list $21), $23
+  Condemn (list $20) on the same list menu, and $22 Combine (the item menu
+  with a mode of its own, 0x099560). The SNES list menu shows the 130-entry
+  battle spell list ($2D34, flags $2F3C) scrolled to a school: the three
+  new lists need entries past 130 (P4, with the new spells).
+- Special ability records by attack type: $82 0x61-0x6A (10: countdown in
+  Param2, status in Param3), $83 0xA0-0xA9 (Predict's outcomes Cleansing
+  ... Pestilence, Param1 0-7), $85 0x6B-0x9A (Combine's 48 shots, Flame
+  Shot ... Mini Cannon), $84 Open Fire, $80 Bladeblitz, $81 Finisher.
+  Advance's special names are shifted against the records (Combine -2,
+  Predict -3).
+- Undead (0x05726C): party target with Undead ($A1) in a slot or a
+  Necromancer (GBA job 20); called after each SNES undead test (8 in the
+  attack types) and in two of Advance's own attack routines (0x059500,
+  0x05CB60).
+- ABP Up / EXP Up (0x0573A0, 0x0573F8): value * 150 / 100 for a character
+  with $A2 / $A4 in a slot, called from the victory loot code (0x0E27AE,
+  0x0E2836).
 - Combine (routine $39) and the Dark Arts menu ($20) need Advance's items
   above $FF (Cannoneer shots) and spells: with P4.
