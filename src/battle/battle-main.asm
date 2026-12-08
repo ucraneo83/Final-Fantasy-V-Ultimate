@@ -12465,10 +12465,16 @@ APLoop:
         lda ActiveParticipants,Y
         beq NextAP
         inc $10			;count of active chars
+.if ::ULTIMATE
+        jsl ApAdd_ext		;AP + encounter ap (x1.5 with ABP Up), 16-bit
+        .a16
+        .res 4, $ea
+.else
         longa
         clc
         lda CharStruct::AP,X
         adc $0E			;encounter ap
+.endif
         bcc :+
         lda #$FFFF		;cap at 65535
 :       sta CharStruct::AP,X
@@ -12497,6 +12503,10 @@ ExpLoop:
         tay
         lda ActiveParticipants,Y
         beq NextExp
+.if ::ULTIMATE
+        jsl ExpAdd_ext			;Exp + VictoryExp (x1.5 with EXP Up)
+        .res 24, $ea
+.else
         clc
         lda CharStruct::Exp,X
         adc VictoryExp
@@ -12507,6 +12517,7 @@ ExpLoop:
         lda CharStruct::Exp+2,X
         adc VictoryExp+2
         sta CharStruct::Exp+2,X
+.endif
         sec
         lda CharStruct::Exp,X		;cap exp at 9999999
         sbc #$7F
@@ -24221,8 +24232,14 @@ Sub1000FromStats:
         ora Bodywear::Properties,Y
         ora Accessory::Properties,Y
         ora RHShield::Properties,Y
+.if ::ULTIMATE
+        jsl ArmorProps_ext	;+ undead with Advance's Undead or Necromancer
+        nop
+        nop
+.else
         ora LHShield::Properties,Y
         sta CharStruct::ArmorProperties,X
+.endif
         clr_ax
         stx Temp
         stx Temp+2		;reusing memory that was TempStats
@@ -27336,6 +27353,92 @@ BackRowSkip_ext:
 @no:    lda #0
         rtl
 @yes:   lda #1
+@ret:   rtl
+
+; [ carry set if ability A is in an ability slot of the character at X ]
+SlotAbility:
+        cmp CharStruct::BattleCommands+1,X
+        beq @yes
+        cmp CharStruct::BattleCommands+2,X
+        beq @yes
+        cmp CharStruct::BattleCommands+3,X
+        beq @yes
+        clc
+        rts
+@yes:   sec
+        rts
+
+; [ ApplyGear: ArmorProperties, with the undead armor bit ($02) for a
+;   character with Undead ($A1) in an ability slot or a Necromancer ]
+; Advance (0x05726C) adds this test after each SNES undead test (creature
+; type bit 0 or undead armor) for party targets: setting the armor bit
+; covers the same eight tests.
+ArmorProps_ext:
+        ora LHShield::Properties,Y
+        pha
+        lda CharStruct::Job,X
+        cmp #22                 ; Necromancer
+        beq @undead
+        lda #$a1
+        jsr SlotAbility
+        bcc @done
+@undead:
+        pla
+        ora #$02
+        pha
+@done:  pla
+        sta CharStruct::ArmorProperties,X
+        rtl
+
+; [ GetLootExp AP: A16 = AP + encounter AP ($0E), carry on overflow ]
+; ABP Up ($A2) gives 150% (Advance 0x0573A0: ap * 150 / 100)
+ApAdd_ext:
+        lda #$a2
+        jsr SlotAbility
+        longa
+        lda $0E
+        bcc @add
+        lsr
+        clc
+        adc $0E
+@add:   clc
+        adc CharStruct::AP,X
+        .a8
+        rtl
+
+; [ GetLootExp: Exp += VictoryExp, + VictoryExp / 2 with EXP Up ($A4) ]
+; (Advance 0x0573F8: exp * 150 / 100, per character)
+ExpAdd_ext:
+        clc
+        lda CharStruct::Exp,X
+        adc VictoryExp
+        sta CharStruct::Exp,X
+        lda CharStruct::Exp+1,X
+        adc VictoryExp+1
+        sta CharStruct::Exp+1,X
+        lda CharStruct::Exp+2,X
+        adc VictoryExp+2
+        sta CharStruct::Exp+2,X
+        lda #$a4
+        jsr SlotAbility
+        bcc @ret
+        lda VictoryExp+2
+        lsr
+        pha
+        lda VictoryExp+1
+        ror
+        pha
+        lda VictoryExp
+        ror
+        clc
+        adc CharStruct::Exp,X
+        sta CharStruct::Exp,X
+        pla
+        adc CharStruct::Exp+1,X
+        sta CharStruct::Exp+1,X
+        pla
+        adc CharStruct::Exp+2,X
+        sta CharStruct::Exp+2,X
 @ret:   rtl
 
 ; not ported yet: do nothing, as attack type $7F

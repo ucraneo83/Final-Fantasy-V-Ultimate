@@ -197,11 +197,19 @@ Plan: docs/plan.md.
   battle check (both maps; Advance 0x0A3684), with Advance's dungeon
   encounter rates. Not yet seen in play: the encounter changes (the test
   savestate rides a chocobo; P8).
+- ABP Up and EXP Up (Advance 0x0573A0, 0x0573F8: x150/100 per character
+  with the ability, rounded down) in GetLootExp. Tested on the Wing Raptor
+  (its EXP poked to 101): 5 ABP and 101 EXP without, 7 and 151 with.
+- Undead ($A1, and Necromancers): Advance adds "party member with Undead or
+  a Necromancer" (0x05726C) after each of the eight SNES undead tests
+  (creature type or undead armor); Ultimate sets the undead armor bit in
+  ApplyGear instead, which those same tests read. Tested: the bit is set
+  for a Necromancer and a Knight with Undead, not for a plain Knight. Two
+  more Advance calls sit in its own new attack code and come with it.
 - Left: Condemn, Predict (the Oracle's countdown: Advance 0x058968,
   0x05A334, 0x05A3D0, hooked in its timer tick), Combine; attack types $82,
   $83, $85; the battle menus of Dark Arts, Predict, Combine and Condemn;
-  the passives (Undead, ABP Up, Read Ahead, EXP Up, Lure, Long Reach); Dark
-  Arts spells (with P4's spells).
+  Dark Arts spells (with P4's spells).
 
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160
