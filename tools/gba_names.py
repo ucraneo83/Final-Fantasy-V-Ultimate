@@ -44,7 +44,8 @@ TABLES = {
     "monster_name": lambda i: 4859 + i,
     "monster_special_name": lambda i: 2482 + i,
     "status_name": lambda i: 5787 + i,
-    "battle_cmd_name": lambda i: 2936 + i,
+    # commands $57-$62 (Advance's new jobs) are at 2936 + id - 4
+    "battle_cmd_name": lambda i: 2936 + i if i < 0x57 else 2936 + i - 4,
     "passive_ability_name": lambda i: 2443 + i,
     "special_ability_name": lambda i: 5609 + i,
     "job_name": lambda i: 3597 + i if i < 20 else {20: 3621, 21: 3622}[i],
@@ -125,6 +126,21 @@ def main():
                     job_pairs[body] = enc(en)
         assert len(data) == len(jpdat), name
         open(os.path.join(out, f"{name}_ult.dat"), "wb").write(data)
+        # Advance's new commands ($60-$62) and passives ($A1-$A6) (P3a): the
+        # 99 command and 39 passive names in the fixed layout, for bank D1's
+        # free space (*_ult_ex.dat); their full names follow in the lists
+        extra = {"battle_cmd_name": range(len(js["text"]), 0x63),
+                 "passive_ability_name": range(len(js["text"]), 0x27)}.get(name, ())
+        if extra:
+            for i in extra:
+                en = gba_str(fn(i))
+                short = shorten(en, size)
+                body = enc(short)
+                data += body + b"\xff" * (size - len(body))
+                if short != en:
+                    pairs[body] = enc(en)
+                names.append(en)
+            open(os.path.join(out, f"{name}_ult_ex.dat"), "wb").write(data)
         if name == "job_name":
             # Advance's four jobs as Ultimate jobs 22-25 (P3a): 26 names of
             # 8 bytes in JobName26, full names appended

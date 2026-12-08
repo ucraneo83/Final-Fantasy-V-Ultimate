@@ -12683,6 +12683,14 @@ GoNextJobCheck: ;***
         sta $0E			;now holds address of char's FieldAbilityList
         lda f:_d0eed3+1,X
         sta $0F
+.if ::ULTIMATE
+        jsl AbilitySlot_ext		;X = slot * 2 (new commands: slots 117+)
+        .res 7, $ea
+        lda f:AbilityBitTblU,X
+        tay 			;offset of byte containing ability in list
+        lda f:AbilityBitTblU+1,X
+        tax 			;bit number of ability
+.else
         lda $12			;ability learned
         bpl :+
         and #$7F		;passive, this clears the passive flag bit
@@ -12694,6 +12702,7 @@ GoNextJobCheck: ;***
         tay 			;offset of byte containing ability in list
         lda f:AbilityBitTbl+1,X
         tax 			;bit number of ability
+.endif
         lda ($0E),Y
         jsr SetBit_X
         sta ($0E),Y		;ability now in known list
@@ -26546,4 +26555,161 @@ TimerEffectOld_ext:
         dec
         sta CharStruct::MonsterAttack,X
 @done:  rtl
+.endif
+
+.if ULTIMATE
+; ===========================================================================
+.segment "btl_ex"
+
+; [ $12 = ability learned: X = its slot * 2 in the learned bits (P3a) ]
+; slots: commands $00-$4D as their id, passives $80-$A6 from $4E (Advance's
+; $A1-$A6 continue in byte 17), Advance's commands $57-$62 from 117: Dark
+; Arts levels $57-$5B in byte 18, $5C-$62 in byte 19 (unused by the SNES;
+; one group per byte for the menu's list builder)
+.a8
+AbilitySlot_ext:
+        lda $12
+        bpl :+
+        and #$7f
+        clc
+        adc #$4e
+        bra @slot
+:       cmp #$57
+        bcc @slot
+        adc #117-$57-1                  ; carry set
+@slot:  asl
+        tax
+        rtl
+
+; byte and bit of each slot 0-128 (AbilityBitTbl extended)
+AbilityBitTblU:
+        .byte   0, 0
+        .byte   0, 0
+        .byte   0, 1
+        .byte   0, 2
+        .byte   0, 3
+        .byte   0, 4
+        .byte   0, 5
+        .byte   0, 6
+        .byte   0, 7
+        .byte   1, 0
+        .byte   1, 1
+        .byte   1, 2
+        .byte   1, 3
+        .byte   1, 4
+        .byte   1, 5
+        .byte   1, 6
+        .byte   1, 7
+        .byte   2, 0
+        .byte   2, 1
+        .byte   2, 2
+        .byte   2, 3
+        .byte   2, 4
+        .byte   2, 5
+        .byte   2, 6
+        .byte   2, 7
+        .byte   3, 0
+        .byte   3, 1
+        .byte   3, 2
+        .byte   3, 3
+        .byte   3, 4
+        .byte   3, 5
+        .byte   3, 6
+        .byte   3, 7
+        .byte   4, 0
+        .byte   4, 1
+        .byte   4, 2
+        .byte   4, 3
+        .byte   4, 4
+        .byte   4, 5
+        .byte   4, 6
+        .byte   4, 7
+        .byte   5, 0
+        .byte   5, 1
+        .byte   5, 2
+        .byte   6, 0
+        .byte   6, 1
+        .byte   6, 2
+        .byte   6, 3
+        .byte   6, 4
+        .byte   6, 5
+        .byte   7, 0
+        .byte   7, 1
+        .byte   7, 2
+        .byte   7, 3
+        .byte   7, 4
+        .byte   7, 5
+        .byte   8, 0
+        .byte   8, 1
+        .byte   8, 2
+        .byte   8, 3
+        .byte   8, 4
+        .byte   8, 5
+        .byte   9, 0
+        .byte   9, 1
+        .byte   9, 2
+        .byte   9, 3
+        .byte   9, 4
+        .byte   9, 5
+        .byte   10, 0
+        .byte   10, 1
+        .byte   10, 2
+        .byte   10, 3
+        .byte   10, 4
+        .byte   11, 0
+        .byte   11, 1
+        .byte   11, 2
+        .byte   12, 0
+        .byte   12, 1
+        .byte   13, 0
+        .byte   13, 1
+        .byte   13, 2
+        .byte   13, 3
+        .byte   13, 4
+        .byte   13, 5
+        .byte   13, 6
+        .byte   13, 7
+        .byte   14, 0
+        .byte   14, 1
+        .byte   14, 2
+        .byte   14, 3
+        .byte   14, 4
+        .byte   14, 5
+        .byte   14, 6
+        .byte   14, 7
+        .byte   15, 0
+        .byte   15, 1
+        .byte   15, 2
+        .byte   15, 3
+        .byte   15, 4
+        .byte   15, 5
+        .byte   15, 6
+        .byte   15, 7
+        .byte   16, 0
+        .byte   16, 1
+        .byte   16, 2
+        .byte   16, 3
+        .byte   16, 4
+        .byte   16, 5
+        .byte   16, 6
+        .byte   16, 7
+        .byte   17, 0
+        .byte   17, 1
+        .byte   17, 2
+        .byte   17, 3
+        .byte   17, 4
+        .byte   17, 5
+        .byte   17, 6
+        .byte   18, 0
+        .byte   18, 1
+        .byte   18, 2
+        .byte   18, 3
+        .byte   18, 4
+        .byte   19, 0
+        .byte   19, 1
+        .byte   19, 2
+        .byte   19, 3
+        .byte   19, 4
+        .byte   19, 5
+        .byte   19, 6
 .endif

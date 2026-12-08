@@ -458,12 +458,20 @@ _a247:  php
         jsr _c2a23b
         ldx #$d600
         stx $e0
+.if ULTIMATE
+        ldx #$00c6                      ; commands $00-$62 (P3a)
+.else
         ldx #$00a2
+.endif
         stx $e2
         ldx #$0005
         stx $e4
         ldy $8e
+.if ULTIMATE
+        lda #.loword(CmdNameEx)         ; battle command names, 99
+.else
         lda #$5800                      ; battle command names
+.endif
         jsr _c2a23b
         ldx #$0100
         stx $e2
@@ -471,11 +479,19 @@ _a247:  php
         stz $e4
         lda $8e
         jsr _c2a23b
+.if ULTIMATE
+        ldx #$014e                      ; passives $80-$A6 (P3a)
+.else
         ldx #$0142
+.endif
         stx $e2
         ldx #$0008
         stx $e4
+.if ULTIMATE
+        lda #.loword(PassiveNameEx)     ; passive ability names, 39
+.else
         lda #$6200                      ; passive ability names
+.endif
         jsr _c2a23b
         plp
         rts
@@ -7885,8 +7901,24 @@ _d851:  php
         iny
         lda #$80        ; start at $80
         sta $e3
+.if ULTIMATE
+        lda #$a7        ; end at $A7 (Advance's passives $A1-$A6)
+        jsr _c2d8b1     ; build list from ram bits
+        iny             ; byte 18: Dark Arts levels $57-$5B, highest only
+        lda #$80
+        sta $e0
+        lda #$57
+        sta $e3
+        lda #$5c
+        jsr _c2d8b1
+        stz $e0         ; byte 19: commands $5C-$62
+        iny
+        lda #$63
+        jsr _c2d8b1
+.else
         lda #$a1        ; end at $A1
         jsr _c2d8b1     ; build list from ram bits
+.endif
         plp
         rts
 
@@ -16445,6 +16477,21 @@ _c3b9e0:
 
 ; ---------------------------------------------------------------------------
 
+.if ULTIMATE
+; ---------------------------------------------------------------------------
+
+.segment "d1_ex"
+
+; d1/4400: names of commands $00-$62 and passives $80-$A6 for the menus
+; (P3a; tools/gba_names.py, build/gba). The menu reads ability names in
+; bank D1, so they stay in its free space.
+CmdNameEx:
+        .incbin "battle_cmd_name_ult_ex.dat"
+PassiveNameEx:
+        .incbin "passive_ability_name_ult_ex.dat"
+.assert ^CmdNameEx = $d1, error, "ability names must be in bank D1"
+
+.endif
 .segment "shop_prop"
 
 ; d1/2a00: item prices
