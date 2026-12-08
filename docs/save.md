@@ -19,7 +19,8 @@ $7E:E000-$FF3F) and saves it right after each slot, at slot + $600.
 | $01 | 1 | available jobs 24-25 (P3a) |
 | $02 | 32 | job level / ABP of jobs 22-25, 4 characters x 4 jobs x 2 bytes (P3a) |
 | $22 | 2 | Dark Arts learned, bit i = attack $F3 + i (P4) |
-| $24-$2F | 12 | free |
+| $24 | 8 | not saved state: who killed each monster this battle (Dark Arts learning) |
+| $2C-$2F | 4 | free |
 | $30-$5F | 48 | not saved state: cursor memory of the battle lists of Dark Arts, Condemn, Predict (cleared each battle) |
 | $60-$AF | 80 | free |
 | $B0-$B3 | 4 | not saved state: the menu's tile copy (`mvn bank,$7E; rtl`, P3c) |

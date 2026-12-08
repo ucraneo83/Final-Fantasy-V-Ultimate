@@ -20,7 +20,7 @@
 .reloc
 
 .if ULTIMATE
-.import CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU
+.import CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU, DarkArtsMonsters
 .import CannonIndex, CannonShots, FinisherRows, OathMonsters
 BattleCmdProp           := CmdPropU
 BattleCmdDelay          := CmdDelayU
@@ -12610,6 +12610,9 @@ NextExp:
         lda #$FF
         sta MessageBoxes+1
 Blue:
+.if ::ULTIMATE
+        jsl DarkArtsLearn_ext           ; Advance: Necromancers' kills
+.endif
         lda BlueLearnedCount
         beq CheckLevelUp
         clr_ax
@@ -14468,6 +14471,13 @@ Monster:
         sec
         sbc #$04
         tax 			;monster index
+.if ::ULTIMATE
+        lda AttackerIndex       ; Advance: who killed the monster (party
+        cmp #$04                ; member acting), for Dark Arts learning
+        bcs :+
+        sta f:ULT_KILLER,X
+:       txa
+.endif
         tdc
         jsr SetBit_X
         sta MonsterDead
@@ -26990,6 +27000,7 @@ AtkTypeEx:
 .endmacro
 
 ULT_SAVE        = $7eff40               ; Ultimate save block (docs/save.md)
+ULT_KILLER      = ULT_SAVE + $24        ; 8 bytes: who killed each monster
 ULT_SHOT        = $7effff               ; Open Fire's shot (0-15), Ultimate block + $BF
 
 ; [ command $5F: Open Fire (routine $38), Advance 0x0584D4 ]
@@ -27662,6 +27673,12 @@ AtkDoomsday:
 DARKARTS_LEARNED = ULT_SAVE + $22
 DarkArtsList_ext:
         php
+        longa
+        lda #$ffff                      ; no monster killed by the party yet
+        sta f:ULT_KILLER
+        sta f:ULT_KILLER+2
+        sta f:ULT_KILLER+4
+        sta f:ULT_KILLER+6
         shorta
         longi
         lda #0
@@ -27755,6 +27772,87 @@ DarkArtsList_ext:
         cpy #4
         beq :+
         jmp @char
+:       plp
+        rtl
+
+; [ victory: Dark Arts learned from monsters a Necromancer killed ]
+; Advance 0x0E2A20: for each monster killed by a party member (ULT_KILLER,
+; set in KillCharacter) who is a Necromancer (job 22), the monster's id in
+; DarkArtsMonsters (gba_battle.py) teaches spell $F3 + n, announced with
+; battle message $7B when new
+DarkArtsLearn_ext:
+        php
+        shorta
+        longi
+        ldy #0                          ; monster
+@mon:   tyx
+        lda f:ULT_KILLER,X
+        cmp #$04
+        bcc :+
+        jmp @next
+:       longa
+        and #$0003
+        xba
+        lsr                             ; killer * $80
+        tax
+        shorta
+        lda CharStruct::Job,X
+        cmp #22                         ; Necromancer
+        beq :+
+        jmp @next
+:
+        longa
+        tya
+        asl
+        tax
+        lda BattleMonsterID,X
+        sta $0E
+        ldx #0
+:       lda f:DarkArtsMonsters,X
+        cmp #$ffff
+        beq @nolearn
+        cmp $0E
+        beq @found
+        inx
+        inx
+        inx
+        bra :-
+@found: lda f:DarkArtsMonsters+2,X      ; spell index (16-bit read)
+        and #$00ff
+        sta $10
+        tax
+        lda #1
+:       dex
+        bmi :+
+        asl
+        bra :-
+:       sta $12                         ; spell bit
+        lda f:DARKARTS_LEARNED
+        bit $12
+        bne @nolearn
+        ora $12
+        sta f:DARKARTS_LEARNED
+        shorta
+        phy
+        lda $10
+        clc
+        adc #$f3
+        sta MessageBoxData+0
+        stz MessageBoxData+1
+        stz MessageBoxData+2
+        lda #$01
+        c2call GFXCmdMessageClearAnim
+        lda #$7b                        ; learned Dark Arts message
+        sta MessageBoxes
+        lda #$0a                        ; C1 routine: exec graphics script
+        c2call CallC1
+        ply
+@nolearn:
+        shorta
+@next:  iny
+        cpy #8
+        beq :+
+        jmp @mon
 :       plp
         rtl
 

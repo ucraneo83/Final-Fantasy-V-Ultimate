@@ -17,6 +17,8 @@ byte 0; docs/gba_map.md):
   FinisherRows    5 x 16    Finisher outcome by job level and random
   OathMonsters     16       Oath: demon by random 0-15
   DungeonRateU    4 x 2     dungeon encounter rate values (SNES _c0cb09)
+  DarkArtsMonsters n x 3   monster (u16) whose kill by a Necromancer
+                           teaches Dark Arts spell (u8)
 
 Usage: python3 -I gba_battle.py <gba> <out.asm>
 """
@@ -55,6 +57,20 @@ def main():
     # Necromancer's Oath: demon (monster id, low byte of Advance's u16) by
     # random 0-15
     rows("OathMonsters", [g[0x12CD84:0x12CD84 + 32:2]])
+    # Dark Arts learned when a Necromancer kills these monsters (Advance
+    # 0x12CDC4: u16 monster, u8 spell index 0-8 = attack $F3 + index):
+    # GBA ids 0-255 as the SNES, bosses 512-639 are SNES 256-383; Advance's
+    # new monsters (256-511) and bosses (640+) come with P5
+    da = []
+    for k in range(27):
+        m = g[0x12CDC4 + 4 * k] | g[0x12CDC5 + 4 * k] << 8
+        if m < 256 or 512 <= m < 640:
+            da.append((m if m < 256 else m - 256, g[0x12CDC6 + 4 * k]))
+    lines.append("DarkArtsMonsters:")
+    for m, n in da:
+        lines.append(f"        .word   ${m:04x}")
+        lines.append(f"        .byte   {n}")
+    lines.append("        .word   $ffff                   ; end")
     # dungeon encounter rate values by rate index (Advance lowered 2 and 3)
     rows("DungeonRateU", [g[0x13C1EC:0x13C1F4]])
     open(sys.argv[2], "w").write("\n".join(lines) + "\n")

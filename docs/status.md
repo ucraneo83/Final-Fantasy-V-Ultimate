@@ -282,6 +282,12 @@ Plan: docs/plan.md.
   are castable. Fixed on the way: three spell-path tests still read the
   SNES "hits dead" bit 7 of the attack type and masked it away (Advance's
   types $80-$8F became SNES types $00-$0F).
+- Dark Arts learning (Advance 0x0E2A20): a monster killed by a party
+  member (recorded in KillCharacter) who is a Necromancer teaches its Dark
+  Art at victory, announced with message $7B. Advance's table (0x12CDC4)
+  is imported for the SNES monsters; its new monsters and bosses come with
+  P5. Tested: a Necromancer kills a Zombie Dragon (formation patched for
+  the test): "Gained Evil Mist!", learned bit 3 set.
 - Fixed in passing: the c2call macro defines an anonymous label, so a
   branch to `:+` must never cross it (named labels in the dispatch chains).
 - Seen in passing: the battle "Miss" sprite is still Japanese (P6, GBA

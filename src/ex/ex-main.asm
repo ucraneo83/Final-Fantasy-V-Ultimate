@@ -23,7 +23,7 @@
 .export AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26
 .export UltJobAbilityPtrs, UltJobAbilityCount
-.export CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU
+.export CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU, DarkArtsMonsters
 .export CannonIndex, CannonShots, CmdMenuU, FinisherRows, OathMonsters, DungeonRateU
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
