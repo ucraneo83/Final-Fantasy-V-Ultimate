@@ -44,6 +44,10 @@ GBA_ROM ?= vanilla_gba/ff5a.gba
 GBA_BUILD = build/gba
 
 # dump the whole GBA script (copyrighted text: build/ is untracked)
+$(GBA_BUILD)/battle_ult.asm: $(GBA_ROM) tools/gba_battle.py
+	mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_battle.py $(GBA_ROM) $@
+
 $(GBA_BUILD)/jobs_ult.asm: $(GBA_ROM) tools/gba_jobs.py
 	mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_jobs.py $(GBA_ROM) $@
@@ -115,7 +119,7 @@ OBJ_FILES_ULT = $(foreach M,$(MODULES),$(OBJ_DIR)/$(M)-ult.o) $(OBJ_DIR)/ex-ult.
 # FF5 Ultimate extension module (banks e0-ff); its GBA-derived data is made
 # under build/gba at build time from the user's GBA ROM
 EX_SRC := $(wildcard src/ex/*)
-EX_GBA_DATA = $(GBA_BUILD)/jobs_ult.asm $(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin \
+EX_GBA_DATA = $(GBA_BUILD)/battle_ult.asm $(GBA_BUILD)/jobs_ult.asm $(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin \
 	$(GBA_BUILD)/dlg_en.bin $(GBA_BUILD)/dlg_en_ptrs.bin $(GBA_BUILD)/menu_text_en.asm \
 	$(GBA_BUILD)/names_en.asm $(GBA_BUILD)/desc_en.asm $(GBA_BUILD)/menu_vwf_font.bin \
 	$(GBA_BUILD)/battle_text_en.asm

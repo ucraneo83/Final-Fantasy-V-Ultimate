@@ -12,8 +12,13 @@ only the table locations and layouts below.
 GBA layouts found by matching the SNES tables (tools/gba_locate.py and the
 field match matrices in docs/gba_map.md):
 - item records start with their second half: weapon and armor 12 bytes,
-  usable items, attacks, battle commands and special abilities 8 bytes; the
-  SNES bit 7 of byte 4 (attack type) is bit 2 of byte 0 in Advance;
+  usable items, attacks, battle commands and special abilities 8 bytes;
+- Advance's attack encoding: byte 4 is the attack type $00-$8F (Advance has
+  16 more), the SNES "hits dead targets" bit 7 of byte 4 is bit 2 of byte 0.
+  Ultimate uses Advance's encoding (the battle engine reads it that way,
+  src/battle/battle-main.asm), so usable items and attacks are written as
+  Advance has them; battle commands and special abilities are relocated
+  tables of their own (tools/gba_battle.py);
 - monsters: 36-byte records (SNES 32; the AI index is 16-bit); monster ids
   0-255 as the SNES, 256-287 new, the SNES bosses 256-383 are GBA 512-639
   in tables of their own;
@@ -25,25 +30,6 @@ import re
 import sys
 
 ITEM4 = [4, 5, 6, 7, 0, 1, 2, 3]  # 8-byte records: second half first
-
-
-def move_bit(rec, snes):
-    """Advance ors byte 4 bit 7 into byte 0 bit 2 (the SNES uses both: attack
-    131 has both set). A record that only differs by that is unchanged; in
-    a changed one, byte 0 bit 2 keeps the SNES value and byte 4 bit 7 comes
-    from Advance's byte 0 bit 2 where the SNES bit 2 was clear."""
-    fwd = bytearray(snes)
-    fwd[0] |= (fwd[4] >> 5) & 0x04
-    fwd[4] &= 0x7F
-    if fwd == rec:
-        return bytearray(snes)
-    out = bytearray(rec)
-    out[0] = (rec[0] & ~0x04) | (snes[0] & 0x04)
-    if snes[0] & 0x04:
-        out[4] |= snes[4] & 0x80
-    elif rec[0] & 0x04:
-        out[4] |= 0x80
-    return out
 
 
 def monster(i, g):
@@ -83,11 +69,9 @@ TABLES = [
      (0x155810, 12, [4, 5, 7, 8, 6, 9, 10, 11, 0, 1, 2, 3], None), R(111, 121)),
     ("armor", "item_prop1", 0x600, 96, 12,
      (0x1468D0, 12, [4, 5, 7, 8, 6, 9, 0, 1, 2, 3, 10, 11], None), list(R(81, 91)) + [95]),
-    ("item", "item_prop1", 0xA80, 32, 8, (0x1496BC, 8, [4, 5, 7, 6, 0, 1, 2, 3], move_bit), ()),
-    ("attack", "attack_prop", 0, 256, 8, (0x149E7C, 8, ITEM4, move_bit), R(242, 253)),
+    ("item", "item_prop1", 0xA80, 32, 8, (0x1496BC, 8, [4, 5, 7, 6, 0, 1, 2, 3], None), ()),
+    ("attack", "attack_prop", 0, 256, 8, (0x149E7C, 8, ITEM4, None), R(242, 253)),
     ("equip type", "item_prop2", 0, 64, 4, (0x147F40, 4, None, None), R(31, 64)),
-    ("command", "battle_cmd_prop", 0, 96, 8, (0x1478D0, 8, ITEM4, move_bit), R(83, 96)),
-    ("special", "special_ability_prop", 0, 105, 8, (0x1498DC, 8, ITEM4, move_bit), R(97, 105)),
     ("random battles", "rand_battle_grp", 0, 256, 8, (0x140FB8, 8, None, None), ()),
     ("event battles", "event_battle_grp", 0, 128, 4, (0x13A374, 4, None, None),
      list(R(85, 94)) + list(R(112, 128))),

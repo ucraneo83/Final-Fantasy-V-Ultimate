@@ -23,6 +23,7 @@
 .export AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, JobIconTileU, JobIconPosU
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26
 .export UltJobAbilityPtrs, UltJobAbilityCount
+.export CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
 .export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
@@ -784,6 +785,9 @@ JobCmdTbl               := UltJobs::JobCmdTbl
 JobPassiveAbilityTbl    := UltJobs::JobPassiveAbilityTbl
 UltJobAbilityPtrs       := UltJobs::JobAbilityListPtrs
 UltJobAbilityCount      := UltJobs::JobAbilityCount
+
+; battle tables with Advance's entries (P3b, tools/gba_battle.py)
+.include "battle_ult.asm"
 
 
 ; item, job and ability descriptions (tools/gba_desc.py)

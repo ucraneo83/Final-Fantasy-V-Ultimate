@@ -20,6 +20,14 @@
 .reloc
 
 .if ULTIMATE
+.import CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU
+BattleCmdProp           := CmdPropU
+BattleCmdDelay          := CmdDelayU
+BattleCmdStatBonus      := CmdStatBonusU
+SpecialAbilityAttackProp := SpecialPropU
+_d0ed02                 := CmdMapU
+.endif
+.if ULTIMATE
 .import UltJobAbilityPtrs, UltJobAbilityCount
 .endif
 .import ExecSound_ext, ExecBtlGfx_ext
@@ -1101,8 +1109,14 @@ ConsumableItem:
         jsr CheckMultiTarget
         bne TargetOK
         ldy $0C		;ProcSequence*12
+.if ::ULTIMATE
+        lda AttackInfo::Targetting,Y    ; Advance: "hits dead" is bit 2 of byte 0
+        and #$04
+        beq _CheckRetarget
+.else
         lda AttackInfo::MagicAtkType,Y
         bpl _CheckRetarget
+.endif
         lda ProcSequence
         tax
         inc HitsInactive,X	;can hit dead targets
@@ -1129,7 +1143,12 @@ TargetOK:
         lda ProcSequence
         tax
         lda AttackInfo::MagicAtkType,Y
+.if ::ULTIMATE
+        nop                             ; Advance: full attack type $00-$8F
+        nop
+.else
         and #$7F
+.endif
         sta AtkType,X
         lda TempTargetting
         sta MultiTarget,X
@@ -1191,8 +1210,14 @@ ItemReady:
         jsr CheckMultiTarget
         bne TargetOK
         ldy $0C
+.if ::ULTIMATE
+        lda AttackInfo::Targetting,Y    ; Advance: "hits dead" is bit 2 of byte 0
+        and #$04
+        beq DontRetarget
+.else
         lda AttackInfo::MagicAtkType,Y
         bpl DontRetarget
+.endif
         lda ProcSequence
         tax
         inc HitsInactive,X
@@ -1218,7 +1243,12 @@ TargetOK:
         bra :++
 :       ldy $0C
         lda AttackInfo::MagicAtkType,Y
+.if ::ULTIMATE
+        nop                             ; Advance: full attack type $00-$8F
+        nop
+.else
         and #$7F
+.endif
 :       sta AtkType,X
         lda TempTargetting
         sta MultiTarget,X
@@ -3481,7 +3511,12 @@ _1705:
         tax
         ldy $0C
         lda AttackInfo::MagicAtkType,Y
+.if ::ULTIMATE
+        nop                             ; Advance: full attack type $00-$8F
+        nop
+.else
         and #$7F
+.endif
         sta AtkType,X
         stz MultiTarget,X
         stz TargetType,X
@@ -3498,7 +3533,12 @@ _171A:
         tax
         ldy $0C
         lda AttackInfo::MagicAtkType,Y
+.if ::ULTIMATE
+        nop                             ; Advance: full attack type $00-$8F
+        nop
+.else
         and #$7F
+.endif
         sta AtkType,X
         lda TempTargetting
         inc 	;unconditional, so always considered multitarget
@@ -10716,7 +10756,12 @@ MagicProc:
         tax
         ldy $14				;AttackInfo offset
         lda AttackInfo::MagicAtkType,Y
+.if ::ULTIMATE
+        nop                             ; Advance: full attack type $00-$8F
+        nop
+.else
         and #$7F
+.endif
         sta AtkType,X
         jsr FindOpenGFXQueueSlot
         pla 				;Proc or Wonder Magic
@@ -10863,7 +10908,12 @@ MagicProcLH:
         lda ProcSequence
         tax
         lda AttackInfo::MagicAtkType,Y
+.if ::ULTIMATE
+        nop                             ; Advance: full attack type $00-$8F
+        nop
+.else
         and #$7F
+.endif
         sta AtkType,X
         jsr FindOpenGFXQueueSlot
         stz GFXQueue::Flag,X
@@ -11053,12 +11103,17 @@ CommandReady:        	;routine can be called from here directly.  If so, A is a 
         sta CommandOffset	;mostly just decrements by 1,
         asl 			;except for magic or internal commands after
         tax
+.if ::ULTIMATE
+        jsl CmdTarget_ext		;routines $35+: Advance's commands (bank E0)
+        .res 12, $ea
+.else
         lda f:CommandTable,X
         sta $08
         lda f:CommandTable+1,X
         sta $09
         lda #^CommandTable
         sta $0A
+.endif
         stz UnknownReaction
         stz DelayedFight
         stz SearchGFXQueue
@@ -14711,6 +14766,10 @@ NotFalseImage:
         tax
         lda AtkType,X
 Finish:
+.if ::ULTIMATE
+        jsl AtkTypeTarget_ext	;types $80-$8F: Advance's (bank E0)
+        .res 30, $ea
+.else
         and #$7F
         cmp #$7F
         bne :+
@@ -14727,6 +14786,7 @@ Finish:
         sta $09
         lda #^AtkTypeJumpTable
         sta $0A
+.endif
         jml [$0008]		;jump to routine from attack type table
 
 .endproc
@@ -18568,6 +18628,9 @@ _7B1E:
         inc AtkMissed
 ;Attack type 75 (Do Nothing), Attack Type 7F also mapped here
 ::Attack75:
+.if ::ULTIMATE
+::BtlRts:			;rts in bank C2: E0 code returns into C2 callers here
+.endif
         rts
 
 .endproc
@@ -24852,7 +24915,11 @@ BattleSpeedTbl:
 ; ---------------------------------------------------------------------------
 
 ; map from long command list to short command list (for different magic levels)
+.if ULTIMATE
+_d0ed02_jp:                   ; Advance's table: battle_ult.asm (P3b)
+.else
 _d0ed02:
+.endif
         .byte   $00,$00,$01,$02,$03,$04,$05,$06,$07,$08,$09,$0a,$0b,$0c,$0d,$0e
         .byte   $0f,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$1a,$1b,$1c,$1d,$1e
         .byte   $1f,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$2a,$2b,$2b,$2b,$2b
@@ -25864,7 +25931,11 @@ JobAbilityList::_21:
 
 ; d1/59e0: battle command properties (96 items, 8 bytes each)
 
+.if ULTIMATE
+BattleCmdProp_jp:                   ; Advance's table: battle_ult.asm (P3b)
+.else
 BattleCmdProp:
+.endif
         .byte   $08,$00,$00,$00,$7f,$00,$00,$00
         .byte   $08,$00,$00,$00,$7f,$00,$00,$00
         .byte   $08,$00,$00,$00,$7f,$00,$00,$00
@@ -26067,7 +26138,11 @@ BattleCmdDisableStatus:
 
 ; d1/5da0: battle command time delay (96 items, 1 byte each)
 
+.if ULTIMATE
+BattleCmdDelay_jp:                   ; Advance's table: battle_ult.asm (P3b)
+.else
 BattleCmdDelay:
+.endif
         .byte   $01,$01,$80,$01,$01,$80,$01,$01,$01,$01,$01,$01,$01,$0A,$01,$01
         .byte   $01,$01,$01,$01,$3C,$01,$05,$01,$01,$05,$05,$01,$01,$01,$01,$01
         .byte   $01,$05,$05,$01,$00,$01,$01,$01,$01,$01,$01,$05,$80,$80,$80,$80
@@ -26079,7 +26154,11 @@ BattleCmdDelay:
 
 ; d1/5e00: battle command stat bonuses (96 items, 4 bytes each)
 
+.if ULTIMATE
+BattleCmdStatBonus_jp:                   ; Advance's table: battle_ult.asm (P3b)
+.else
 BattleCmdStatBonus:
+.endif
         .byte   $00,$00,$00,$00
         .byte   $00,$00,$00,$00
         .byte   $00,$00,$00,$00
@@ -26298,7 +26377,11 @@ PassiveAbilityEquip:
 .segment "special_ability_prop"
 
 ; d1/6ab1: special ability attack properties (105 * 8 bytes)
+.if ULTIMATE
+SpecialAbilityAttackProp_jp:                   ; Advance's table: battle_ult.asm (P3b)
+.else
 SpecialAbilityAttackProp:
+.endif
         .byte   $00,$00,$00,$80,$7f,$00,$00,$00
         .byte   $28,$00,$00,$80,$2d,$00,$2d,$00
         .byte   $48,$00,$00,$80,$0b,$00,$80,$04
@@ -26712,4 +26795,93 @@ AbilityBitTblU:
         .byte   19, 4
         .byte   19, 5
         .byte   19, 6
+.endif
+
+.if ULTIMATE
+; ===========================================================================
+.segment "btl_ex"
+
+; [ DispatchCommand: X = routine index * 2, set $08-$0A to the routine ]
+; indices $00-$34: the SNES command table; $35-$3B: Advance's commands
+.a8
+CmdTarget_ext:
+        cpx #$0035*2
+        bcs @ex
+        lda f:CommandTable,X
+        sta $08
+        lda f:CommandTable+1,X
+        sta $09
+        lda #^CommandTable
+        sta $0A
+        rtl
+@ex:    lda f:CmdTableEx-$35*2,X
+        sta $08
+        lda f:CmdTableEx-$35*2+1,X
+        sta $09
+        lda #^CmdTableEx
+        sta $0A
+        rtl
+
+; Advance's command routines (routine index $35-$3B, commands $5C-$62),
+; bank E0, return with jml BtlRts
+CmdTableEx:
+        .addr   CmdNotYet               ; $35 Oath
+        .addr   CmdNotYet               ; $36 Condemn
+        .addr   CmdNotYet               ; $37 Predict
+        .addr   CmdNotYet               ; $38 Open Fire
+        .addr   CmdNotYet               ; $39 Combine
+        .addr   CmdNotYet               ; $3A Bladeblitz
+        .addr   CmdNotYet               ; $3B Finisher
+
+; [ DispatchAttack: A = attack type, set $08-$0A to its routine ]
+; Advance's encoding: $00-$8F, $7E always misses, $7F does nothing
+AtkTypeTarget_ext:
+        cmp #$80
+        bcs @ex
+        cmp #$7F
+        bne :+
+        lda #$75
+        bra :++
+:       cmp #$7E
+        bne :+
+        lda #$74
+:       asl
+        tax
+        lda f:AtkTypeJumpTable,X
+        sta $08
+        lda f:AtkTypeJumpTable+1,X
+        sta $09
+        lda #^AtkTypeJumpTable
+        sta $0A
+        rtl
+@ex:    cmp #$90
+        bcs @none
+        and #$0F
+        asl
+        tax
+        lda f:AtkTypeEx,X
+        sta $08
+        lda f:AtkTypeEx+1,X
+        sta $09
+        lda #^AtkTypeEx
+        sta $0A
+        rtl
+@none:  lda #.lobyte(Attack75)
+        sta $08
+        lda #.hibyte(Attack75)
+        sta $09
+        lda #^Attack75
+        sta $0A
+        rtl
+
+; Advance's attack types $80-$8F (bank E0, return with jml BtlRts)
+AtkTypeEx:
+        .repeat 16
+        .addr   AtkNotYet
+        .endrepeat
+
+; not ported yet: do nothing, as attack type $7F
+CmdNotYet:
+AtkNotYet:
+        jml BtlRts
 .endif
