@@ -185,11 +185,14 @@ Plan: docs/plan.md.
 - Command routines $35-$3B and attack types $80-$8F dispatch to bank E0;
   E0 code calls bank C2 helpers with a trampoline (`c2call`). Advance's
   routines are translated call by call (docs/gba_map.md).
-- Done: Open Fire (Cannoneer, routine $38) with attack type $84. Tested:
-  Bartz as Cannoneer, Open Fire on the Wing Raptor: name banner, 780
-  damage, victory. Animation: a placeholder until P3c.
-- Left: Oath, Condemn, Predict, Combine, Bladeblitz, Finisher; attack types
-  $80-$83, $85; the battle menus of Dark Arts, Predict, Combine and Condemn;
+- Done and tested on the Wing Raptor (forced event battle, Bartz in the
+  job, the command poked into his command slot): Open Fire (Cannoneer,
+  attack type $84: 780 damage, victory), Bladeblitz (Gladiator: each hand
+  hits every target), Finisher (Gladiator, attack type $81: level-4
+  Gladiator, wind, 9999), Oath (Necromancer: Release with a random demon,
+  160 damage). Advance's battle messages to $90 imported. Animations:
+  placeholders until P3c.
+- Left: Condemn, Predict, Combine; attack types $82, $83, $85; the battle menus of Dark Arts, Predict, Combine and Condemn;
   the passives (Undead, ABP Up, Read Ahead, EXP Up, Lure, Long Reach); Dark
   Arts spells (with P4's spells).
 

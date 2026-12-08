@@ -21,7 +21,7 @@
 
 .if ULTIMATE
 .import CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU
-.import CannonIndex, CannonShots, FinisherRows
+.import CannonIndex, CannonShots, FinisherRows, OathMonsters
 BattleCmdProp           := CmdPropU
 BattleCmdDelay          := CmdDelayU
 BattleCmdStatBonus      := CmdStatBonusU
@@ -26851,7 +26851,7 @@ CmdTarget_ext:
 ; Advance's command routines (routine index $35-$3B, commands $5C-$62),
 ; bank E0, return with jml BtlRts
 CmdTableEx:
-        .addr   CmdNotYet               ; $35 Oath
+        .addr   CmdOath                 ; $35 Oath
         .addr   CmdNotYet               ; $36 Condemn
         .addr   CmdNotYet               ; $37 Predict
         .addr   CmdOpenFire             ; $38 Open Fire
@@ -27287,6 +27287,28 @@ AtkFinisher:
         sta DamageToTarget+1
 @done:  jml BtlRts
 @elem:  .byte   $40,$80,$20,$01,$20
+
+; [ command $5C: Oath (routine $35), Advance 0x0579E0 ]
+; Advance's Oath is the Release command with a random demon (OathMonsters)
+; in place of the caught monster: here the demon is put in the caught slot
+; for the SNES Release routine and the caught monster put back. Not ported:
+; Advance's summon animation (table 0x12CDA4).
+CmdOath:
+        ldx AttackerOffset
+        lda CharStruct::CaughtMonster,X
+        pha
+        clr_ax
+        lda #$0f
+        c2call Random_X_A
+        tax
+        lda f:OathMonsters,x
+        ldx AttackerOffset
+        sta CharStruct::CaughtMonster,X
+        c2call CommandTable1D           ; Release
+        ldx AttackerOffset
+        pla
+        sta CharStruct::CaughtMonster,X
+        jml BtlRts
 
 ; not ported yet: do nothing, as attack type $7F
 CmdNotYet:

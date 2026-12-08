@@ -15,6 +15,7 @@ byte 0; docs/gba_map.md):
   CannonIndex      16       Open Fire: random 0-15 -> shot
   CannonShots     4 x 12    Open Fire shots
   FinisherRows    5 x 16    Finisher outcome by job level and random
+  OathMonsters     16       Oath: demon by random 0-15
 
 Usage: python3 -I gba_battle.py <gba> <out.asm>
 """
@@ -50,6 +51,9 @@ def main():
     # Gladiator's Finisher: outcome (0 fails, 1 fights, 2 Finisher) by
     # Gladiator job level 0-4 (rows) and random 0-15
     rows("FinisherRows", [g[0x12CE94 + 16 * k:0x12CE94 + 16 * k + 16] for k in range(5)])
+    # Necromancer's Oath: demon (monster id, low byte of Advance's u16) by
+    # random 0-15
+    rows("OathMonsters", [g[0x12CD84:0x12CD84 + 32:2]])
     open(sys.argv[2], "w").write("\n".join(lines) + "\n")
 
 

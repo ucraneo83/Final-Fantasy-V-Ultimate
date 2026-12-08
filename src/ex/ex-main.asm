@@ -24,7 +24,7 @@
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26
 .export UltJobAbilityPtrs, UltJobAbilityCount
 .export CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU
-.export CannonIndex, CannonShots, CmdMenuU, FinisherRows
+.export CannonIndex, CannonShots, CmdMenuU, FinisherRows, OathMonsters
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
 .export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
