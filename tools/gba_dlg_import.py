@@ -7,7 +7,8 @@ dialogue id -> GBA text id, made by tools/gba_dlg_align.py) is committed.
 Encoding (field renderer, src/ex/ex-main.asm):
   $00 end, $01 new line, $02 Bartz's name, $0C short wait, $0F close the page
   without a key press, $10 gil, $11 item, $12 spell, $17 n wait n,
-  $20-$AC letters (GBA glyph + $20), $AD em dash (made by tools/gba_font.py).
+  letters, digits and symbols in the FF5 Ultimate encoding
+  (tools/ff5u_charmap.py; $FF space, $C7 em dash).
 A page is 4 lines; a line holds at most 208 px and 59 bytes.
 
 GBA codes: $08E new line, $0B7 wait for a key (end of a box), $0D1 end of a
@@ -27,12 +28,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gba_text      # noqa: E402
 import gba_font      # noqa: E402
+import ff5u_charmap  # noqa: E402
 
 BASE_BANK = 0xE1         # dialogue data starts at E1/0000 (cfg/ff5-ult.cfg)
 LINE_PX = 208
 LINE_BYTES = 59
 LINES = 4
-EM_DASH = 0xAD
+EM_DASH = ff5u_charmap.EM_DASH
+GCODE = {}            # GBA glyph -> FF5U code
 WAIT_DEFAULT = {0xBA: 1, 0xBB: 3, 0xBC: 4, 0xBD: 6}
 VAR_PX = {0x02: 36, 0x10: 30, 0x11: 80, 0x12: 60}   # name, gil, item, spell
 BUTTONS = {0xCB: "B", 0xCC: "X"}
@@ -94,7 +97,7 @@ def convert(codes, jp, widths, space_w, log):
             toks = []
             for c in raw:
                 if c < 0x8D:
-                    toks.append(("c", c + 0x20))
+                    toks.append(("c", GCODE[c]))
                 elif c == 0xB3:
                     toks.append(("var", 0x02))
                 elif c == 0xB4:
@@ -171,11 +174,9 @@ def main():
     report = sys.argv[6] if len(sys.argv) > 6 else None
     g = open(gba_rom, "rb").read()
     _, glyphs = gba_font.read_font(g, gba_font.DLG_FONT)
-    widths = {i + 0x20: w for i, (w, _) in enumerate(glyphs)}
-    widths[EM_DASH] = 8
-    dec = gba_text.load_table(g)
-    for code, ch in dec.items():
-        ch_code.setdefault(chr(ch), code + 0x20)
+    GCODE.update(ff5u_charmap.glyph_codes(g, len(glyphs)))
+    widths = {GCODE[i]: w for i, (w, _) in enumerate(glyphs)}
+    ch_code.update(ff5u_charmap.char_codes(g))
     ptrs = gba_text.strings(g)
     jp = json.load(open(jp_json, encoding="utf8"))["text"]
     mapping = {}

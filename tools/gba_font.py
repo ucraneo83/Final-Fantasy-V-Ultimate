@@ -16,14 +16,17 @@ SNES dialogue glyph (field renderer, LoadGlyph): 24 bytes, 16x12 pixels,
 12 bytes for the right 8 columns. Only the letter pixels are kept (the
 Japanese window draws no shadow).
 
-SNES code = GBA glyph number + 0x20 (0x20-0xAC); codes up to 0xFF are
-written, unused ones blank, except $AD: an em dash (the GBA draws it with a
-control code, $0C7), 8 px wide.
+Codes follow the FF5 Ultimate encoding (tools/ff5u_charmap.py); codes
+$20-$FF are written, unused ones blank; $FF (space) gets the space's width.
 
 Usage: python3 -I gba_font.py <gba> <glyphs.bin> <widths.bin> [font offset]
 """
+import os
 import struct
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ff5u_charmap  # noqa: E402
 
 DLG_FONT = 0x3ED9B0
 FIRST, LAST = 0x20, 0xFF
@@ -64,23 +67,18 @@ def main():
     font = int(sys.argv[4], 0) if len(sys.argv) > 4 else DLG_FONT
     height, glyphs = read_font(g, font)
     assert height == 12, "the dialogue renderer needs a 12-row font"
+    codes = ff5u_charmap.glyph_codes(g, len(glyphs), font)
+    by_code = {c: i for i, c in codes.items()}
     gfx, widths = bytearray(), bytearray()
     for code in range(FIRST, LAST + 1):
-        i = code - FIRST
-        if i < len(glyphs):
+        i = by_code.get(code)
+        if i is not None:
             w, rows = glyphs[i]
             gfx += snes_glyph(rows)
             widths.append(w)
         else:
             gfx += bytes(24)
             widths.append(0)
-    # $AD: em dash, one row across 7 pixels at the middle of the lowercase
-    dash = [[0] * 16 for _ in range(12)]
-    for x in range(7):
-        dash[6][x] = 1
-    i = 0xAD - FIRST
-    gfx[i * 24:(i + 1) * 24] = snes_glyph(dash)
-    widths[i] = 8
     open(sys.argv[2], "wb").write(gfx)
     open(sys.argv[3], "wb").write(widths)
 

@@ -12,6 +12,9 @@
 -- DUMP    "addr:len,..." (hex) memory dumped to log.txt at END
 -- WATCH   "addr,..." (hex, MEM) values logged whenever they change
 -- PRGPOKE "romoffset=hexbytes,..." written to the ROM at the first frame
+-- SAVE    "frame:file" writes a savestate at that frame
+-- LOAD    "file" loads a savestate at the first frame (frames count from 1 again)
+-- VDUMP   1: at END also write vram.bin, cgram.bin and ppu.txt (SNES)
 local function env(k, d) local v = os.getenv(k); if v == nil or v == "" then return d end; return v end
 
 local out = env("OUT", ".")
@@ -68,6 +71,28 @@ end, emu.eventType.inputPolled)
 
 emu.addEventCallback(function()
   frame = frame + 1
+  -- savestates are only allowed inside a cpu exec callback: arm a one-shot one
+  local function at_exec(fn)
+    local id
+    local cpu = isGba and emu.cpuType.gba or emu.cpuType.snes
+    id = emu.addMemoryCallback(function()
+      emu.removeMemoryCallback(id, emu.callbackType.exec, 0, 0xFFFFFF, cpu)
+      fn()
+    end, emu.callbackType.exec, 0, 0xFFFFFF, cpu)
+  end
+  if frame == 1 and env("LOAD", "") ~= "" then
+    local f = io.open(env("LOAD", ""), "rb"); local st = f:read("a"); f:close()
+    at_exec(function() emu.loadSavestate(st) end)
+  end
+  local sv = env("SAVE", "")
+  if sv ~= "" then
+    local sf, sp = sv:match("(%d+):(.+)")
+    if tonumber(sf) == frame then
+      at_exec(function()
+        local f = io.open(sp, "wb"); f:write(emu.createSavestate()); f:close()
+      end)
+    end
+  end
   if frame == 1 then
     local prg = isGba and emu.memType.gbaPrgRom or emu.memType.snesPrgRom
     for _, p in ipairs(prgpokes) do
@@ -91,6 +116,22 @@ emu.addEventCallback(function()
       local t = {}
       for i = 0, n - 1 do t[#t + 1] = string.format("%02X", emu.read(a + i, mem)) end
       log(string.format("dump %06X: %s", a, table.concat(t, " ")))
+    end
+    if env("VDUMP", "") ~= "" and not isGba then
+      local function dump(name, mt, n)
+        local t = {}
+        for i = 0, n - 1 do t[#t + 1] = string.char(emu.read(i, mt)) end
+        local f = io.open(out .. "/" .. name, "wb"); f:write(table.concat(t)); f:close()
+      end
+      dump("vram.bin", emu.memType.snesVideoRam, 0x10000)
+      dump("cgram.bin", emu.memType.snesCgRam, 0x200)
+      local st = emu.getState()
+      local keys = {}
+      for k, _ in pairs(st) do if k:find("^ppu") then keys[#keys + 1] = k end end
+      table.sort(keys)
+      local f = io.open(out .. "/ppu.txt", "w")
+      for _, k in ipairs(keys) do f:write(k .. " = " .. tostring(st[k]) .. "\n") end
+      f:close()
     end
     shot("end")
     log("end " .. frame)

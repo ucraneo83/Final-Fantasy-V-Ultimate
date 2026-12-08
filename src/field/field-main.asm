@@ -13446,8 +13446,10 @@ _842b:  ldx     $b1
 .endif
         cmp     #$ff
         beq     _c08451
+.if !ULTIMATE                           ; english: $cd-$fe are letters, not words
         cmp     #$cd
         jcs     _c08508
+.endif
         cmp     #$20
         bcs     _c08451
         longa
