@@ -30,6 +30,9 @@
 .import BattleBGTiles, BattleBGTilesPtrs
 .import MonsterGfx, MonsterGfxProp, MonsterPal
 .import SmallFontGfx, BigFontGfx, KanjiGfx
+.if !ULTIMATE
+SchoolProp := _d83316
+.endif
 ; battle spell lists (battle_ram.inc CharSpells): Ultimate has 152 slots
 ; a character, one array of 4 x 152 per field, no Targetting array
 .if ULTIMATE
@@ -48,7 +51,8 @@ SpellListFlags = $2f3c
 
 .if ULTIMATE
 .import BtlGetName_ext, DlgFontGfx, DlgFontWidth, JobName26, CmdMenuU
-.import SpellTargetting_ext
+.import SpellTargetting_ext, SchoolPropU
+SchoolProp := SchoolPropU
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
 BTLNAME_ITEM    = 0                     ; kinds of BtlGetName_ext (ex-main.asm)
 BTLNAME_ATTACK  = 1
@@ -1142,7 +1146,11 @@ _c104c9:
         beq     @0812       ; branch if command/cursor checksum is valid
         sta     $0428
         jsr     _c10871       ; clear saved cursor positions
+.if ULTIMATE
+@0812:  jsr     _c1UltCursorClear ; (then validate saved cursor checksums)
+.else
 @0812:  jsr     _c1082c       ; validate saved cursor checksums
+.endif
         lda     $0426
         sta     $0427
         rts
@@ -1213,6 +1221,18 @@ _c1085a:
         rts
 
 ; ---------------------------------------------------------------------------
+
+.if ULTIMATE
+; [ clear the cursor positions of Advance's list menus (schools 9-11, $7E:FF70-
+;   $FF9F, in the Ultimate block: not checksummed, cleared each battle) ]
+_c1UltCursorClear:
+        ldx     #$002f
+        clr_a
+:       sta     $ff70,x
+        dex
+        bpl     :-
+        jmp     _c1082c
+.endif
 
 ; [ clear saved cursor positions ]
 
@@ -7777,14 +7797,14 @@ _c137ac:
 _c137b6:
         asl3
         tax
-        lda     f:_d83316,x   ; first spell
+        lda     f:SchoolProp,x   ; first spell
         sta     $db
-        lda     f:_d83316+1,x   ; last spell
+        lda     f:SchoolProp+1,x   ; last spell
         sta     $dc
-        lda     f:_d83316+4,x
+        lda     f:SchoolProp+4,x
         sta     $dd
         longa
-        lda     f:_d83316+2,x
+        lda     f:SchoolProp+2,x
         sta     $d3
         clc
         adc     #$0004
@@ -8168,6 +8188,9 @@ _c13a96:
         .addr   _c14552,_c13cd3,_c13cd7,_c13cdc,_c13ce1,_c13ce6,_c13ceb,_c13cf0
         .addr   _c13cf5,_c13cfa,_c1414b,_c1421d,_c14224,_c1609d,_c160cc,_c1605c
         .addr   _c160bb,_c13ccd,_c13cd0,_c13cc7,_c13cca,_c1382e
+.if ULTIMATE
+        .addr   _c13DarkArts                    ; $1e: dark arts
+.endif
 
 ; 08: item
 ; 09: spellblade
@@ -8573,6 +8596,13 @@ _c13cd3:
         jmp     _c144c8
 
 ; ---------------------------------------------------------------------------
+
+.if ULTIMATE
+; [ battle menu $1e: dark arts (Advance's school 9, slots $7f-$88) ]
+_c13DarkArts:
+        lda     #$09
+        jmp     _c14451                 ; two columns, attack names (as blue magic)
+.endif
 
 ; [ battle menu $0a: white magic ]
 
@@ -11906,6 +11936,19 @@ _c154a1:
 _c154f1:
         .addr   _c14676,_c146b7,_c146bc,_c146c1,_c146c6,_c146cb,_c146d0,_c146da
         .addr   _c146df,_c146d5,_c14676,_c1468c,_c147b6,_c1468d,_c1469f,_c146ab
+.if ULTIMATE
+; Advance's menus $20-$23 (Dark Arts, Predict, Combine, Condemn); $10-$1F
+; unused
+        .repeat 16
+        .addr   _c14676
+        .endrep
+        .addr   _c1DarkArtsMenu,_c14676,_c14676,_c14676
+
+; [ battle command menu $20: dark arts (list state $1e) ]
+_c1DarkArtsMenu:
+        lda     #$1e
+        jmp     _c146fd
+.endif
 
 ; ---------------------------------------------------------------------------
 

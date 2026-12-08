@@ -115,6 +115,8 @@ def main():
             en = re.sub(r"\{[0-9A-F]{3}\}", "", en)
             names.append(en)
             icon = jp.startswith("{") and len(entry) and (entry[0] >= 0xE3 or entry[0] == 0xFF)
+            if name == "attack_name" and 156 <= i <= 168:
+                icon = False        # Advance's Dark Arts and Predict ranks
             head = entry[:1] if icon else b""
             room = size - len(head)
             short = shorten(en, room)

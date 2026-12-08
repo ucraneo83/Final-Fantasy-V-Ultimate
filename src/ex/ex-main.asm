@@ -707,6 +707,26 @@ JobList_ext:
         plb
         rtl
 
+; [ battle magic list schools (btlgfx _c137b6): first slot, last slot,
+;   cursor memory pointer, last scroll row ]
+; 0-8 as the SNES (d8/3316); Advance's 9 Dark Arts, 10 Condemn, 11 Predict
+; (its table 0x132DC0), two columns as blue magic (attack names), cursor
+; memory in the Ultimate block
+.export SchoolPropU
+SchoolPropU:
+        .byte   $00,$11,$51,$04,$02,$00,$00,$00
+        .byte   $12,$23,$61,$04,$02,$00,$00,$00
+        .byte   $24,$35,$71,$04,$02,$00,$00,$00
+        .byte   $36,$47,$81,$04,$02,$00,$00,$00
+        .byte   $48,$56,$91,$04,$01,$00,$00,$00
+        .byte   $5f,$7c,$a1,$04,$0b,$00,$00,$00
+        .byte   $57,$5e,$d1,$04,$00,$00,$00,$00
+        .byte   $12,$35,$b1,$04,$08,$00,$00,$00
+        .byte   $00,$56,$c1,$04,$19,$00,$00,$00
+        .byte   $7f,$88,$70,$ff,$01,$00,$00,$00
+        .byte   $8c,$93,$80,$ff,$00,$00,$00,$00
+        .byte   $94,$96,$90,$ff,$00,$00,$00,$00
+
 ; [ menu _c2d304: copy one 32-byte sprite tile, X = source, Y = 7E:dest ]
 ; The SNES picks the source bank among d2, d3 and d4; Ultimate's 26-job
 ; sprites are in banks e8-eb. Bank = $e2 + carry of the address add; the

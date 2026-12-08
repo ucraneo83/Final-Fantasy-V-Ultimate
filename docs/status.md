@@ -273,6 +273,15 @@ Plan: docs/plan.md.
   monster AI space, bank $7F holds decompression buffers). Tested: a Black
   Mage's list (greyed spells, MP), Fire on a Goblin (MP 5 -> 1), Cure on
   Bartz (party target, HP 24 -> 36). The vanilla build assembles the same.
+- Dark Arts command (L1-L5, $57-$5B): battle menu $20 opens a two-column
+  list (as blue magic, attack names) of slots $7F-$88, filled at battle
+  start with the Dark Arts learned (Ultimate save block + $22), spell
+  levels 1-5 two by two, castable up to the command's level, costing MP.
+  Tested: a Necromancer with L5 casts Drain Touch from the list (336 to a
+  Goblin, healed 336, MP 99 -> 84); with L1 only Drain Touch and Dark Haze
+  are castable. Fixed on the way: three spell-path tests still read the
+  SNES "hits dead" bit 7 of the attack type and masked it away (Advance's
+  types $80-$8F became SNES types $00-$0F).
 - Fixed in passing: the c2call macro defines an anonymous label, so a
   branch to `:+` must never cross it (named labels in the dispatch chains).
 - Seen in passing: the battle "Miss" sprite is still Japanese (P6, GBA

@@ -2562,8 +2562,14 @@ TargetAllEnemy:
 TargetSet:
         jsr CheckMultiTarget
         bne Multi
+.if ::ULTIMATE
+        lda TempMagicInfo::Targetting   ; Advance: "hits dead" is bit 2 of byte 0
+        and #$04
+        beq _CheckRetarget
+.else
         lda TempMagicInfo::AtkType
         bpl _CheckRetarget
+.endif
         lda ProcSequence
         tax
         inc HitsInactive,X
@@ -2592,7 +2598,9 @@ TargetOK:
         lda ProcSequence
         tax
         lda TempMagicInfo::AtkType
+.if !::ULTIMATE                 ; Advance's types $80-$8F keep bit 7
         and #$7F		;remove flag bit
+.endif
         sta AtkType,X
         lda TempTargetting	;number of targets minus 1
         sta MultiTarget,X
@@ -3981,7 +3989,16 @@ CheckCommand:
         cmp #$2C	;first magic command
         bcc NotMagicCommand
         cmp #$4E	;after last magic command
+.if ::ULTIMATE
+        bcc CostsMP
+        cmp #$57        ; Advance's Dark Arts L1-L5 ($57-$5B) cost MP too
+        bcc NotMagicCommand
+        cmp #$5C
         bcs NotMagicCommand
+CostsMP:
+.else
+        bcs NotMagicCommand
+.endif
         lda CharStruct::ActionFlag,Y
         ora #$01     	;costs MP
         sta CharStruct::ActionFlag,Y
@@ -10380,6 +10397,9 @@ NextSongBlue:
         cmp #$04		;4 characters
         bne AllSongBlue
 DoneSongBlue:
+.if ::ULTIMATE
+        jsl DarkArtsList_ext            ; Advance's Dark Arts, slots $7F-$88
+.endif
         clr_axy
         sty $0E
         sty $10			;character counter
@@ -13804,8 +13824,14 @@ CopyMagicInfo:
 SingleHit:
         jsr CheckMultiTarget
         bne _MultiTarget
+.if ::ULTIMATE
+        lda TempMagicInfo::Targetting   ; Advance: "hits dead" is bit 2 of byte 0
+        and #$04
+        beq CheckSpecialVars
+.else
         lda TempMagicInfo::AtkType
         bpl CheckSpecialVars
+.endif
 _HitsInactive:
         lda ProcSequence
         tax
@@ -13837,8 +13863,14 @@ NoTargets:
         sta TempSpell
         bra _BuildTargetBitmask
 _MultiTarget:
+.if ::ULTIMATE
+        lda TempMagicInfo::Targetting   ; Advance: "hits dead" is bit 2 of byte 0
+        and #$04
+        beq RemoveInactive
+.else
         lda TempMagicInfo::AtkType
         bpl RemoveInactive
+.endif
         lda ProcSequence
         tax
         lda #$01
@@ -13963,7 +13995,9 @@ TargettingStatus:
         lda ProcSequence
         tax
         lda TempMagicInfo::AtkType
+.if !::ULTIMATE                 ; Advance's types $80-$8F keep bit 7
         and #$7F
+.endif
         sta AtkType,X
         lda TempTargetting
         sta MultiTarget,X
@@ -14163,7 +14197,9 @@ Fail:       lda #$7E	;always miss attack type
 :       lda ProcSequence
         tax
         lda TempMagicInfo::AtkType
+.if !::ULTIMATE                 ; Advance's types $80-$8F keep bit 7
         and #$7F
+.endif
         sta AtkType,X
         lda $1A		;not enough mp
         beq :+
@@ -27617,6 +27653,135 @@ AtkDoomsday:
         beq :+
         stz AtkMissed
 :       jml BtlRts
+
+; [ battle start: Dark Arts in the battle spell lists, slots $7F-$88 ]
+; spell i (attack $F3 + i) if learned (Ultimate save block + $22, bit i of
+; the 16-bit word), level i / 2 + 1, castable up to the highest Dark Arts
+; command (L1-L5, commands $57-$5B) in the character's command slots; not
+; in a void battle (as the SNES spells)
+DARKARTS_LEARNED = ULT_SAVE + $22
+DarkArtsList_ext:
+        php
+        shorta
+        longi
+        lda #0
+        xba
+        ldy #0                          ; character
+@char:  phy
+        tya
+        longa
+        xba                             ; character * $80: CharStruct
+        lsr
+        tax
+        shorta
+        lda #0                          ; highest Dark Arts level
+        sta $0E
+        ldy #4
+:       lda CharStruct::BattleCommands,X
+        cmp #$57
+        bcc :+
+        cmp #$5c
+        bcs :+
+        sec
+        sbc #$56                        ; 1-5
+        cmp $0E
+        bcc :+
+        sta $0E
+:       inx
+        dey
+        bne :--
+        ply
+        phy
+        tya                             ; character * 152 + $7F
+        sta $24
+        lda #CharSpellsStride
+        sta $25
+        jsr DarkArtsMul
+        longa
+        lda $26
+        clc
+        adc #$7f
+        tax
+        lda f:DARKARTS_LEARNED
+        sta $10                         ; learned bits
+        shorta
+        ldy #0
+@spell: lsr $11                         ; next learned bit (16-bit word)
+        ror $10
+        bcc @none
+        tya
+        clc
+        adc #$f3
+        sta CharSpells::ID,X
+        pha
+        tya
+        lsr
+        inc
+        sta CharSpells::Level,X         ; 1-5
+        sta $0F
+        pla                             ; (8-bit, as pushed)
+        longa
+        and #$00ff
+        asl
+        asl
+        asl
+        phx
+        tax
+        shorta
+        lda f:AttackProp+3,X
+        and #$7f                        ; MP cost
+        plx
+        sta CharSpells::MP,X
+        lda #$81
+        sta CharSpells::Flags,X
+        lda EncounterInfo::Flags
+        and #$04                        ; void
+        bne @next
+        lda $0E
+        cmp $0F
+        bcc @next                       ; level above the command's
+        stz CharSpells::Flags,X
+        bra @next
+@none:  lda #$ff
+        sta CharSpells::ID,X
+        stz CharSpells::MP,X
+@next:  inx
+        iny
+        cpy #10
+        beq :+
+        jmp @spell
+:       ply
+        iny
+        cpy #4
+        beq :+
+        jmp @char
+:       plp
+        rtl
+
+; [ $26 = $24 * $25 (8-bit), as Multiply_8bit ]
+DarkArtsMul:
+        php
+        longa
+        lda #0
+        sta $26
+        shorta
+        ldx #8
+:       longa
+        asl $26
+        shorta
+        asl $25
+        bcc :+
+        longa
+        lda $24
+        and #$00ff
+        clc
+        adc $26
+        sta $26
+        shorta
+:       dex
+        bne :--
+        plp
+        rts
 
 ; [ btlgfx: A = targetting byte of the spell in battle list slot X ]
 ; (Ultimate keeps no Targetting array: AttackProp byte 0 of the spell id,
