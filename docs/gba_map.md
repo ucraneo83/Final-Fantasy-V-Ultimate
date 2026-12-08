@@ -152,3 +152,24 @@ against GBA byte k over all records); converters in `tools/gba_tables.py`.
 | passive stat / prop / equip | 0x155E10 / 0x155F48 / 0x155EAC | as SNES |
 | magic sword attacks | 0x1572D4 | as SNES |
 | AI scripts | 0x241EDC, u32 offsets at 0x241384 (726) | $FC marks a random-choice action; battle structure offsets 6 lower |
+
+## Battle commands (P3b)
+
+Advance's command dispatch: `switch` at 0x0F368A on the routine index (60
+cases at 0x0F36C8; each case stub loads the routine address), routine
+index from the command id through the map at 0x14591E (the SNES
+`_d0ed02`, extended to $62). The SNES commands keep their indices 0-$34.
+
+| Command | Routine index | GBA routine |
+|---|---|---|
+| $57-$5B Dark Arts L1-5 | $2B (Magic) | the SNES magic command, new spell school |
+| $5C Oath | $35 | 0x0579E0 |
+| $5D Condemn | $36 | 0x0583B0 |
+| $5E Predict | $37 | 0x05820C |
+| $5F Open Fire | $38 | 0x0584D4 |
+| $60 Combine | $39 | 0x058098 |
+| $61 Bladeblitz | $3A | 0x057450 |
+| $62 Finisher | $3B | 0x057714 |
+
+Other switch tables: attack types 0x0E7B9C (case = SNES type + 1), timer
+effects 0x07F46C, AI conditions 0x0F7E2C.
