@@ -14,7 +14,9 @@
 -- PRGPOKE "romoffset=hexbytes,..." written to the ROM at the first frame
 -- SAVE    "frame:file" writes a savestate at that frame
 -- LOAD    "file" loads a savestate at the first frame (frames count from 1 again)
--- VDUMP   1: at END also write vram.bin, cgram.bin and ppu.txt (SNES)
+-- TRACE   "name=hexaddr,..." logs A X Y P and the stack top at those cpu
+--         addresses (SNES), first 400 hits
+-- VDUMP   1: at END also write vram.bin, wram.bin, cgram.bin and ppu.txt (SNES)
 local function env(k, d) local v = os.getenv(k); if v == nil or v == "" then return d end; return v end
 
 local out = env("OUT", ".")
@@ -53,6 +55,17 @@ for _, e in ipairs(split(env("PRGPOKE", ""), ",")) do
 end
 
 local frame = 0
+local traced = 0
+for _, e in ipairs(split(env("TRACE", ""), ",")) do
+  local nm, a = e:match("([^=]+)=(%x+)")
+  emu.addMemoryCallback(function()
+    if traced >= 400 then return end
+    traced = traced + 1
+    local st = emu.getState()
+    log(string.format("f%05d %s A=%04X X=%04X Y=%04X P=%02X DB=%02X", frame, nm,
+      st["cpu.a"], st["cpu.x"], st["cpu.y"], st["cpu.ps"], st["cpu.dbr"]))
+  end, emu.callbackType.exec, tonumber(a, 16), tonumber(a, 16), emu.cpuType.snes)
+end
 
 local function shot(name)
   local f = io.open(string.format("%s/%s_%05d.png", out, name, frame), "wb")
@@ -124,6 +137,7 @@ emu.addEventCallback(function()
         local f = io.open(out .. "/" .. name, "wb"); f:write(table.concat(t)); f:close()
       end
       dump("vram.bin", emu.memType.snesVideoRam, 0x10000)
+      dump("wram.bin", emu.memType.snesWorkRam, 0x20000)
       dump("cgram.bin", emu.memType.snesCgRam, 0x200)
       local st = emu.getState()
       local keys = {}

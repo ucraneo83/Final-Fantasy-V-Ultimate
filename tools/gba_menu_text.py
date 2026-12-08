@@ -8,8 +8,9 @@ MENU maps each SNES label to its GBA wording:
   int          one GBA text entry
   [a, b, ...]  a SNES string holding several fields ("Battle Mode  Active  Wait"):
                each field (a run of characters between full-width spaces in
-               the Japanese string) gets the next GBA entry, at the field's
-               column; an entry may be a literal str or None (field dropped)
+               the Japanese string) gets the next GBA entry, placed at the
+               field's Japanese column with the column code $1E n
+               (src/ex/vwf_menu.asm); an entry may be a literal str or None
   "text"       our own wording (no GBA equivalent)
   b"..."       raw bytes kept as they are (gauge graphics)
 The GBA labels follow the SNES order (GBA = SNES + 4309 for most), split
@@ -115,11 +116,9 @@ def main():
                 if isinstance(p, tuple):
                     col, p = p
                 else:
-                    col = fl[k][0] if k < len(fl) else len(data)
-                if len(data) < col:
-                    data += b"\xff" * (col - len(data))
-                elif data and data[-1] != 0xFF:
-                    data += b"\xff"
+                    col = fl[k][0] if k < len(fl) else 0
+                if k or col:
+                    data += bytes([0x1E, col])  # column code (vwf_menu.asm)
                 data += part(p)
             data = bytes(data)
         else:

@@ -1,5 +1,6 @@
 -- Work RAM never read or written during a run (to place new variables).
 -- RESET: frame at which counting starts (after the boot-time RAM clear).
+-- LOAD: savestate loaded at the first frame.
 -- Same input settings as probe.lua (SEQ, HOLD, END); writes OUT/ramuse.txt:
 -- the untouched ranges of 16 bytes or more in $0000-$1FFF and $7E2000-$7FFFFF.
 local function env(k, d) local v = os.getenv(k); if v == nil or v == "" then return d end; return v end
@@ -14,6 +15,7 @@ for _, e in ipairs(split(env("SEQ", ""), ",")) do
   presses[#presses + 1] = { f = tonumber(f), btn = split(b, "+") }
 end
 local frame = 0
+local load = env("LOAD", "")
 emu.addEventCallback(function()
   local input = {}
   for _, p in ipairs(presses) do
@@ -26,6 +28,14 @@ end, emu.eventType.inputPolled)
 
 emu.addEventCallback(function()
   frame = frame + 1
+  if frame == 1 and load ~= "" then
+    local f = io.open(load, "rb"); local st = f:read("a"); f:close()
+    local id
+    id = emu.addMemoryCallback(function()
+      emu.removeMemoryCallback(id, emu.callbackType.exec, 0, 0xFFFFFF, emu.cpuType.snes)
+      emu.loadSavestate(st)
+    end, emu.callbackType.exec, 0, 0xFFFFFF, emu.cpuType.snes)
+  end
   if frame == reset then emu.resetAccessCounters() end
   if frame < last then return end
   local mt = emu.memType.snesWorkRam

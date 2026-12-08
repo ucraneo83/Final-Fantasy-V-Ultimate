@@ -113,7 +113,10 @@ OBJ_FILES_ULT = $(foreach M,$(MODULES),$(OBJ_DIR)/$(M)-ult.o) $(OBJ_DIR)/ex-ult.
 EX_SRC := $(wildcard src/ex/*)
 EX_GBA_DATA = $(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin \
 	$(GBA_BUILD)/dlg_en.bin $(GBA_BUILD)/dlg_en_ptrs.bin $(GBA_BUILD)/menu_text_en.asm \
-	$(GBA_BUILD)/names_en.asm $(GBA_BUILD)/desc_en.asm
+	$(GBA_BUILD)/names_en.asm $(GBA_BUILD)/desc_en.asm $(GBA_BUILD)/menu_vwf_font.bin
+$(GBA_BUILD)/menu_vwf_font.bin: $(GBA_ROM) tools/gba_menu_vwf_font.py tools/ff5u_charmap.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_menu_vwf_font.py $(GBA_ROM) $@
 $(GBA_BUILD)/desc_en.asm: $(GBA_ROM) tools/gba_desc.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_desc.py $(GBA_ROM) $@

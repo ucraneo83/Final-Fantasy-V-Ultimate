@@ -17,6 +17,7 @@
 .export DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .export DlgFlush_ext, DlgNmiUndo_ext
 .export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
+.export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
 .export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 
@@ -303,6 +304,11 @@ DLG_DAKUTEN := $1c00
 
 ; full english item and spell names (tools/gba_names.py, made at build)
 .include "names_en.asm"
+
+; ---------------------------------------------------------------------------
+
+; proportional menu text
+.include "vwf_menu.asm"
 
 ; ---------------------------------------------------------------------------
 

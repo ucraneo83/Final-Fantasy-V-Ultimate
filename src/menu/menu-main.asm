@@ -21,6 +21,7 @@ inc_lang "text/ability_desc_%s.inc"
 .export ExecMenu_ext, UpdateJoypad_ext, _c2a006, _c2a008
 .if ULTIMATE
 .import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
+.import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .endif
 .import ExecSound_ext, _c10009
 .import EquipTypeTbl, ArmorElementTbl, EquipStatBonusTbl, MagicSwordAttackTbl
@@ -154,6 +155,9 @@ _a06b:  shorta
         pha
         plb
         longa
+.if ULTIMATE
+        jsl     VwfInit_ext             ; before the first text is drawn
+.endif
         jsr     _c2c16a     ; load tilemap/???/cursor data
         jsr     _c2a16e     ; reset sprite data
         lda     $43         ; menu state
@@ -9730,6 +9734,10 @@ _e57f:  and #$0f
 ; +X: destination address
 
 _c2e59d:
+.if ULTIMATE
+        jsl     VwfDrawText_ext         ; proportional text (ex/vwf_menu.asm)
+        rts
+.endif
 _e59d:  phb
         php
         shorta
@@ -12814,7 +12822,11 @@ _fb0c:  phb
         and #$01
         sta f:hMDMAEN
         stz $7511
-@fbe7:  longa
+@fbe7:
+.if ULTIMATE
+        jsl     VwfNmi_ext              ; proportional text tiles
+.endif
+        longa
         lda #$0001
         clc
         adc $094a
