@@ -242,6 +242,20 @@ Plan: docs/plan.md.
   Temple for Necromancer): moved to P5. Advance's event script index and
   interpreter located (docs/gba_map.md); its opcodes differ from the SNES.
 
+## P4: new items, spells, monsters (in progress, 2026-12-08)
+- Advance's new equipment sits in the SNES's unused item slots: weapons
+  $6F-$78 (Gladius ... Fairy's Bow) and armor $D1-$DA (Royal Crown ...
+  Hyper Wrist) plus $DF; their records are now imported (names and
+  descriptions were already in). Their equipment types, element and status
+  indices stay within the SNES tables. Only Buckshot, Blastshot, Blitzshot
+  and the Medal of Smiting are past $FF in Advance.
+- Attack type $8E (Demon's Rod, Advance 0x05C4AC): the rod attack ($3B)
+  with Param2 0 and element $08. Tested: the handler runs on Fight; against
+  the Wing Raptor it misses as the SNES Lilith Rod (same record traits)
+  does, while the Magus Rod hits for 140.
+- Seen in passing: the battle "Miss" sprite is still Japanese (P6, GBA
+  menu look).
+
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160
   entries), ability names, battle messages and battle dialogue, commands and

@@ -26932,7 +26932,7 @@ AtkTypeEx:
         .addr   AtkCannon                                       ; $84 cannon shot
         .addr   AtkNotYet, AtkNotYet, AtkNotYet                 ; $85-$87
         .addr   AtkNotYet, AtkNotYet, AtkNotYet, AtkNotYet      ; $88-$8B
-        .addr   AtkNotYet, AtkNotYet, AtkNotYet, AtkNotYet      ; $8C-$8F
+        .addr   AtkNotYet, AtkNotYet, AtkDemonRod, AtkNotYet    ; $8C-$8F
 
 
 ; ===========================================================================
@@ -27440,6 +27440,24 @@ ExpAdd_ext:
         adc CharStruct::Exp+2,X
         sta CharStruct::Exp+2,X
 @ret:   rtl
+
+; [ attack type $8E: Demon's Rod, Advance 0x05C4AC ]
+; the rod attack (type $3B) with Param2 0 and element $08 (Param3); the
+; weapon's own parameters are put back afterwards
+AtkDemonRod:
+        lda Param2
+        pha
+        lda Param3
+        pha
+        stz Param2
+        lda #$08
+        sta Param3
+        c2call Attack3B
+        pla
+        sta Param3
+        pla
+        sta Param2
+        jml BtlRts
 
 ; not ported yet: do nothing, as attack type $7F
 CmdNotYet:
