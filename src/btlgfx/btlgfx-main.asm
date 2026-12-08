@@ -31,7 +31,7 @@
 .import MonsterGfx, MonsterGfxProp, MonsterPal
 .import SmallFontGfx, BigFontGfx, KanjiGfx
 .if ULTIMATE
-.import BtlGetName_ext, DlgFontGfx, DlgFontWidth, JobName26
+.import BtlGetName_ext, DlgFontGfx, DlgFontWidth, JobName26, CmdMenuU
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
 BTLNAME_ITEM    = 0                     ; kinds of BtlGetName_ext (ex-main.asm)
 BTLNAME_ATTACK  = 1
@@ -11566,7 +11566,11 @@ _c15270:
 
 _c152a7:
 @52a7:  tax
+.if ULTIMATE
+        lda     f:CmdMenuU,x            ; 99 commands (gba_battle.py)
+.else
         lda     f:_c15f17,x
+.endif
         rts
 
 ; ---------------------------------------------------------------------------

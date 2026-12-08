@@ -11,6 +11,9 @@ byte 0; docs/gba_map.md):
   CmdMapU          99       command -> command routine index ($35-$3B new)
   SpecialPropU    170 x 8   special ability attack properties (SNES 105;
                             Advance's Oath, Condemn, Predict, Combine...)
+  CmdMenuU         99       battle menu of each command
+  CannonIndex      16       Open Fire: random 0-15 -> shot
+  CannonShots     4 x 12    Open Fire shots
 
 Usage: python3 -I gba_battle.py <gba> <out.asm>
 """
@@ -36,6 +39,13 @@ def main():
     rows("CmdStatBonusU", [g[0x155FAC + 4 * i:0x155FAC + 4 * i + 4] for i in range(99)])
     rows("CmdMapU", [g[0x14591E:0x14591E + 99]])
     rows("SpecialPropU", attack8(0x1498DC, 170))
+    # Cannoneer's Open Fire (attack type $84): shot index by random 0-15,
+    # shots of 12 bytes (status 1-4, power, message, kill flag)
+    # battle menu for each command (99): Advance's own menus $20-$23 (Dark
+    # Arts, Predict, Combine, Condemn) are "none" until ported
+    rows("CmdMenuU", [bytes(b if b < 0x20 else 0 for b in g[0x132E08:0x132E08 + 99])])
+    rows("CannonIndex", [g[0x12CE84:0x12CE84 + 16]])
+    rows("CannonShots", [g[0x12CE54 + 12 * k:0x12CE54 + 12 * k + 12] for k in range(4)])
     open(sys.argv[2], "w").write("\n".join(lines) + "\n")
 
 

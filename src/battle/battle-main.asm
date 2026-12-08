@@ -21,6 +21,7 @@
 
 .if ULTIMATE
 .import CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU
+.import CannonIndex, CannonShots
 BattleCmdProp           := CmdPropU
 BattleCmdDelay          := CmdDelayU
 BattleCmdStatBonus      := CmdStatBonusU
@@ -89,6 +90,9 @@ _002c:  jsr     StartBattle
         pld
         plb
         plp
+.if ::ULTIMATE
+::BtlRtl:			;rtl in bank C2 for the E0 call trampoline (c2call)
+.endif
         rtl
 
 .endproc
@@ -1238,7 +1242,12 @@ TargetOK:
         lda ProcSequence
         tax
         lda AtkType,X
+.if ::ULTIMATE
+        cmp #$90			;Advance's types go to $8F
+        bcc :+
+.else
         bpl :+
+.endif
         tdc
         bra :++
 :       ldy $0C
@@ -10381,7 +10390,11 @@ SetupCmds:
         phx
         lda CharStruct::BattleCommands,X
         beq NextCmd
+.if ::ULTIMATE
+        cmp #$63		;Advance's commands go to $62 (internal $4E-$56 never here)
+.else
         cmp #$50		;there are no commands $50 or higher
+.endif
         bcs NextCmd
         cmp #$1D		;Catch Command
         bne OtherCmd
@@ -11065,8 +11078,16 @@ _4968:
         beq ActionReady
         cmp #$2B			;Mimic
         beq ActionReady
+.if ::ULTIMATE
+        cmp #$4E			;internal commands $4E-$56
+        bcc :+
+        cmp #$57			;(Advance's $57-$62 are commands)
+        bcc ActionReady
+:
+.else
         cmp #$4E			;Nothing 4E and above
         bcs ActionReady
+.endif
         lda CharStruct::Status1,X
         and #$02			;Zombie
         bne ActionReady
@@ -23083,7 +23104,12 @@ ProcessCommand:
         lda f:_d0ee55,X
         sta AttackerOffset2
         lda AtkType,X
+.if ::ULTIMATE
+        cmp #$90			;Advance's types go to $8F ($FF: end)
+        bcc ValidAtkType
+.else
         bpl ValidAtkType
+.endif
         cmp #$FF
         bne TypeFF
         lda MultiCommand
@@ -26828,7 +26854,7 @@ CmdTableEx:
         .addr   CmdNotYet               ; $35 Oath
         .addr   CmdNotYet               ; $36 Condemn
         .addr   CmdNotYet               ; $37 Predict
-        .addr   CmdNotYet               ; $38 Open Fire
+        .addr   CmdOpenFire             ; $38 Open Fire
         .addr   CmdNotYet               ; $39 Combine
         .addr   CmdNotYet               ; $3A Bladeblitz
         .addr   CmdNotYet               ; $3B Finisher
@@ -26836,6 +26862,9 @@ CmdTableEx:
 ; [ DispatchAttack: A = attack type, set $08-$0A to its routine ]
 ; Advance's encoding: $00-$8F, $7E always misses, $7F does nothing
 AtkTypeTarget_ext:
+        pha
+        tdc                             ; B = 0 for tax (battle D = 0)
+        pla
         cmp #$80
         bcs @ex
         cmp #$7F
@@ -26876,9 +26905,150 @@ AtkTypeTarget_ext:
 
 ; Advance's attack types $80-$8F (bank E0, return with jml BtlRts)
 AtkTypeEx:
-        .repeat 16
-        .addr   AtkNotYet
-        .endrepeat
+        .addr   AtkNotYet, AtkNotYet, AtkNotYet, AtkNotYet      ; $80-$83
+        .addr   AtkCannon                                       ; $84 cannon shot
+        .addr   AtkNotYet, AtkNotYet, AtkNotYet                 ; $85-$87
+        .addr   AtkNotYet, AtkNotYet, AtkNotYet, AtkNotYet      ; $88-$8B
+        .addr   AtkNotYet, AtkNotYet, AtkNotYet, AtkNotYet      ; $8C-$8F
+
+
+; ===========================================================================
+; Advance's commands and attack types (P3b), translated call by call from
+; its Thumb code (docs/gba_map.md, tools/gba_helpers.py). Bank E0: a C2
+; subroutine is called with c2call (its rts lands on an rtl in bank C2 that
+; returns here); a routine ends by jumping to an rts in bank C2 (BtlRts) or
+; tail-jumping to a C2 routine.
+
+.macro c2call target
+        phk
+        per :+ - 1
+        pea .loword(BtlRtl) - 1
+        jml f:target
+:
+.endmacro
+
+ULT_SHOT        = $7effff               ; Open Fire's shot (0-15), Ultimate block + $BF
+
+; [ command $5F: Open Fire (routine $38), Advance 0x0584D4 ]
+.a8
+CmdOpenFire:
+        lda #$5f
+        c2call CopyAbilityInfo
+        c2call GetTargets
+        c2call CheckMultiTarget
+        c2call CheckRetarget
+        c2call BuildTargetBitmask
+        c2call Random_0_99
+        and #$0f
+        sta f:ULT_SHOT
+        lda #$5f                        ; name: Open Fire
+        c2call GFXCmdAttackNameA
+        lda #$01                        ; animation: Advance's $50 in P3c
+        c2call GFXCmdAbilityAnim
+        c2call MagicAtkTypeSingleTarget
+        c2call FinishCommand
+        jml GFXCmdDamageNumbers
+
+; [ attack type $84: cannon shot, Advance 0x05BA1C ]
+; shot = CannonShots[CannonIndex[ULT_SHOT]] (12 bytes: status 1-4, power,
+; message, kill flag): Attack = power + 0..power/8, M = level^2/256 + 4,
+; Defense = target defense; a kill shot applies status 1 (death), the other
+; shots their statuses with hit 75, duration 90
+AtkCannon:
+        lda f:ULT_SHOT
+        and #$0f
+        tax
+        lda f:CannonIndex,x
+        sta $0e                         ; shot * 12, kept in ULT_SHOT (the
+        asl                             ; C2 helpers use $0E)
+        clc
+        adc $0e
+        asl2
+        sta f:ULT_SHOT
+        tdc
+        lda f:ULT_SHOT
+        tax
+        lda f:CannonShots+4,x
+        sta Param2
+        ; damage (Advance 0x05C508)
+        lsr3
+        pha
+        clr_ax
+        pla
+        c2call Random_X_A               ; 0..power/8
+        clc
+        adc Param2
+        sta Attack
+        lda #0
+        adc #0
+        sta Attack+1
+        lda Level
+        sta $24
+        sta $25
+        c2call Multiply_8bit
+        lda $27                         ; level^2 / 256
+        clc
+        adc #4
+        sta M
+        stz M+1
+        ldx TargetOffset
+        lda CharStruct::Defense,X
+        sta Defense
+        stz Defense+1
+        c2call CommandMod
+        c2call TargetStatusModPhys
+        c2call AttackerStatusModPhys
+        c2call CalcFinalDamageMSword
+        tdc
+        lda f:ULT_SHOT
+        tax
+        lda f:CannonShots+8,x
+        beq @status
+        inc TargetDead
+        lda f:CannonShots+0,x
+        sta Param3
+        c2call ApplyStatus1
+        bra @done
+@status:
+        lda Param1
+        pha
+        lda Param2
+        pha
+        lda Param3
+        pha
+        lda #$4b
+        sta Param1
+        lda #$5a
+        sta Param2
+        lda f:CannonShots+0,x
+        sta Param3
+        c2call ApplyStatus1
+        tdc
+        lda f:ULT_SHOT
+        tax
+        lda f:CannonShots+1,x
+        sta Param3
+        c2call ApplyStatus2
+        tdc
+        lda f:ULT_SHOT
+        tax
+        lda f:CannonShots+2,x
+        sta Param3
+        c2call ApplyStatus3
+        tdc
+        lda f:ULT_SHOT
+        tax
+        lda f:CannonShots+3,x
+        sta Param3
+        c2call ApplyStatus4
+        pla
+        sta Param3
+        pla
+        sta Param2
+        pla
+        sta Param1
+@done:  stz AtkMissed
+        jml BtlRts
 
 ; not ported yet: do nothing, as attack type $7F
 CmdNotYet:
