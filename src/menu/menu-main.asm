@@ -22,7 +22,7 @@ inc_lang "text/ability_desc_%s.inc"
 .if ULTIMATE
 .import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
-.import SaveSram_ext, LoadSram_ext, GetJobData_ext, SetJobData_ext
+.import SaveSram_ext, LoadSram_ext, GetJobData_ext, SetJobData_ext, JobName26
 .import JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl
 .import UltJobAbilityPtrs, UltJobAbilityCount
 .endif
@@ -9637,11 +9637,17 @@ _e4c7:  php
         and #$001f
         asl3
         clc
+.if ULTIMATE
+        adc #.loword(JobName26) ; 26 jobs (gba_names.py)
+.else
         adc #$5600              ; job names
+.endif
         tax
         tyx
         tay
-.if LANG_EN
+.if ULTIMATE
+        lda #(^JobName26 << 8) | 7    ; 7 cells, as the Japanese menu
+.elseif LANG_EN
         lda #$d108
 .else
         lda #$d107

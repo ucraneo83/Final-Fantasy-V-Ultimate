@@ -125,6 +125,19 @@ def main():
                     job_pairs[body] = enc(en)
         assert len(data) == len(jpdat), name
         open(os.path.join(out, f"{name}_ult.dat"), "wb").write(data)
+        if name == "job_name":
+            # Advance's four jobs as Ultimate jobs 22-25 (P3a): 26 names of
+            # 8 bytes in JobName26, full names appended
+            for idx in (3617, 3618, 3619, 3620):
+                en = gba_str(idx)
+                short = shorten(en, size)
+                body = enc(short)
+                data += body + b"\xff" * (size - len(body))
+                if short != en:
+                    pairs[body] = enc(en)
+                    job_pairs[body] = enc(en)
+                names.append(en)
+            job26 = bytes(data)
         full[name] = names
 
     lines = ["; full English names (tools/gba_names.py; GBA text, not committed)"]
@@ -142,6 +155,9 @@ def main():
             body = ",".join(f"${b:02x}" for b in enc(s) + b"\x00")
             lines.append(f"{label}_{i}:")
             lines.append(f"        .byte   {body}")
+    lines.append("JobName26:")
+    for i in range(26):
+        lines.append("        .byte   " + ",".join(f"${b:02x}" for b in job26[8 * i:8 * i + 8]))
     # map titles: SNES title index i (map property byte 2) -> GBA 5811 + i
     lines.append("MapTitleEnPtrs:")
     lines += [f"        .addr   MapTitleEn_{i}" for i in range(164)]

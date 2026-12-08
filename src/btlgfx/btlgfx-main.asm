@@ -31,7 +31,7 @@
 .import MonsterGfx, MonsterGfxProp, MonsterPal
 .import SmallFontGfx, BigFontGfx, KanjiGfx
 .if ULTIMATE
-.import BtlGetName_ext, DlgFontGfx, DlgFontWidth
+.import BtlGetName_ext, DlgFontGfx, DlgFontWidth, JobName26
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
 BTLNAME_ITEM    = 0                     ; kinds of BtlGetName_ext (ex-main.asm)
 BTLNAME_ATTACK  = 1
@@ -6790,7 +6790,11 @@ _c13112:
         lda     #$08
         sta     $70
         stz     $fef5
+.if ULTIMATE
+@312b:  lda     f:JobName26,x     ; job name (26 jobs)
+.else
 @312b:  lda     f:JobName,x       ; job name
+.endif
         cmp     #$ff
         beq     @313e
         inc     $fef5
