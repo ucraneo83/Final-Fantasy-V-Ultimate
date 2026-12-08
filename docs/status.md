@@ -250,9 +250,10 @@ Plan: docs/plan.md.
   indices stay within the SNES tables. Only Buckshot, Blastshot, Blitzshot
   and the Medal of Smiting are past $FF in Advance.
 - Attack type $8E (Demon's Rod, Advance 0x05C4AC): the rod attack ($3B)
-  with Param2 0 and element $08. Tested: the handler runs on Fight; against
-  the Wing Raptor it misses as the SNES Lilith Rod (same record traits)
-  does, while the Magus Rod hits for 140.
+  with Param2 0 and element $08. Tested on Fight against three Goblins
+  (event battle 1 pointed at formation 2): Demon's Rod kills its target
+  (16 HP) on two timings, as the Magus Rod does. Against the Wing Raptor (a
+  boss) it always misses, as the SNES Lilith Rod does there.
 - Seen in passing: the battle "Miss" sprite is still Japanese (P6, GBA
   menu look).
 
