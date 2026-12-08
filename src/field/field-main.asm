@@ -41,7 +41,7 @@ inc_lang "text/job_desc_%s.inc"
 .import WindowPal, WindowGfx, BigFontGfx, KanjiGfx, TimerFontGfx
 .if ULTIMATE
 .import DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
-.import DlgFlush_ext, DlgNmiUndo_ext
+.import DlgFlush_ext, DlgNmiUndo_ext, DlgInsertItem_ext, DlgInsertSpell_ext
 .import DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 .endif
 .import MapBG3Gfx, MapBG3GfxPtrs, MapGfx, MapGfxPtrs
@@ -13823,6 +13823,11 @@ _8a73:
 
 ; $12: spell name
 _c08a85:
+.if ULTIMATE
+        jsl     DlgInsertSpell_ext      ; full english name (ex-main.asm)
+        sty     $ab
+        jmp     _c08459
+.endif
         lda     $16a3
         longa
         asl
@@ -13851,6 +13856,11 @@ _c08a85:
 
 ; $11: item name
 _c08ab7:
+.if ULTIMATE
+        jsl     DlgInsertItem_ext       ; full english name (ex-main.asm)
+        sty     $ab
+        jmp     _c08459
+.endif
         lda     $16a2
         longa
         sta     $0f                     ; multiply by 9

@@ -68,7 +68,11 @@ Dlg:
         .res 384 * 8, $ff
 .else
 MonsterName:
+.if ULTIMATE
+        .incbin "monster_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         .incbin "monster_name_jp.dat"
+.endif
 .endif
 
 ; ------------------------------------------------------------------------------
@@ -79,7 +83,11 @@ MonsterName:
 .if !LANG_EN
 MonsterSpecialName:
 .endif
+.if ULTIMATE
+        .incbin "monster_special_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         .incbin "monster_special_name_jp.dat"
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -123,7 +131,11 @@ BattleDlg:
 .else
 ItemName:
 .endif
+.if ULTIMATE
+        .incbin "item_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         incbin_lang "item_name_%s.dat"
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -133,11 +145,19 @@ ItemName:
 
 ; d1/1c80
 MagicName:
+.if ULTIMATE
+        .incbin "magic_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         incbin_lang "magic_name_%s.dat"
+.endif
 
 ; d1/1e8a
 AttackName:
+.if ULTIMATE
+        .incbin "attack_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         incbin_lang "attack_name_%s.dat"
+.endif
 
         end_fixed_block
 
@@ -147,7 +167,11 @@ AttackName:
 
 ; d1/28b6: status names (24 items, 8 bytes each)
 StatusName:
+.if ULTIMATE
+        .incbin "status_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         incbin_lang "src/text/status_name_%s.dat"
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -212,7 +236,11 @@ ItemDesc:
 
 ; d1/5500
 CharName:
+.if ULTIMATE
+        .incbin "char_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         .incbin "char_name_jp.dat"
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -220,7 +248,11 @@ CharName:
 
 ; d1/5600
 JobName:
+.if ULTIMATE
+        .incbin "job_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         incbin_lang "job_name_%s.dat"
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -231,7 +263,11 @@ JobName:
         .res 96 * 5, $ff
 .else
 BattleCmdName:
+.if ULTIMATE
+        .incbin "battle_cmd_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         .incbin "battle_cmd_name_jp.dat"
+.endif
 .endif
 
 ; ------------------------------------------------------------------------------
@@ -242,7 +278,11 @@ BattleCmdName:
 .if !LANG_EN
 PassiveAbilityName:
 .endif
+.if ULTIMATE
+        .incbin "passive_ability_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         incbin_lang "passive_ability_name_%s.dat"
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -253,7 +293,11 @@ PassiveAbilityName:
         .res 105 * 9
 .else
 SpecialAbilityName:
+.if ULTIMATE
+        .incbin "special_ability_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         .incbin "special_ability_name_jp.dat"
+.endif
 .endif
 
 ; ------------------------------------------------------------------------------

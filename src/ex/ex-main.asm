@@ -16,7 +16,7 @@
 
 .export DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .export DlgFlush_ext, DlgNmiUndo_ext
-.export MenuTextEnPtrs
+.export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
 .export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 
 ; ---------------------------------------------------------------------------
@@ -252,6 +252,58 @@ NextLineTbl:
 ; english field dialogue (GBA script, tools/gba_dlg_import.py, made at build)
 DlgEnPtrs:
         .incbin "dlg_en_ptrs.bin"
+
+; [ insert an item / spell name into the dialogue page ]
+
+; y in: page offset ($ab); out: y past the name. item id $16a2, spell $16a3.
+
+DLG_BUF := $1b00
+DLG_DAKUTEN := $1c00
+
+.a8
+.i16
+.proc DlgInsertItem_ext
+        lda     $16a2
+        longa
+        and     #$00ff
+        asl
+        tax
+        lda     f:ItemNameEnPtrs,x
+        bra     DlgInsertName
+.endproc
+
+.proc DlgInsertSpell_ext
+        lda     $16a3
+        longa
+        and     #$00ff
+        asl
+        tax
+        lda     f:MagicNameEnPtrs,x
+        ; fallthrough
+.endproc
+
+.proc DlgInsertName
+        .a16
+        tax
+        lda     #0                      ; b = 0 for the caller
+        shorta
+:       lda     f:ItemNameEnPtrs & $ff0000,x  ; names are in this bank
+        beq     :+
+        sta     DLG_BUF,y
+        lda     #0
+        sta     DLG_DAKUTEN,y
+        iny
+        inx
+        bra     :-
+:       rtl
+.endproc
+
+; ---------------------------------------------------------------------------
+
+; full english item and spell names (tools/gba_names.py, made at build)
+.include "names_en.asm"
+
+; ---------------------------------------------------------------------------
 
 ; english menu labels (tools/gba_menu_text.py, made at build)
 .include "menu_text_en.asm"

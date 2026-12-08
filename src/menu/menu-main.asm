@@ -16404,7 +16404,11 @@ MagicPriceTbl:
 
 ; d1/2d00: shop names
 ShopName:
+.if ULTIMATE
+        .incbin "shop_name_ult.dat"         ; tools/gba_names.py (build/gba)
+.else
         incbin_lang "src/text/shop_name_%s.dat"
+.endif
 
 ; d1/2d40: shop properties
 ShopProp:

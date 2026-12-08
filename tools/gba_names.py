@@ -1,0 +1,131 @@
+"""English name tables for FF5 Ultimate, from the FF5 Advance script.
+
+The output is copyrighted text, made at build into build/gba from the user's
+ROMs and never committed.
+
+1. <table>_ult.dat for each Japanese fixed-length name table, same size and
+   layout: an entry that starts with an icon ({sword}, {dagger}, ...) or
+   {pad} keeps that byte; the GBA name follows in the FF5 Ultimate encoding,
+   padded with $FF. A GBA name longer than the field is shortened (spaces
+   dropped, then vowels and letters taken from the longest word) until
+   proportional text shows the full names.
+2. names_en.asm: full GBA names (no icon, $00 at the end) for the item and
+   spell lists, with 16-bit pointer tables (ItemNameEnPtrs, MagicNameEnPtrs),
+   for dialogue ({item}, {spell}).
+
+GBA script indices (tools/gba_text.py dump): items 3311 + id, spells
+4579 + id, attacks 4666 + id (0-151; Advance reused the unused slots
+152-168 for new attacks), monsters 4859 + id, monster attacks 2482 + id,
+status 5787 + id, battle commands 2936 + id, passive abilities 2443 + id,
+Beastmaster animals 5609 + id, shops 5601 + id; jobs 3597-3616 then Mime
+3621 and Freelancer 3622 (Advance put its four new jobs between them);
+characters Bartz 2934, Lenna 2930, Galuf 2931, Faris 2932, Krile 2933.
+
+Usage: python3 -I gba_names.py <gba> <src/text dir> <out dir>
+"""
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gba_text      # noqa: E402
+import ff5u_charmap  # noqa: E402
+
+TABLES = {
+    # name: (gba index for entry i, or a function)
+    "item_name": lambda i: 3311 + i,
+    "magic_name": lambda i: 4579 + i,
+    "attack_name": lambda i: 4666 + i if i < 152 else ATTACK_OLD.get(i),
+    "monster_name": lambda i: 4859 + i,
+    "monster_special_name": lambda i: 2482 + i,
+    "status_name": lambda i: 5787 + i,
+    "battle_cmd_name": lambda i: 2936 + i,
+    "passive_ability_name": lambda i: 2443 + i,
+    "special_ability_name": lambda i: 5609 + i,
+    "job_name": lambda i: 3597 + i if i < 20 else {20: 3621, 21: 3622}[i],
+    "char_name": lambda i: [2934, 2930, 2931, 2932, 2933][i],
+    "shop_name": lambda i: 5601 + i,
+}
+# attack names 152-168 (unused or reused in the Japanese ROM); Advance put
+# new attacks there, so these keep an English name of their own or repeat
+# the entry they duplicate
+ATTACK_OLD = {152: "End", 153: "Skill", 154: "Howl", 155: "Circle",
+              156: 4806, 157: 4807, 158: 4808, 159: 4809, 160: 4810,
+              161: 4811, 162: "Hold Gas", 163: 4815, 164: 4815, 165: 4815,
+              166: 4815, 167: 4815, 168: ""}
+
+
+def shorten(s, n):
+    if len(s) <= n:
+        return s
+    words = s.split(" ")
+    if len("".join(words)) <= n:
+        return "".join(words) if len(words) < 3 else "".join(words)
+    words = list(words)
+    while len("".join(words)) > n:
+        k = max(range(len(words)), key=lambda j: len(words[j]))
+        w = words[k]
+        if len(w) <= 2:
+            break
+        m = None
+        for j in range(len(w) - 1, 0, -1):
+            if w[j] in "aeiou":
+                m = j
+                break
+        if m is None:
+            m = len(w) - 1
+        words[k] = w[:m] + w[m + 1:]
+    return "".join(words)[:n]
+
+
+def main():
+    g = open(sys.argv[1], "rb").read()
+    src, out = sys.argv[2], sys.argv[3]
+    dec = gba_text.load_table(g)
+    ptrs = gba_text.strings(g)
+    cc = ff5u_charmap.char_codes(g)
+
+    def gba_str(idx):
+        if isinstance(idx, str):
+            return idx
+        return gba_text.decode(g, ptrs[idx], dec).strip()
+
+    def enc(s):
+        return bytes(cc.get(ch, 0xFF) for ch in s)
+
+    full = {}
+    for name, fn in TABLES.items():
+        js = json.load(open(os.path.join(src, f"{name}_jp.json"), encoding="utf8"))
+        size = js["item_size"]
+        jpdat = open(os.path.join(src, f"{name}_jp.dat"), "rb").read()
+        data = bytearray()
+        names = []
+        for i, jp in enumerate(js["text"]):
+            entry = jpdat[i * size:(i + 1) * size]
+            idx = fn(i)
+            en = gba_str(idx) if idx is not None else ""
+            en = re.sub(r"\{[0-9A-F]{3}\}", "", en)
+            names.append(en)
+            icon = jp.startswith("{") and len(entry) and (entry[0] >= 0xE3 or entry[0] == 0xFF)
+            head = entry[:1] if icon else b""
+            room = size - len(head)
+            body = enc(shorten(en, room))
+            data += head + body + b"\xff" * (room - len(body))
+        assert len(data) == len(jpdat), name
+        open(os.path.join(out, f"{name}_ult.dat"), "wb").write(data)
+        full[name] = names
+
+    lines = ["; full English names (tools/gba_names.py; GBA text, not committed)"]
+    for name, label in (("item_name", "ItemNameEn"), ("magic_name", "MagicNameEn")):
+        lines.append(f"{label}Ptrs:")
+        lines += [f"        .addr   {label}_{i}" for i in range(len(full[name]))]
+        for i, s in enumerate(full[name]):
+            body = ",".join(f"${b:02x}" for b in enc(s) + b"\x00")
+            lines.append(f"{label}_{i}:")
+            lines.append(f"        .byte   {body}")
+    open(os.path.join(out, "names_en.asm"), "w").write("\n".join(lines) + "\n")
+
+
+if __name__ == "__main__":
+    main()
