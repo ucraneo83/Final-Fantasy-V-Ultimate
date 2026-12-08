@@ -2,9 +2,9 @@
 
 Writes desc_en.asm (build/gba, never committed: GBA text) with
 ItemDescEnPtrs (256, by item id: Advance describes every item, the Japanese
-game only some, through an index of its own), JobDescEnPtrs (22) and
-AbilityDescEnPtrs (111: commands 0-77, passive abilities 78-110, the
-Japanese order), 16-bit addresses in the bank of the include.
+game only some, through an index of its own), JobDescEnPtrs (26: the 22
+SNES jobs, then Advance's four) and AbilityDescEnPtrs (129: commands 0-77,
+passive abilities 78-116, Advance's commands $57-$62 117-128), 16-bit addresses in the bank of the include.
 Text in the FF5 Ultimate encoding, lines separated by $01, ending with $00,
 word-wrapped to WRAP characters (the menu's description lines; the GBA line
 breaks are dropped).
@@ -26,8 +26,12 @@ WRAP = 27
 
 LISTS = (
     ("ItemDescEn", 256, lambda i: 5264 + i),
-    ("JobDescEn", 22, lambda i: 3571 + i if i < 20 else {20: 3595, 21: 3596}[i]),
-    ("AbilityDescEn", 111, lambda i: 3032 + i if i < 78 else 2404 + i - 78),
+    # jobs 22-25: Advance's Necromancer, Oracle, Cannoneer, Gladiator (P3a)
+    ("JobDescEn", 26, lambda i: 3571 + i if i < 20 else
+     {20: 3595, 21: 3596, 22: 3591, 23: 3592, 24: 3593, 25: 3594}[i]),
+    # slots 111-116: passives $A1-$A6; 117-128: commands $57-$62 (3032 + id - 9)
+    ("AbilityDescEn", 129, lambda i: 3032 + i if i < 78 else
+     2404 + i - 78 if i < 117 else 3032 + (i - 117 + 0x57) - 9),
 )
 
 

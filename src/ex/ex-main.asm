@@ -20,6 +20,7 @@
 .export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext
 .export DlgFontGfx, DlgFontWidth
 .export SaveSram_ext, LoadSram_ext, InitEventFlags_ext, GetJobData_ext, SetJobData_ext
+.export AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, JobIconTileU, JobIconPosU
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26
 .export UltJobAbilityPtrs, UltJobAbilityCount
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
@@ -626,6 +627,139 @@ GetJobData_ext:
         sta     $de
         plp
         rtl
+.a8
+
+
+; ===========================================================================
+; job screen for 26 jobs (P3a)
+
+; display order, as Advance: jobs 0-19, Advance's 22-25, Mime, Freelancer
+JobOrder:
+        .byte   0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,22,23,24,25,20,21
+
+; [ menu _c2cecc: list of available jobs at $7E:7A00, $FF at the end ]
+; jobs 0-23: bits of $0840-$0842 (bit 7 first), 24-25: Ultimate block + 1
+.a16
+JobList_ext:
+        phb
+        php
+        shorta
+        lda     #0                      ; B = 0: tax/tay copy 16 bits
+        xba
+        lda     #$7e
+        pha
+        plb
+        ldx     #$0100
+        lda     #$ff
+:       sta     $79ff,x
+        dex
+        bne     :-
+        ldy     #0                      ; position in JobOrder
+@next:  tyx
+        lda     f:JobOrder,x
+        pha
+        cmp     #24
+        bcs     @ext
+        lsr3
+        tax
+        lda     $0840,x                 ; byte of the job
+        sta     $e2
+        lda     $01,s
+        and     #$07
+        bra     @bit
+@ext:   lda     f:ULT_SAVE+1
+        sta     $e2
+        lda     $01,s
+        sec
+        sbc     #24
+@bit:   tax                             ; shift the job's bit to bit 7
+        lda     $e2
+:       dex
+        bmi     :+
+        asl
+        bra     :-
+:       asl                             ; carry = available
+        pla
+        bcc     @skip
+        sta     $7a00,y                 ; overwritten below if compacted
+@skip:  iny
+        cpy     #26
+        bne     @next
+        ldx     #0                      ; compact: available jobs in order
+        ldy     #0
+:       lda     $7a00,x
+        cmp     #$ff
+        beq     :+
+        sta     $7a00,y
+        iny
+:       inx
+        cpx     #26
+        bne     :--
+        lda     #$ff
+:       cpy     #26
+        beq     :+
+        sta     $7a00,y
+        iny
+        bra     :-
+:       plp
+        plb
+        rtl
+
+; [ menu _c2d2db: A = job of the character graphics ($EB) ]
+; Advance's jobs use the Freelancer's graphics until P3c
+.a16
+CharGfxJob_ext:
+        lda     $eb
+        and     #$001f
+        cmp     #22
+        bcc     :+
+        lda     #21
+:       rtl
+
+; [ menu: A = ability id -> description slot (AbilityDescEnPtrs) ]
+.a8
+AbilityDescSlot_ext:
+        bit     #$80
+        beq     :+
+        and     #$7f
+        clc
+        adc     #$4e
+        rtl
+:       cmp     #$57
+        bcc     :+
+        adc     #117-$57-1              ; carry set
+:       rtl
+
+; tile slot of each job's icon (by job id) and icon xy by screen position
+JobIconTileU:
+        .byte   $00,$02,$04,$06,$08,$0a,$0c,$0e,$40,$42,$44,$46,$48,$4a,$4c,$4e,$80,$82,$84,$86,$88,$8a,$8c,$8e,$c0,$c2
+JobIconPosU:
+        .byte   $24,$38
+        .byte   $40,$38
+        .byte   $5c,$38
+        .byte   $78,$38
+        .byte   $94,$38
+        .byte   $b0,$38
+        .byte   $cc,$38
+        .byte   $32,$52
+        .byte   $4e,$52
+        .byte   $6a,$52
+        .byte   $86,$52
+        .byte   $a2,$52
+        .byte   $be,$52
+        .byte   $24,$6c
+        .byte   $40,$6c
+        .byte   $5c,$6c
+        .byte   $78,$6c
+        .byte   $94,$6c
+        .byte   $b0,$6c
+        .byte   $cc,$6c
+        .byte   $32,$86
+        .byte   $4e,$86
+        .byte   $6a,$86
+        .byte   $86,$86
+        .byte   $a2,$86
+        .byte   $be,$86
 .a8
 
 .segment "dlg_en"

@@ -486,7 +486,43 @@ CutsceneProg:
 .segment "cutscene_stale2"
 
 ; c3/a06f
+.if ULTIMATE
+; the stale bytes are only needed for the byte-exact vanilla build: bank C3
+; space for menu data that must stay in bank C3
+.export JobCursorU
+; job screen cursor for 26 jobs, rows of 7/6/7/6 (P3a)
+JobCursorU:
+        .word   $00d8
+        .byte   $06,$01,$14,$42,$14,$07,$1a,$01
+        .byte   $06,$02,$30,$42,$14,$07,$00,$02
+        .byte   $06,$03,$4c,$42,$15,$08,$01,$03
+        .byte   $06,$04,$68,$42,$16,$09,$02,$04
+        .byte   $06,$05,$84,$42,$17,$0a,$03,$05
+        .byte   $06,$06,$a0,$42,$18,$0b,$04,$06
+        .byte   $06,$07,$bc,$42,$19,$0c,$05,$07
+        .byte   $06,$08,$22,$5c,$00,$0d,$06,$08
+        .byte   $06,$09,$3e,$5c,$01,$0e,$07,$09
+        .byte   $06,$0a,$5a,$5c,$02,$0f,$08,$0a
+        .byte   $06,$0b,$76,$5c,$03,$10,$09,$0b
+        .byte   $06,$0c,$92,$5c,$04,$11,$0a,$0c
+        .byte   $06,$0d,$ae,$5c,$05,$12,$0b,$0d
+        .byte   $06,$0e,$14,$76,$07,$14,$0c,$0e
+        .byte   $06,$0f,$30,$76,$07,$14,$0d,$0f
+        .byte   $06,$10,$4c,$76,$08,$15,$0e,$10
+        .byte   $06,$11,$68,$76,$09,$16,$0f,$11
+        .byte   $06,$12,$84,$76,$0a,$17,$10,$12
+        .byte   $06,$13,$a0,$76,$0b,$18,$11,$13
+        .byte   $06,$14,$bc,$76,$0c,$19,$12,$14
+        .byte   $06,$15,$22,$90,$0d,$00,$13,$15
+        .byte   $06,$16,$3e,$90,$0e,$01,$14,$16
+        .byte   $06,$17,$5a,$90,$0f,$02,$15,$17
+        .byte   $06,$18,$76,$90,$10,$03,$16,$18
+        .byte   $06,$19,$92,$90,$11,$04,$17,$19
+        .byte   $06,$1a,$ae,$90,$12,$05,$18,$00
+        .byte   $82,$01,$00,$00,$00,$00,$00,$00
+.else
         .incbin "stale_c3a06f.dat"
+.endif
 
 .endif
 

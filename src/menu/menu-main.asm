@@ -23,6 +23,7 @@ inc_lang "text/ability_desc_%s.inc"
 .import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .import SaveSram_ext, LoadSram_ext, GetJobData_ext, SetJobData_ext, JobName26
+.import AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, JobIconTileU, JobIconPosU, JobCursorU
 .import JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl
 .import UltJobAbilityPtrs, UltJobAbilityCount
 .endif
@@ -923,7 +924,11 @@ _a5b5:  shorta
 @a5c9:  lda $7a00,x     ; find the last available job
         bmi @a5d6
         inx
+.if ULTIMATE
+        cpx #$001b      ; 26 jobs
+.else
         cpx #$0017
+.endif
         bpl @a5dc
         bra @a5c9
 @a5d6:  dex
@@ -3173,7 +3178,11 @@ _c2b5ea:
         lda $7a00,y
         and #$00ff
         tax
+.if ULTIMATE
+        lda f:JobIconTileU,x
+.else
         lda f:_c0ee6a,x
+.endif
         and #$00ff
         ora #$0b00
         pha
@@ -6367,7 +6376,11 @@ _cde3:  phb
         and #$00ff
         sta $d8         ; job index
         tax
+.if ULTIMATE
+        lda f:JobIconTileU,x ; tile offset (26 jobs)
+.else
         lda f:_c0ee6a,x   ; tile offset
+.endif
         and #$00ff
         ora #$0d00      ; priority 0, palette 6, tile offset msb set
         sta $e2
@@ -6377,7 +6390,11 @@ _cde3:  phb
         tya
         asl
         tax
+.if ULTIMATE
+        lda f:JobIconPosU,x ; sprite xy position (26 jobs)
+.else
         lda f:_c0ee82,x   ; sprite xy position
+.endif
         sta $e0
         clc
         adc #$1000
@@ -6480,6 +6497,10 @@ _ce9e:  lda $d8         ; job index
 ; [ get list of available jobs ]
 
 _c2cecc:
+.if ULTIMATE
+        jsl JobList_ext ; 26 jobs in Advance's order (ex-main.asm)
+        rts
+.else
 _cecc:  phb
         php
         shorta
@@ -6497,6 +6518,7 @@ _cecc:  phb
         plp
         plb
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -7016,8 +7038,13 @@ _d298:  phb
 _c2d2db:
 _d2db:  php
         longa
+.if ULTIMATE
+        jsl CharGfxJob_ext ; A = job for the graphics (22-25: placeholder)
+        nop
+.else
         lda $eb
         and #$001f
+.endif
         asl
         pha
         asl
@@ -7138,7 +7165,11 @@ _d388:  phb
         lda $0500,x
         and #$0007
         sta $ea
+.if ULTIMATE
+        ldy #$001a      ; 26 job icons
+.else
         ldy #$0016
+.endif
 @d3a3:  longa
         lda $eb
         and #$0018
@@ -7714,11 +7745,16 @@ _c2d760:
         lda $7a00,x
         and #$00ff
         shorta
+.if ULTIMATE
+        jsl AbilityDescSlot_ext ; passives $4E+, Advance's commands 117+
+        .res 5, $ea
+.else
         bit #$80
         beq @d781
         and #$7f
         clc
         adc #$4e
+.endif
 @d781:  longa
         and #$00ff
         pha
@@ -14727,7 +14763,11 @@ _c0f619:
 _c0f631:
         .addr   0,      0,      _c3aeea,_c3af0f
         .addr   0,      0,      _c3b85c,_c3b862
+.if ULTIMATE
+        .addr   0,      0,      JobCursorU,_c3abdc  ; 26 jobs (cutscene-main.asm)
+.else
         .addr   0,      0,      _c3a434,_c3abdc
+.endif
 
 _c0f649:
         .addr   0,      _c3af3c,_c3af4d,_c3b02b
