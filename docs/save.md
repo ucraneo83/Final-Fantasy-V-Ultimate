@@ -1,0 +1,24 @@
+# Ultimate save block
+
+The SNES game saves $0500-$0AFF ($600 bytes) per slot; the four slots sit
+$700 apart in sram ($30:6000, $6700, $6E00, $7500), so $600-$6FF of each
+slot was never written. Ultimate keeps 192 bytes of extra state in work ram
+at $7E:FF40-$7E:FFFF (never touched by the field, menus or battle: measured
+with `test/ramuse.lua`, and outside the proportional menu buffers
+$7E:E000-$FF3F) and saves it right after each slot, at slot + $600.
+
+- Save (`SaveSram_ext`) and load (`LoadSram_ext`) replace the menu's sram
+  copies with same-size calls; the save-slot preview still loads only
+  $0500-$0AFF and restores it, so the block is not touched there.
+- New Game clears it (`InitEventFlags_ext`, with the event flags).
+- Old saves: the block reads as whatever was in sram (0 on a new file).
+
+| Offset | Size | Use |
+|---|---|---|
+| $00 | 1 | reserved (format version) |
+| $01 | 1 | available jobs 24-25 (P3a) |
+| $02 | 32 | job level / ABP of jobs 22-25, 4 characters x 4 jobs x 2 bytes (P3a) |
+| $22-$BF | 158 | free |
+
+Tested: a value poked into the block is saved on the world map, and comes
+back after a fresh boot and loading the slot.

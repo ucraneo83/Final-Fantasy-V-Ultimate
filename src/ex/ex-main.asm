@@ -19,6 +19,7 @@
 .export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs, BtlGetName_ext
 .export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext
 .export DlgFontGfx, DlgFontWidth
+.export SaveSram_ext, LoadSram_ext, InitEventFlags_ext
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
 .export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
@@ -480,6 +481,64 @@ DlgFontWidth:
         .incbin "dlg_width.bin"
 
 ; ---------------------------------------------------------------------------
+
+
+; ===========================================================================
+; Ultimate save block (P3a): 192 bytes of work ram the game never uses,
+; saved right after each $600-byte save slot (the slots are $700 apart in
+; sram, so $600-$6FF of each slot was free). Layout: docs/save.md.
+ULT_SAVE        = $7eff40
+ULT_SAVE_SIZE   = $c0
+
+; [ new game: init event flags (_c0048ed) and clear the Ultimate block ]
+.a8
+.i16
+InitEventFlags_ext:
+        ldy     $06
+        tya
+:       sta     $0a14,y
+        iny
+        cpy     #$0040
+        bne     :-
+        ldx     #ULT_SAVE_SIZE-1
+:       sta     f:ULT_SAVE,x
+        dex
+        bpl     :-
+        rtl
+
+; [ save sram: Y = slot pointer in bank $30 (menu _c2bef7) ]
+; leaves the registers as the original copy did
+.a16
+SaveSram_ext:
+        ldx     #$0500
+        lda     #$05ff
+        phb
+        phy
+        mvn     #$00,#$30               ; $0500-$0AFF -> slot
+        ldx     #.loword(ULT_SAVE)
+        lda     #ULT_SAVE_SIZE-1
+        mvn     #^ULT_SAVE,#$30         ; block -> slot + $600
+        ldx     #$0b00
+        lda     #$ffff
+        ply
+        plb
+        rtl
+
+; [ load sram: A = slot pointer in bank $30 (menu _c2bf2e) ]
+LoadSram_ext:
+        tax
+        ldy     #$0500
+        lda     #$05ff
+        phb
+        mvn     #$30,#$00               ; slot -> $0500-$0AFF
+        ldy     #.loword(ULT_SAVE)
+        lda     #ULT_SAVE_SIZE-1
+        mvn     #$30,#^ULT_SAVE         ; slot + $600 -> block
+        ldy     #$0b00
+        lda     #$ffff
+        plb
+        rtl
+.a8
 
 .segment "dlg_en"
 

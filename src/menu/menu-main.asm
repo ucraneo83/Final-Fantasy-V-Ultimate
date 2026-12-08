@@ -22,6 +22,7 @@ inc_lang "text/ability_desc_%s.inc"
 .if ULTIMATE
 .import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
+.import SaveSram_ext, LoadSram_ext
 .endif
 .import ExecSound_ext, _c10009
 .import EquipTypeTbl, ArmorElementTbl, EquipStatBonusTbl, MagicSwordAttackTbl
@@ -4206,6 +4207,10 @@ _bef7:  php
         jsr _c2bf7d     ; get pointer to save slot in sram
         phx
         tay
+.if ULTIMATE
+        jsl SaveSram_ext        ; slot and the Ultimate block (+$600)
+        .res 9, $ea
+.else
         ldx #$0500      ; copy $0600 bytes from 00/0500
         lda #$05ff
         phb
@@ -4213,6 +4218,7 @@ _bef7:  php
         mvn #$00,#$30     ; save sram
         ply
         plb
+.endif
         sty $fc
         jsr _c2f588
         plx
@@ -4248,12 +4254,17 @@ _bf2e:  lda $55
         php
         longa
         jsr _c2bf7d     ; get pointer to save slot in sram
+.if ULTIMATE
+        jsl LoadSram_ext        ; slot and the Ultimate block (+$600)
+        .res 8, $ea
+.else
         tax
         ldy #$0500
         lda #$05ff
         phb
         mvn #$30,#$00     ; load sram
         plb
+.endif
         plp
         pla
         clc

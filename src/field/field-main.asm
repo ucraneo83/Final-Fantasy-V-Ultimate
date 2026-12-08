@@ -40,6 +40,7 @@ inc_lang "text/job_desc_%s.inc"
 
 .import WindowPal, WindowGfx, BigFontGfx, KanjiGfx, TimerFontGfx
 .if ULTIMATE
+.import InitEventFlags_ext
 .import DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .import DlgFlush_ext, DlgNmiUndo_ext, DlgInsertItem_ext, DlgInsertSpell_ext
 .import MapTitleEn_ext
@@ -8417,6 +8418,11 @@ _c048dd:
 ; [ init event flags ]
 
 _c048ed:
+.if ULTIMATE
+        jsl     InitEventFlags_ext      ; and clear the Ultimate save block
+        rts
+        .res    8, $ea
+.else
         ldy     $06
         tya
 @48f0:  sta     $0a14,y
@@ -8424,6 +8430,7 @@ _c048ed:
         cpy     #$0040
         bne     @48f0
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
