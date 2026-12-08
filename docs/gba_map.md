@@ -298,3 +298,22 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
 - Dark Arts learning (0x0E2A20): table 0x12CDC4 (u16 monster, u8 spell), the
   killer of each monster recorded at the end of the death routine
   (0x0E35C0: +0x1D470 + target index).
+
+## Backgrounds (checked 2026-12-08)
+
+- Field tilesets: the SNES ones, pixel for pixel. All 39 SNES map graphics
+  sets are found tile for tile in Advance's LZ77 blocks (0x2C8818-0x343A70,
+  8-byte header `01 00 00 00`, tile count): 6872 of 6872 tiles identical
+  (Advance adds a few tiles to some sets). Nothing to import.
+- Battle backgrounds: repainted. Table 0x1305F8, 34 entries of three
+  pointers (same order as the SNES's 34): LZ77 tiles (header 1, 544 4bpp
+  tiles), tilemap (header 2, 0x220 entries, 32 x 17, palette in bits
+  12-15), palette (header 3, 96 colours). 256 x 136 pixels, nearly every
+  tile unique (2 of them, ids 14 and 31, are small: 59 and 66 tiles).
+- SNES battle background: BG2 in mode 2, tiles $80-$FF only (128 tiles,
+  VRAM $0800-$0FFF), 2 palettes (bit 7 of the layout byte picks palette 1
+  or 2), 32 x 20 layout (256 x 160). In a Goblin battle VRAM words
+  $1800-$1BFF, $4C00-$4FFF, $5C00-$5FFF and $6800-$6FFF read empty, BG
+  palettes 5 and 6 unused: not enough for Advance's 544 tiles and 6
+  palettes as they are. A clustering preview (tools to come, P5b) keeps
+  natural scenes at 256 tiles; 128 tiles is visibly blocky.
