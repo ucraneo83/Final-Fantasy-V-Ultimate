@@ -11,7 +11,10 @@ ROMs and never committed.
    proportional text shows the full names.
 2. names_en.asm: full GBA names (no icon, $00 at the end) for the item and
    spell lists, with 16-bit pointer tables (ItemNameEnPtrs, MagicNameEnPtrs),
-   for dialogue ({item}, {spell}).
+   for dialogue ({item}, {spell}); and VwfLongTbl: every shortened name with
+   its full name, sorted by the proportional renderer's run hash
+   (src/ex/vwf_menu.asm: h = length, then h = h * 33 + code, 16 bits), so the
+   menus show the full name wherever it fits the field.
 
 GBA script indices (tools/gba_text.py dump): items 3311 + id, spells
 4579 + id, attacks 4666 + id (0-151; Advance reused the unused slots
@@ -95,6 +98,8 @@ def main():
         return bytes(cc.get(ch, 0xFF) for ch in s)
 
     full = {}
+    pairs = {}
+    job_pairs = {}
     for name, fn in TABLES.items():
         js = json.load(open(os.path.join(src, f"{name}_jp.json"), encoding="utf8"))
         size = js["item_size"]
@@ -110,8 +115,13 @@ def main():
             icon = jp.startswith("{") and len(entry) and (entry[0] >= 0xE3 or entry[0] == 0xFF)
             head = entry[:1] if icon else b""
             room = size - len(head)
-            body = enc(shorten(en, room))
+            short = shorten(en, room)
+            body = enc(short)
             data += head + body + b"\xff" * (room - len(body))
+            if short != en and short:
+                pairs[body] = enc(en)
+                if name == "job_name":
+                    job_pairs[body] = enc(en)
         assert len(data) == len(jpdat), name
         open(os.path.join(out, f"{name}_ult.dat"), "wb").write(data)
         full[name] = names
@@ -124,6 +134,36 @@ def main():
             body = ",".join(f"${b:02x}" for b in enc(s) + b"\x00")
             lines.append(f"{label}_{i}:")
             lines.append(f"        .byte   {body}")
+    # shortened -> full names for the proportional menus
+    def run_hash(b):
+        h = len(b)
+        for c in b:
+            h = (h * 33 + c) & 0xFFFF
+        return h
+    # fields shorter than the table cut the short name (the main menu draws
+    # job names in 7 cells of an 8-character table): their prefixes too
+    # only where seen (job names), and never a prefix that is a name itself
+    real = {enc(n) for names in full.values() for n in names}
+    for short, long_ in list(job_pairs.items()):
+        cut = short[:-1]
+        if len(cut) >= 3 and cut not in pairs and cut not in real:
+            pairs[cut] = long_
+    items = sorted(pairs.items(), key=lambda kv: run_hash(kv[0]))
+    fulls = {}
+    for _, long_ in items:
+        fulls.setdefault(long_, len(fulls))
+    lines.append("VwfLongCount:")
+    lines.append(f"        .word   {len(items)}")
+    lines.append("VwfLongTbl:")
+    for k, (short, long_) in enumerate(items):
+        lines.append(f"        .word   ${run_hash(short):04x}")
+        lines.append(f"        .addr   VwfLongS_{k}, VwfLongF_{fulls[long_]}")
+    for k, (short, long_) in enumerate(items):
+        lines.append(f"VwfLongS_{k}:")
+        lines.append("        .byte   " + ",".join(f"${b:02x}" for b in short + b"\x00"))
+    for long_, k in fulls.items():
+        lines.append(f"VwfLongF_{k}:")
+        lines.append("        .byte   " + ",".join(f"${b:02x}" for b in long_ + b"\x00"))
     open(os.path.join(out, "names_en.asm"), "w").write("\n".join(lines) + "\n")
 
 

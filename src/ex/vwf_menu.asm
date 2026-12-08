@@ -44,6 +44,7 @@ VWF_VAR         = $e8c0
 VWF_TILES       = $e900                 ; 286 tiles x 16 bytes ($e900-$fadf)
 VWF_Q           = $fb00                 ; 256 segments x 4: pool index, tiles
 VWF_Q_SIZE      = $0400
+VWF_LONG        = $ff00                 ; full name being drawn (64 codes)
 
 VWF_RUNS        = 96
 VWF_POOL        = 286
@@ -84,6 +85,7 @@ V_A             = VWF_VAR + 38
 V_SAVE7         = VWF_VAR + 40          ; 8 bytes: dma channel 7 registers
 V_POOLN         = VWF_VAR + 48          ; pool size in use
 V_COL           = VWF_VAR + 58
+V_CELLS         = VWF_VAR + 60          ; cells of the run (its characters)
 V_QHEAD         = VWF_VAR + 50
 V_QTAIL         = VWF_VAR + 52
 V_QSEG          = VWF_VAR + 54
@@ -291,7 +293,9 @@ V_WAIT          = VWF_VAR + 56
         bcc     :+                      ; columns line up as in the japanese
         cmp     #$005d                  ; menus
         bcc     @no
-:       cmp     #$00cd                  ; % / :
+:       cmp     #$00c9                  ; ! (a mark before command names)
+        beq     @no
+        cmp     #$00cd                  ; % / :
         bcc     :+
         cmp     #$00d0
         bcc     @no
@@ -325,8 +329,30 @@ V_WAIT          = VWF_VAR + 56
         clc
         adc     V_DST
         sta     V_CELL
+        lda     V_RUNN
+        sta     V_CELLS
+        jsr     Measure
+        jsr     LongName                ; full GBA name if it fits
+        lda     V_PEN
+        clc
+        adc     #7
+        lsr3
+        cmp     V_CELLS
+        bcc     :+
+        lda     V_CELLS                 ; never more tiles than cells
+:       sta     V_NT
+        jsr     PlaceRun
+        lda     V_CELLS                 ; the caller counts the short name's
+        sta     V_RUNN                  ; characters (its columns)
+        rts
+.endproc
 
-; hash and pixel width
+; ---------------------------------------------------------------------------
+
+; [ hash and pixel width of the run ]
+
+.a16
+.proc Measure
         lda     V_RUNN
         sta     V_HASH
         stz     V_PEN
@@ -359,15 +385,139 @@ V_WAIT          = VWF_VAR + 56
         inx
         dey
         bne     @hash
-        lda     V_PEN
-        clc
-        adc     #7
-        lsr3
-        cmp     V_RUNN
-        bcc     :+
-        lda     V_RUNN                  ; never more tiles than cells
-:       sta     V_NT
+        rts
+.endproc
 
+; ---------------------------------------------------------------------------
+
+; [ full name for a shortened one ]
+
+; VwfLongTbl (tools/gba_names.py): hash, short name, full name, sorted by
+; hash. If the run is a shortened name and the full name fits its cells,
+; the run is drawn from VWF_LONG instead (V_RUN0/V_RUNN point there).
+
+VWF_LONG_OFS    = VWF_LONG - VWF_STR
+
+.a16
+.proc LongName
+; first entry with hash >= V_HASH (binary search)
+        stz     V_TMP                   ; lo
+        lda     f:VwfLongCount
+        sta     V_TMP2                  ; hi
+@bs:    lda     V_TMP
+        cmp     V_TMP2
+        bcs     @found
+        clc
+        adc     V_TMP2
+        lsr
+        sta     V_A                     ; mid
+        jsr     EntryOfs
+        lda     f:VwfLongTbl,x
+        cmp     V_HASH
+        bcs     :+
+        lda     V_A                     ; tbl[mid] < hash: lo = mid + 1
+        inc
+        sta     V_TMP
+        bra     @bs
+:       lda     V_A                     ; else hi = mid
+        sta     V_TMP2
+        bra     @bs
+@found: lda     V_TMP
+        sta     V_A
+@cand:  lda     V_A
+        cmp     f:VwfLongCount
+        bcs     @none
+        jsr     EntryOfs
+        lda     f:VwfLongTbl,x
+        cmp     V_HASH
+        bne     @none
+; same hash: compare the short name with the run
+        lda     f:VwfLongTbl+2,x
+        tax
+        ldy     V_RUN0
+        lda     V_RUNN
+        sta     V_TMP2
+@cmp:   lda     f:VwfLongTbl & $ff0000,x
+        and     #$00ff
+        sta     V_TMP
+        lda     VWF_STR,y
+        and     #$00ff
+        cmp     V_TMP
+        bne     @next
+        inx
+        iny
+        dec     V_TMP2
+        bne     @cmp
+        lda     f:VwfLongTbl & $ff0000,x
+        and     #$00ff
+        beq     @match                  ; short name ends here too
+@next:  inc     V_A
+        bra     @cand
+@none:  rts
+
+; copy the full name, measure it, keep it if it fits
+@match: lda     V_A
+        jsr     EntryOfs
+        lda     f:VwfLongTbl+4,x
+        tax
+        ldy     #0
+:       lda     f:VwfLongTbl & $ff0000,x
+        and     #$00ff
+        beq     :+
+        sta     VWF_LONG,y
+        inx
+        iny
+        cpy     #63
+        bne     :-
+:       lda     V_RUN0                  ; keep the short run in case
+        pha
+        lda     V_RUNN
+        pha
+        lda     V_HASH
+        pha
+        lda     V_PEN
+        pha
+        sty     V_RUNN
+        lda     #VWF_LONG_OFS
+        sta     V_RUN0
+        jsr     Measure
+        lda     V_CELLS
+        asl3
+        cmp     V_PEN
+        bcc     @too_wide
+        pla                             ; fits: drop the saved short run
+        pla
+        pla
+        pla
+        rts
+@too_wide:
+        pla
+        sta     V_PEN
+        pla
+        sta     V_HASH
+        pla
+        sta     V_RUNN
+        pla
+        sta     V_RUN0
+        rts
+
+; x = entry a * 6
+EntryOfs:
+        asl
+        sta     V_ROW
+        asl
+        clc
+        adc     V_ROW
+        tax
+        rts
+.endproc
+
+; ---------------------------------------------------------------------------
+
+; [ place the run: reuse or allocate its tiles, render, write the cells ]
+
+.a16
+.proc PlaceRun
 ; same text at the same cell, still on screen: keep its tiles
         ldx     #0
 @find:  lda     VWF_ENT + ENT_USED,x
@@ -386,7 +536,8 @@ V_WAIT          = VWF_VAR + 56
         jsr     IsAlive
         bcc     @find_next
         stx     V_ENT
-        jmp     WriteCells
+        jsr     WriteCells
+        rts
 @free_old:
 @find_next:
         txa
@@ -407,7 +558,8 @@ V_WAIT          = VWF_VAR + 56
         bcs     :+
         rts
 :       jsr     Render
-        jmp     WriteCells
+        jsr     WriteCells
+        rts
 .endproc
 
 ; ---------------------------------------------------------------------------
@@ -865,7 +1017,7 @@ VWF_MAPS_END    = $7000
 ; cells of the run's characters past its tiles: blank those that still show
 ; proportional text (old or overlapping text, as the japanese status screen
 ; draws "magic" under "attack"); others (window frames) are left alone
-@blank: cpx     V_RUNN
+@blank: cpx     V_CELLS
         bcs     @done
         lda     a:$0000,y
         and     #$01ff

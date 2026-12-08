@@ -302,8 +302,6 @@ DLG_DAKUTEN := $1c00
 
 ; ---------------------------------------------------------------------------
 
-; full english item and spell names (tools/gba_names.py, made at build)
-.include "names_en.asm"
 
 ; ---------------------------------------------------------------------------
 
@@ -312,13 +310,9 @@ DLG_DAKUTEN := $1c00
 
 ; ---------------------------------------------------------------------------
 
-; english item, job and ability descriptions (tools/gba_desc.py, made at build)
-.include "desc_en.asm"
 
 ; ---------------------------------------------------------------------------
 
-; english menu labels (tools/gba_menu_text.py, made at build)
-.include "menu_text_en.asm"
 
 ; ---------------------------------------------------------------------------
 
@@ -338,3 +332,18 @@ DlgFontWidth:
 ; c-bank-aligned english dialogue text (e1/0000-)
 DlgEn:
         .incbin "dlg_en.bin"
+
+; ---------------------------------------------------------------------------
+
+; english text tables (made at build from the GBA script); each group keeps
+; its pointers and strings together, and readers take the bank from them
+.segment "ex_text"
+
+; full item and spell names, short -> full names (tools/gba_names.py)
+.include "names_en.asm"
+
+; item, job and ability descriptions (tools/gba_desc.py)
+.include "desc_en.asm"
+
+; menu labels (tools/gba_menu_text.py)
+.include "menu_text_en.asm"

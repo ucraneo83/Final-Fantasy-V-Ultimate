@@ -59,6 +59,30 @@ Plan: docs/plan.md.
   before pauses shown. Not yet: Bartz's name, item and spell names inside
   dialogue (still the Japanese name tables), map titles, the rest of the game.
 
+## P1c: English menus (2026-12-08)
+- **Encoding (FF5U, `tools/ff5u_charmap.py`):** one code table for dialogue,
+  menus and battle; digits, punctuation and the big-symbol capitals keep the
+  Japanese codes the engine writes directly; other GBA glyphs fill the kana
+  codes below $E0; the menu icons ($E3-$F4) and gauges stay.
+- **8x8 font:** the Japanese small font with its letters redrawn from the GBA
+  menu font (`tools/gba_small_font.py`); no dakuten rows in English.
+- **Text:** the 139 menu labels (`tools/gba_menu_text.py`, hand mapping to the
+  GBA labels), the 12 name tables (`tools/gba_names.py`: GBA lists found and
+  spot-checked; short forms in the Japanese fixed fields), item, job and
+  ability descriptions (`tools/gba_desc.py`: items by item id, Advance
+  describes every item), Bartz-free item/spell names inside dialogue. Text
+  tables in bank E4, made at build, never committed.
+- **Proportional menus (`src/ex/vwf_menu.asm`):** the menu text routine draws
+  runs of letters in the GBA menu font with its shadow into a 286-tile pool;
+  digits and number symbols stay 8x8 so number columns line up; a column code
+  ($1E n) keeps multi-field labels on their Japanese columns; the full GBA
+  name replaces a shortened one wherever it fits (Freelancer, Attack). Tiles
+  go out in the menu NMI (queue of vram-contiguous segments, 2 KB a frame).
+- Tested: main menu, items and descriptions, config, save, status.
+- Left: digits look loose (centred 8x8 GBA digits); name entry still kana;
+  battle text and battle menus; map titles; the screens reached later in the
+  story (job, abilities, magic lists, equip lists, shops) to be checked.
+
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160
   entries), ability names, battle messages and battle dialogue, commands and
