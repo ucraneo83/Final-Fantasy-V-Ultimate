@@ -173,3 +173,25 @@ index from the command id through the map at 0x14591E (the SNES
 
 Other switch tables: attack types 0x0E7B9C (case = SNES type + 1), timer
 effects 0x07F46C, AI conditions 0x0F7E2C.
+
+### Porting Advance's battle code (P3b notes)
+
+- Helper names: `tools/gba_helpers.py` (call-list alignment). Also named by
+  hand: 0x0F08E0 Random_0_99, 0x0E5308 CalcFinalDamageMSword (Advance keeps
+  the SNES source order of routines), 0x0F6218 trailing call after each
+  command (damage numbers).
+- Advance's battle state is one structure (r0 / r4 / r5 / r7 = base). Known
+  offsets: +0xF44C target character pointer, +0xF45E-+0xF469 = SNES $56-$61
+  (AtkMissed $56, Param1-3 $57-$59, TargetDead $61; +0xF458 Attack $50,
+  +0xF45A M $52, +0xF45C Defense $54), +0x10F34 NextGFXQueueSlot, +0x10F35
+  ProcSequence, +0x10FE8 MultiCommand, +0x10FE9 AtkType[], +0x1107F
+  Strength, +0x11080 Agility, +0x11083 Level, +0xFC9B TempDance, +0xFCE0 the
+  GFX queue (5-byte entries, as the SNES GFXQueue), +0x1EA8 attacker
+  character pointer. +0xF44A: an action index of Advance's own; +0x1D522:
+  Open Fire's shot per action (Ultimate: one byte, $7E:FFFF).
+- Character structure: Advance's offsets are the SNES ones moved by the
+  16-bit equipment fields (+10 from Status1, +11 from MonsterAttack;
+  RH/LH weapon are u16 at +0x1A/+0x1C).
+- Attack type $84 (Open Fire): shot = shots[index[random 0-15]], 12-byte
+  shots (status 1-4, power, message, kill flag); Attack = power +
+  0..power/8, M = level^2/256 + 4, Defense = target defense (0x05C508).

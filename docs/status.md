@@ -175,6 +175,24 @@ Plan: docs/plan.md.
   be all zeros (an all-zero slot counts as a save and the load menu then
   skips New Game); it is a copy of the Japanese ROM's random file.
 
+## P3b: the new commands in battle (in progress, 2026-12-08)
+- Ultimate uses Advance's attack encoding (attack type $00-$8F in byte 4,
+  "hits dead targets" in byte 0 bit 2): item and attack records are written
+  that way, battle commands (99), special abilities (170), command delays,
+  stat bonuses, command map and battle menus are relocated tables with
+  Advance's entries (`tools/gba_battle.py`); the engine reads the flag from
+  byte 0, the full type, commands up to $62.
+- Command routines $35-$3B and attack types $80-$8F dispatch to bank E0;
+  E0 code calls bank C2 helpers with a trampoline (`c2call`). Advance's
+  routines are translated call by call (docs/gba_map.md).
+- Done: Open Fire (Cannoneer, routine $38) with attack type $84. Tested:
+  Bartz as Cannoneer, Open Fire on the Wing Raptor: name banner, 780
+  damage, victory. Animation: a placeholder until P3c.
+- Left: Oath, Condemn, Predict, Combine, Bladeblitz, Finisher; attack types
+  $80-$83, $85; the battle menus of Dark Arts, Predict, Combine and Condemn;
+  the passives (Undead, ABP Up, Read Ahead, EXP Up, Lure, Long Reach); Dark
+  Arts spells (with P4's spells).
+
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160
   entries), ability names, battle messages and battle dialogue, commands and
@@ -187,4 +205,4 @@ Plan: docs/plan.md.
   speaker tags).
 
 ## Next
-- P3b: the new commands and passives in battle, from Advance's code.
+- P3b: the rest of the new commands and passives (see above).
