@@ -143,12 +143,12 @@ $(OBJ_DIR)/ex-ult.o: $(EX_SRC) $(INC_FILES) $(EX_GBA_DATA)
 
 # english field dialogue: GBA script mapped onto the SNES dialogue ids
 $(GBA_BUILD)/dlg_en.bin $(GBA_BUILD)/dlg_en_ptrs.bin &: $(GBA_ROM) src/text/dlg_jp.json \
-		assets/dlg_map.txt tools/gba_dlg_import.py tools/gba_font.py tools/gba_text.py
+		assets/dlg_map.txt tools/gba_dlg_import.py tools/gba_font.py tools/gba_text.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_dlg_import.py $(GBA_ROM) src/text/dlg_jp.json assets/dlg_map.txt \
 		$(GBA_BUILD)/dlg_en.bin $(GBA_BUILD)/dlg_en_ptrs.bin $(GBA_BUILD)/dlg_en_report.txt
 
-$(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin &: $(GBA_ROM) tools/gba_font.py
+$(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin &: $(GBA_ROM) tools/gba_font.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_font.py $(GBA_ROM) $(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin
 

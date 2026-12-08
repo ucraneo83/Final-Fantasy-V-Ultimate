@@ -16,7 +16,8 @@
 
 .export DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .export DlgFlush_ext, DlgNmiUndo_ext
-.export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
+.export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs, BtlGetName_ext
+.export DlgFontGfx, DlgFontWidth
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
 .export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
@@ -255,6 +256,99 @@ NextLineTbl:
 DlgEnPtrs:
         .incbin "dlg_en_ptrs.bin"
 
+; [ battle: full name into the name buffer ]
+
+; a8: index (as the japanese handler reads it), x: kind (BTLNAME_*)
+; out: the name at BTL_NAME_BUF ($7e1b00, the field's dialogue page, idle in
+; battle), ending with $00; a = 0 (16 bits), x = 0 (the draw loop's index)
+
+BTL_NAME_BUF := $7e1b00
+
+BTLNAME_ITEM    = 0                     ; item
+BTLNAME_ATTACK  = 1                     ; < $57 spell, else attack - $57
+BTLNAME_JOB     = 2
+BTLNAME_CMD     = 3                     ; < $80 command, else passive - $80
+BTLNAME_SPECIAL = 4                     ; animals, conjure, combine, terrain
+BTLNAME_MSPEC   = 5                     ; monster special attack
+BTLNAME_MONSTER = 6
+
+.a8
+.i16
+.proc BtlGetName_ext
+        phb
+        php
+        longai
+        and     #$00ff
+        sta     f:BTL_NAME_BUF + $40    ; index
+        txa
+        asl
+        tax
+        jmp     (.loword(@kinds),x)
+@kinds: .addr   @item, @attack, @job, @cmd, @special, @mspec, @monster
+@item:  lda     #.loword(ItemNameEnPtrs)
+        bra     @get
+@attack:
+        lda     f:BTL_NAME_BUF + $40
+        cmp     #$57
+        bcs     :+
+        lda     #.loword(MagicNameEnPtrs)
+        bra     @get
+:       sec
+        sbc     #$57
+        sta     f:BTL_NAME_BUF + $40
+        lda     #.loword(AttackNameEnPtrs)
+        bra     @get
+@job:   lda     #.loword(JobNameEnPtrs)
+        bra     @get
+@cmd:   lda     f:BTL_NAME_BUF + $40
+        cmp     #$80
+        bcs     :+
+        lda     #.loword(BattleCmdNameEnPtrs)
+        bra     @get
+:       sec
+        sbc     #$80
+        sta     f:BTL_NAME_BUF + $40
+        lda     #.loword(PassiveNameEnPtrs)
+        bra     @get
+@special:
+        lda     #.loword(SpecialNameEnPtrs)
+        bra     @get
+@mspec: lda     #.loword(MonsterSpecialNameEnPtrs)
+        bra     @get
+@monster:
+        lda     #.loword(MonsterNameEnPtrs)
+@get:   sta     f:BTL_NAME_BUF + $42    ; pointer table (bank of the names)
+        lda     f:BTL_NAME_BUF + $40
+        asl
+        clc
+        adc     f:BTL_NAME_BUF + $42
+        tax
+        lda     f:ItemNameEnPtrs & $ff0000,x
+        tax                             ; the name
+        pea     $7e7e
+        plb
+        plb
+        ldy     #0
+        shorta
+@copy:  lda     f:ItemNameEnPtrs & $ff0000,x
+        sta     a:BTL_NAME_BUF & $ffff,y
+        beq     @done
+        inx
+        iny
+        cpy     #$003f
+        bne     @copy
+        lda     #0
+        sta     a:BTL_NAME_BUF & $ffff,y
+@done:  longa
+        lda     #0                      ; b = 0 too: the letter routine's tax
+        plp                             ; uses all 16 bits
+        plb
+        ldx     #0
+        rtl
+.endproc
+
+; ---------------------------------------------------------------------------
+
 ; [ insert an item / spell name into the dialogue page ]
 
 ; y in: page offset ($ab); out: y past the name. item id $16a2, spell $16a3.
@@ -339,11 +433,15 @@ DlgEn:
 ; its pointers and strings together, and readers take the bank from them
 .segment "ex_text"
 
-; full item and spell names, short -> full names (tools/gba_names.py)
-.include "names_en.asm"
 
 ; item, job and ability descriptions (tools/gba_desc.py)
 .include "desc_en.asm"
 
 ; menu labels (tools/gba_menu_text.py)
 .include "menu_text_en.asm"
+
+; ---------------------------------------------------------------------------
+
+; full names of every list and short -> full names (tools/gba_names.py)
+.segment "ex_names"
+.include "names_en.asm"

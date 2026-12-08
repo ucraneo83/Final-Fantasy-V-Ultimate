@@ -8,7 +8,8 @@ capitals at $D3-$E6), so those keep their Japanese codes:
   $DA H, $DB M, $DC P, $DD S, $DE C, $DF T, $E2 +, $F5 U,
   $FF space (the Japanese blank).
 Every other GBA glyph takes the next free code below $E0 (the kana codes are
-free in English). $00-$1F stay control codes (dialogue) and icons (menus);
+free in English), from $60 up: battle uses tiles $10-$4F of the 8x8 font as a
+work area. $00-$1F stay control codes (dialogue) and icons (menus);
 the menu font keeps its arrows ($E0 $E1), item and magic icons ($E3-$F4) and
 gauge pieces ($F6-$FE), so no letter goes there.
 
@@ -32,8 +33,11 @@ FIXED = {
 GLYPH_EM_DASH = 85
 EM_DASH = 0xC7
 
-FREE = ([c for c in range(0x20, 0x53)] + [c for c in range(0x60, 0xC5)] +
-        [0xC6, 0xC8, 0xCA, 0xCC, 0xD0, 0xD1])
+# letters go to $60-$C4 and the odd codes first: battle blanks the 8x8 font's
+# tiles $10-$4F and uses them as a work area (the Japanese dakuten kana there
+# are drawn as base kana + mark), so $20-$52 is only a last resort
+FREE = ([c for c in range(0x60, 0xC5)] + [0xC6, 0xC8, 0xCA, 0xCC, 0xD0, 0xD1] +
+        [c for c in range(0x20, 0x53)])
 
 
 def ascii_map(g, font=FONT):

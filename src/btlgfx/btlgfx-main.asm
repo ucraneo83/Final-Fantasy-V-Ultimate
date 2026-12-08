@@ -30,6 +30,15 @@
 .import BattleBGTiles, BattleBGTilesPtrs
 .import MonsterGfx, MonsterGfxProp, MonsterPal
 .import SmallFontGfx, BigFontGfx, KanjiGfx
+.if ULTIMATE
+.import BtlGetName_ext, DlgFontGfx, DlgFontWidth
+BTLNAME_ITEM    = 0                     ; kinds of BtlGetName_ext (ex-main.asm)
+BTLNAME_ATTACK  = 1
+BTLNAME_JOB     = 2
+BTLNAME_CMD     = 3
+BTLNAME_SPECIAL = 4
+BTLNAME_MSPEC   = 5
+.endif
 .import TheEndGfx
 .import MiscSpriteGfx1, MiscSpriteGfx2
 .import _d84157, BattleBGGfxPtrs
@@ -5435,6 +5444,13 @@ _c12a2a:
 ; [ $15: battle command name ]
 
 _c12a2f:
+.if ULTIMATE
+        lda     ($f4)
+        ldx     #BTLNAME_CMD
+        jsl     BtlGetName_ext          ; full english name
+        jmp     BtlDrawName
+.endif
+.if !ULTIMATE                           ; (english: BtlGetName_ext)
         lda     ($f4)       ; message variable
         bmi     @2a4b
         jsr     _c12bcf
@@ -5477,12 +5493,20 @@ _c12a2f:
         dec     $70
         bne     @2a5d
 @2a6d:  rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
 ; [ $14: job name ]
 
 _c12a6e:
+.if ULTIMATE
+        lda     ($f4)
+        ldx     #BTLNAME_JOB
+        jsl     BtlGetName_ext          ; full english name
+        jmp     BtlDrawName
+.endif
+.if !ULTIMATE                           ; (english: BtlGetName_ext)
         lda     ($f4)
         sta     $7e
         lda     #$08
@@ -5499,12 +5523,20 @@ _c12a6e:
         dec     $70
         bne     @2a7f
 @2a8f:  rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
 ; [ $13: attack name ]
 
 _c12a90:
+.if ULTIMATE
+        lda     ($f4)
+        ldx     #BTLNAME_ATTACK
+        jsl     BtlGetName_ext          ; full english name
+        jmp     BtlDrawName
+.endif
+.if !ULTIMATE                           ; (english: BtlGetName_ext)
         lda     ($f4)
         cmp     #$57
         bcc     @2ab7
@@ -5564,12 +5596,20 @@ _c12a90:
         dec     $70
         bne     @2ae8
 @2af8:  rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
 ; [ $12: item name ]
 
 _c12af9:
+.if ULTIMATE
+        lda     ($f4)
+        ldx     #BTLNAME_ITEM
+        jsl     BtlGetName_ext          ; full english name
+        jmp     BtlDrawName
+.endif
+.if !ULTIMATE                           ; (english: BtlGetName_ext)
         lda     ($f4)
         jsr     _c12c75
 .if LANG_EN
@@ -5597,6 +5637,7 @@ _2b02:  lda     $e75860,x
         bne     @2b02
 .endif
 @2b12:  rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -5703,6 +5744,14 @@ _c12b91:
 .import _e02fb2
 
 _c12b9d:
+.if ULTIMATE
+        jsr     _c1299a       ; get next byte
+        lda     [$b8]
+        ldx     #BTLNAME_SPECIAL
+        jsl     BtlGetName_ext          ; full english name
+        jmp     BtlDrawName
+.endif
+.if !ULTIMATE                           ; (english: BtlGetName_ext)
         jsr     _c1299a       ; get next byte
 .if LANG_EN
         jsl     _e02fb2
@@ -5722,12 +5771,21 @@ _c12b9d:
         dec     $70
         bne     @2ba9
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
 ; [ $1a: monster special attack name ]
 
 _c12bb6:
+.if ULTIMATE
+        jsr     _c1299a       ; get next byte
+        lda     [$b8]
+        ldx     #BTLNAME_MSPEC
+        jsl     BtlGetName_ext          ; full english name
+        jmp     BtlDrawName
+.endif
+.if !ULTIMATE                           ; (english: BtlGetName_ext)
         jsr     _c1299a       ; get next byte
         lda     [$b8]
         jsr     _c12b91
@@ -5745,6 +5803,7 @@ _c12bb6:
         dec     $70
         bne     @2bc2
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -5765,6 +5824,14 @@ _c12bcf:
 ; [ $18: ability name ]
 
 _c12bdb:
+.if ULTIMATE
+        jsr     _c1299a       ; get next byte
+        lda     [$b8]
+        ldx     #BTLNAME_CMD
+        jsl     BtlGetName_ext          ; full english name
+        jmp     BtlDrawName
+.endif
+.if !ULTIMATE                           ; (english: BtlGetName_ext)
         jsr     _c1299a       ; get next byte
         lda     [$b8]
         cmp     #$80
@@ -5805,12 +5872,21 @@ _c12bdb:
         dec     $70
         bne     @2c08
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
 ; [ $0f: attack name ]
 
 _c12c15:
+.if ULTIMATE
+        jsr     _c1299a       ; get next byte
+        lda     [$b8]
+        ldx     #BTLNAME_ATTACK
+        jsl     BtlGetName_ext          ; full english name
+        jmp     BtlDrawName
+.endif
+.if !ULTIMATE                           ; (english: BtlGetName_ext)
         jsr     _c1299a       ; get next byte
         lda     [$b8]
         cmp     #$57
@@ -5865,6 +5941,7 @@ _c12c15:
         dec     $70
         bne     @2c68
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -5885,6 +5962,14 @@ _c12c75:
 ; [ $0e: item name ]
 
 _c12c81:
+.if ULTIMATE
+        jsr     _c1299a       ; get next byte
+        lda     [$b8]
+        ldx     #BTLNAME_ITEM
+        jsl     BtlGetName_ext          ; full english name
+        jmp     BtlDrawName
+.endif
+.if !ULTIMATE                           ; (english: BtlGetName_ext)
         jsr     _c1299a       ; get next byte
         lda     [$b8]
         jsr     _c12c75
@@ -5906,6 +5991,7 @@ _c12c81:
         bne     @2c8d
 .endif
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -5959,9 +6045,26 @@ _2cb7:  phy
         iny
         cpy     #$000c
         bne     @2cd5
+.if ULTIMATE
+        lda     #$ff                    ; (the advance pulls a code)
+        pha
+.endif
         jmp     _2d1f
 
 ; ---------------------------------------------------------------------------
+
+.if ULTIMATE
+; [ draw the name in the name buffer ($7e1b00, BtlGetName_ext) ]
+
+BtlDrawName:
+        ldx     #0
+:       lda     $1b00,x
+        beq     :+
+        jsr     _c12cf1
+        inx
+        bra     :-
+:       rts
+.endif
 
 ; [ draw kana ]
 
@@ -5972,6 +6075,11 @@ _c12cf1:
         .import _e02e52
         jml     _e02e52
         .export _c12cf7 := *
+.elseif ULTIMATE
+        pha                             ; the code, for the advance
+        sec
+        sbc     #$20
+        tax
 .else
         sec
         sbc     #$20
@@ -5989,6 +6097,11 @@ _c12cf1:
         jsl     _e03201
         sta     $f508,y
         jsl     _e03213
+        sta     $f514,y
+.elseif ULTIMATE
+        lda     f:DlgFontGfx,x          ; english: the GBA dialogue font
+        sta     $f508,y
+        lda     f:DlgFontGfx+12,x
         sta     $f514,y
 .else
         lda     f:BigFontGfx,x   ; kana graphics
@@ -6053,7 +6166,19 @@ _2d1f:  lda     $f507       ; text horizontal position
         iny
         cpy     #$000c
         bne     @2d7e
-@2da0:  lda     $f507
+@2da0:
+.if ULTIMATE
+        pla                             ; english: advance by the letter's
+        xba                             ; GBA width
+        lda     #0
+        xba
+        tax
+        lda     f:DlgFontWidth - $20,x
+        clc
+        adc     $f507
+        sta     $f507
+.else
+        lda     $f507
         clc
 .if LANG_EN
         .import _e02e5e
@@ -6063,6 +6188,7 @@ _2d1f:  lda     $f507       ; text horizontal position
 .else
         adc     #$0d        ; all characters are 13 pixels wide
         sta     $f507
+.endif
 .endif
         plx
         ply
@@ -6105,8 +6231,10 @@ _c12dac:
 ; [ draw small text character ]
 
 _c12dea:
+.if !ULTIMATE                           ; english: no dakuten
 @2dea:  cmp     #$53
         bcc     _2dfd
+.endif
 
 _c12dee:
 @2dee:  sta     ($bc),y

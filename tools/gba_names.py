@@ -10,8 +10,9 @@ ROMs and never committed.
    dropped, then vowels and letters taken from the longest word) until
    proportional text shows the full names.
 2. names_en.asm: full GBA names (no icon, $00 at the end) for the item and
-   spell lists, with 16-bit pointer tables (ItemNameEnPtrs, MagicNameEnPtrs),
-   for dialogue ({item}, {spell}); and VwfLongTbl: every shortened name with
+   spell lists and the other lists (16-bit pointer tables ItemNameEnPtrs,
+   MagicNameEnPtrs, AttackNameEnPtrs, ...), for dialogue ({item}, {spell})
+   and battle text; and VwfLongTbl: every shortened name with
    its full name, sorted by the proportional renderer's run hash
    (src/ex/vwf_menu.asm: h = length, then h = h * 33 + code, 16 bits), so the
    menus show the full name wherever it fits the field.
@@ -127,7 +128,14 @@ def main():
         full[name] = names
 
     lines = ["; full English names (tools/gba_names.py; GBA text, not committed)"]
-    for name, label in (("item_name", "ItemNameEn"), ("magic_name", "MagicNameEn")):
+    for name, label in (("item_name", "ItemNameEn"), ("magic_name", "MagicNameEn"),
+                        ("attack_name", "AttackNameEn"), ("job_name", "JobNameEn"),
+                        ("battle_cmd_name", "BattleCmdNameEn"),
+                        ("passive_ability_name", "PassiveNameEn"),
+                        ("special_ability_name", "SpecialNameEn"),
+                        ("monster_special_name", "MonsterSpecialNameEn"),
+                        ("monster_name", "MonsterNameEn"),
+                        ("status_name", "StatusNameEn")):
         lines.append(f"{label}Ptrs:")
         lines += [f"        .addr   {label}_{i}" for i in range(len(full[name]))]
         for i, s in enumerate(full[name]):
