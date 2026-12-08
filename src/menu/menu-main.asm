@@ -22,7 +22,7 @@ inc_lang "text/ability_desc_%s.inc"
 .if ULTIMATE
 .import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
-.import SaveSram_ext, LoadSram_ext
+.import SaveSram_ext, LoadSram_ext, GetJobData_ext, SetJobData_ext
 .import JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl
 .import UltJobAbilityPtrs, UltJobAbilityCount
 .endif
@@ -9529,6 +9529,22 @@ _e44e:  php
 
 ; ---------------------------------------------------------------------------
 
+.if ULTIMATE
+; job level/abp: jobs 22-25 live in the Ultimate save block (ex-main.asm)
+_c2e464:
+        jsl SetJobData_ext
+        rts
+
+; ---------------------------------------------------------------------------
+
+; [ get character job data ]
+_c2e47d:
+        jsl GetJobData_ext
+        rts
+
+; ---------------------------------------------------------------------------
+
+.else
 _c2e464:
         .a16
 _e464:  phb
@@ -9592,6 +9608,8 @@ _e47d:  phb
         rts
 
 ; ---------------------------------------------------------------------------
+
+.endif
 
 ; [ get pointer to character job data ]
 

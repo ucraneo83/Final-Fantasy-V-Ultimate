@@ -19,7 +19,7 @@
 .export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs, BtlGetName_ext
 .export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext
 .export DlgFontGfx, DlgFontWidth
-.export SaveSram_ext, LoadSram_ext, InitEventFlags_ext
+.export SaveSram_ext, LoadSram_ext, InitEventFlags_ext, GetJobData_ext, SetJobData_ext
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl
 .export UltJobAbilityPtrs, UltJobAbilityCount
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
@@ -539,6 +539,92 @@ LoadSram_ext:
         ldy     #$0b00
         lda     #$ffff
         plb
+        rtl
+.a8
+
+
+; ===========================================================================
+; job level / abp per character and job (P3a). Jobs 0-21: $0843 + character
+; * $2C + job * 2 (SNES). Jobs 22-25: the Ultimate save block + 2, character
+; * 8 + (job - 22) * 2. Menu direct page ($0100): $7E character, $D8 job,
+; $DA level, $DC abp, $DE abp to the next level.
+ULT_JOBDATA     = ULT_SAVE + 2
+
+; [ A = job: X = address of its level/abp word in bank $7E ]
+.a16
+JobDataAddr:
+        and     #$00ff
+        cmp     #22
+        bcs     @new
+        asl
+        pha
+        lda     $7e
+        and     #$00ff
+        tax
+        lda     f:@char,x
+        and     #$00ff
+        clc
+        adc     $01,s
+        adc     #$0843
+        tax
+        pla
+        rts
+@new:   sbc     #22                     ; carry set
+        asl
+        pha
+        lda     $7e
+        and     #$00ff
+        asl3
+        clc
+        adc     $01,s
+        adc     #.loword(ULT_JOBDATA)
+        tax
+        pla
+        rts
+@char:  .byte   $00,$2c,$58,$84
+
+; [ menu _c2e464: store level $DA and abp $DC of job $D8 ]
+SetJobData_ext:
+        php
+        longa
+        lda     $d8
+        jsr     JobDataAddr
+        lda     $da
+        and     #$000f
+        asl4
+        xba
+        ora     $dc
+        sta     f:$7e0000,x
+        plp
+        rtl
+
+; [ menu _c2e47d: get level, abp and abp to the next level of job $D8 ]
+GetJobData_ext:
+        php
+        longa
+        lda     $d8
+        jsr     JobDataAddr
+        lda     f:$7e0000,x
+        pha
+        and     #$0fff
+        sta     $dc
+        pla
+        xba
+        lsr4
+        and     #$000f
+        sta     $da
+        lda     $d8
+        asl
+        tax
+        lda     $da
+        asl
+        clc
+        adc     $da
+        adc     f:UltJobAbilityPtrs,x
+        tax
+        lda     f:UltJobAbilityPtrs & $ff0000,x
+        sta     $de
+        plp
         rtl
 .a8
 
