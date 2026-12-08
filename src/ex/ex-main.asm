@@ -16,6 +16,7 @@
 
 .export DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .export DlgFlush_ext, DlgNmiUndo_ext
+.export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
 .export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 
@@ -302,6 +303,11 @@ DLG_DAKUTEN := $1c00
 
 ; full english item and spell names (tools/gba_names.py, made at build)
 .include "names_en.asm"
+
+; ---------------------------------------------------------------------------
+
+; english item, job and ability descriptions (tools/gba_desc.py, made at build)
+.include "desc_en.asm"
 
 ; ---------------------------------------------------------------------------
 

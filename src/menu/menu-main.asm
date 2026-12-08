@@ -20,7 +20,7 @@ inc_lang "text/ability_desc_%s.inc"
 
 .export ExecMenu_ext, UpdateJoypad_ext, _c2a006, _c2a008
 .if ULTIMATE
-.import MenuTextEnPtrs
+.import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .endif
 .import ExecSound_ext, _c10009
 .import EquipTypeTbl, ArmorElementTbl, EquipStatBonusTbl, MagicSwordAttackTbl
@@ -1516,6 +1516,8 @@ _a9d9:  php
         .import _e0315b
         jml _e0315b
         .export _c2a9f5 := *
+.elseif ULTIMATE
+        lda f:JobDescEnPtrs,x
 .else
         lda f:JobDescPtrs,x   ; pointers to job descriptions
 .endif
@@ -1715,6 +1717,13 @@ _ab4c:  jsr _c2a67a
         jsr _c2e4ed
         lda #near _c3b1e0
         jsr LoadMenuTilemap
+.if ULTIMATE
+        lda $2809                       ; english: by item id (all items)
+        and #$00ff
+        asl
+        tax
+        lda f:ItemDescEnPtrs,x
+.else
         lda $2810
         and #$00ff
         asl
@@ -1725,6 +1734,7 @@ _ab4c:  jsr _c2a67a
         .export _c2ab73 := *
 .else
         lda f:ItemDescPtrs,x
+.endif
 .endif
         sta $2ceb
         jsr _c2da16
@@ -1874,6 +1884,13 @@ _ac5e:  php
         shorta
         lda $7a00,x
         beq _ac8e
+.if ULTIMATE
+        longa                           ; english: by item id (all items)
+        and #$00ff
+        asl
+        tax
+        lda f:ItemDescEnPtrs,x
+.else
         lda $288a,x
         beq _ac8e
         longa
@@ -1886,6 +1903,7 @@ _ac5e:  php
         .export _c2ac88 := *
 .else
         lda f:ItemDescPtrs,x
+.endif
 .endif
         sta $2ceb
         jsr _c2da16
@@ -7662,6 +7680,8 @@ _c2d760:
         .import _e0317f
         jml _e0317f
         .export _c2d78d := *
+.elseif ULTIMATE
+        lda f:AbilityDescEnPtrs,x
 .else
         lda f:AbilityDescPtrs,x
 .endif
@@ -8070,6 +8090,9 @@ _da16:  phb
 .if LANG_EN
         .import _e03191
         jsl _e03191
+.elseif ULTIMATE
+        dec
+        mvn #^ItemDescEnPtrs,#$7e       ; english descriptions (bank e0)
 .else
         dec
         mvn #$d1,#$7e
@@ -8099,7 +8122,11 @@ _da16:  phb
         clc
         adc $2ceb
         tax
+.if ULTIMATE
+        lda f:ItemDescEnPtrs & $ff0000,x
+.else
         lda $d10000,x
+.endif
         and #$00ff
         beq @da9a
         cmp #$0001
