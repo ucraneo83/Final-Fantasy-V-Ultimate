@@ -26856,7 +26856,7 @@ CmdTableEx:
         .addr   CmdNotYet               ; $37 Predict
         .addr   CmdOpenFire             ; $38 Open Fire
         .addr   CmdNotYet               ; $39 Combine
-        .addr   CmdNotYet               ; $3A Bladeblitz
+        .addr   CmdBladeblitz           ; $3A Bladeblitz
         .addr   CmdNotYet               ; $3B Finisher
 
 ; [ DispatchAttack: A = attack type, set $08-$0A to its routine ]
@@ -27049,6 +27049,110 @@ AtkCannon:
         sta Param1
 @done:  stz AtkMissed
         jml BtlRts
+
+; [ command $61: Bladeblitz (routine $3A), Advance 0x057450 ]
+; a dummy first action (command $3A's record: does nothing), then each
+; weapon hand attacks every target (as the Fight command, target type $80);
+; a character with no weapon in either hand (item 1 in both) uses both.
+; Not ported: Advance's per-target damage record (+0x1D529/+0x1D530) for
+; its Bladeblitz damage display.
+BB_HANDS        = $7efffe               ; bit 7 right hand, bit 6 left hand
+CmdBladeblitz:
+        lda #0
+        sta f:BB_HANDS
+        ldx AttackerOffset
+        lda CharStruct::RHWeapon,X
+        beq :+
+        lda #$80
+        sta f:BB_HANDS
+:       lda CharStruct::LHWeapon,X
+        beq :+
+        lda f:BB_HANDS
+        ora #$40
+        sta f:BB_HANDS
+:       lda CharStruct::RHWeapon,X
+        cmp #1
+        bne :+
+        lda CharStruct::LHWeapon,X
+        cmp #1
+        bne :+
+        lda #$c0
+        sta f:BB_HANDS
+:       lda #$3a
+        c2call CopyAbilityInfo
+        c2call GetTargets
+        c2call CheckMultiTarget
+        c2call CheckRetarget
+        c2call BuildTargetBitmask
+        lda #$61                        ; name: Bladeblitz
+        c2call GFXCmdAttackNameA
+        lda f:BB_HANDS
+        bpl @left
+        lda #$00                        ; right hand
+        jsr BladeblitzHand
+@left:  lda f:BB_HANDS
+        and #$40
+        beq @done
+        lda #$80                        ; left hand
+        jsr BladeblitzHand
+@done:  jml BtlRts
+
+; [ one Bladeblitz hand: A = 0 right, $80 left ]
+BladeblitzHand:
+        pha
+        c2call SelectCurrentProcSequence ; Y = AttackInfo offset
+        lda AttackerIndex
+        tax
+        lda f:_d0ed85,X                 ; offset into character equipment
+        tax
+        pla
+        pha
+        beq :+
+        txa
+        clc
+        adc #12                         ; left hand: LHWeapon = RHWeapon + 12
+        tax
+:       stx $0E
+        lda #12
+        sta $12
+:       lda RHWeapon,X
+        sta AttackInfo,Y
+        inx
+        iny
+        dec $12
+        bne :-
+        c2call FindOpenGFXQueueSlot
+        stz GFXQueue::Flag,X
+        lda #$FC
+        sta GFXQueue::Cmd,X
+        lda #$01
+        sta GFXQueue::Type,X
+        lda #$04                        ; fight animation (Advance's $52 in P3c)
+        sta GFXQueue::Data1,X
+        pla
+        sta GFXQueue::Data2,X           ; hand
+        ldx $0E
+        lda RHWeapon::AtkType,X
+        pha
+        lda ProcSequence
+        tax
+        pla
+        sta AtkType,X
+        lda TempTargetting
+        inc
+        sta MultiTarget,X
+        lda #$80
+        sta TargetType,X
+        lda ProcSequence
+        asl
+        tax
+        lda TempTargetBitmask
+        sta CommandTargetBitmask,X
+        lda TempTargetBitmask+1
+        sta CommandTargetBitmask+1,X
+        inc ProcSequence
+        c2call GFXCmdDamageNumbers
+        rts
 
 ; not ported yet: do nothing, as attack type $7F
 CmdNotYet:
