@@ -5075,6 +5075,11 @@ _2259:
 
 .proc TimerEffectOld
 _2264:
+.if ::ULTIMATE
+        jsl     TimerEffectOld_ext      ; Advance fix: no 0 -> 255 wrap
+        rts
+        .res    $49-5, $EA              ; keep the bank layout ($2264-$22AC)
+.else
         lda #$01
         sta EnableTimer::Old,Y
         lda InitialTimer::Old,Y
@@ -5109,6 +5114,7 @@ StatsLoop:        	;applies to all 4 main stats
         bpl Ret	;bug? only decreases attack if above 128
         sta CharStruct::MonsterAttack,X
 Ret:        rts
+.endif
 
 .endproc
 
@@ -6102,7 +6108,11 @@ TargetFound:
         bpl Next
         ldx $10			;if asked to check death status
         lda CharStruct::CurHP,X	;also succeed if hp is 0
+.if ::ULTIMATE
+        ora CharStruct::CurHP+1,X       ; Advance fix: whole hp
+.else
         ora CharStruct::CurHP,X	;**bug: should be high byte $2007
+.endif
         bne Next
 Match:       inc AIConditionMet
 Next:        iny2
@@ -8754,7 +8764,11 @@ PFight:        lda CharStruct::Status2,X
         bne :+
         lda $0F		;saved status4
         and #$04	;singing
+.if ::ULTIMATE
+        beq CheckDisablingStatus        ; Advance fix
+.else
         beq CheckBarrier	;**bug: should be .CheckDisablingStatus
+.endif
         			;..this allows barrier to be queued if para/berserk
         			;..but only when reacting to physical attacks, not magic
         lda ReactingIndex
@@ -9071,14 +9085,22 @@ PFight2:
         bne :+
         lda $0F		;saved status4
         and #$04	;singing
+.if ::ULTIMATE
+        beq CheckDisablingStatus2       ; Advance fix
+.else
         beq CheckBarrier2	;**bug: should be .CheckDisablingStatus2
+.endif
         lda ReactingIndex
         jsr GetTimerOffset
         tdc
         sta EnableTimer::Sing,Y
 :       lda ReactingIndex
         jsr ResetATB
+.if ::ULTIMATE
+        jmp CheckTargets2Loop           ; Advance fix: the second loop
+.else
         jmp GoCheckTargetsLoopB	;**bug: this is the first reaction loop
+.endif
         				;..but we're processing the second here
         				;..should be .GoCheckTargets2LoopB or just CheckTargets2Loop
 CheckDisablingStatus2:
@@ -9089,7 +9111,11 @@ CheckDisablingStatus2:
         lda CharStruct::Status4,X
         and #$04	;singing
         beq CheckBarrier2
+.if ::ULTIMATE
+:       jmp CheckTargets2Loop           ; Advance fix: the second loop
+.else
 :       jmp GoCheckTargetsLoopB	;**bug: wrong reaction loop again
+.endif
 CheckBarrier2:
         lda CharStruct::Passives1,X
         and #$20	;barrier
@@ -9889,7 +9915,11 @@ MonStatusLoop:
         lda #$03		;countdown timer
         jsr StartTimerFromTemp
 :       ldx AttackerOffset
+.if ::ULTIMATE
+        lda CharStruct::Status4,X       ; Advance fix
+.else
         lda CharStruct::Status3,X	;**bug: should be Status4
+.endif
         and #$08		;Haste, should be HP leak
         beq :+
         lda #$05		;HP leak timer
@@ -23951,8 +23981,12 @@ Stats:
         asl
         sta $19			;stats to change
         clr_ax
+.if ::ULTIMATE
+        jsl     BtlStatBonusSign_ext    ; Advance fix: sign-extend the bonuses
+.else
         stz $15			;high byte of stat bonus 1
         stz $17		;**bug: these should be sign-extended if negative
+.endif
         longa	;	or otherwise handled differently later
 AddBonusStats:
         asl $18			;shift stat bit into carry
@@ -26434,3 +26468,67 @@ MixComboTbl:
         .byte   $14,$14,$1e,$23,$2b,$31,$37,$3c,$40,$43,$45,$46
 
 ; ---------------------------------------------------------------------------
+
+.if ULTIMATE
+; ===========================================================================
+; SNES bugs fixed in FF5 Advance (P2b, docs/bugfixes.md); bank E0, called
+; with jsl from the battle code (same data bank and direct page)
+.segment "btl_ex"
+
+; equipment stat bonuses: sign-extend both bonuses so a negative bonus is
+; subtracted (the SNES adds 255 for -1 and only the low byte is kept, so a
+; stat pushed below 0 wrapped; Advance clamps it to 0 after the -1000)
+.a8
+BtlStatBonusSign_ext:
+        stz     $15
+        lda     $14
+        bpl     :+
+        dec     $15
+:       stz     $17
+        lda     $16
+        bpl     :+
+        dec     $17
+:       tdc
+        rtl
+
+; Old status timer, as Advance: a stat, the level or the monster attack is
+; lowered only while above 1 (stats and level) or 0 (attack); the SNES
+; turned 0 into 255 and lowered the monster attack only from 129 up
+TimerEffectOld_ext:
+        lda #$01
+        sta EnableTimer::Old,Y
+        lda InitialTimer::Old,Y
+        sta CurrentTimer::Old,Y
+        ldx AttackerOffset
+        stz $0E
+@stats: lda CharStruct::BaseStr,X
+        cmp #$02
+        bcc :+
+        dec
+        sta CharStruct::BaseStr,X
+:       lda CharStruct::EquippedStr,X
+        cmp #$02
+        bcc :+
+        dec
+        sta CharStruct::EquippedStr,X
+:       inx
+        inc $0E
+        lda $0E
+        cmp #$04
+        bne @stats
+        ldx ProcessingTimer
+        lda TimerReadyChar,X
+        cmp #$04                        ; monsters only from here
+        bcc @done
+        ldx AttackerOffset
+        lda CharStruct::Level,X
+        cmp #$02
+        bcc :+
+        dec
+        sta CharStruct::Level,X
+:       lda CharStruct::MonsterAttack,X
+        beq @done
+        dec
+        sta CharStruct::MonsterAttack,X
+@done:  rtl
+.endif

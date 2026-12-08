@@ -136,6 +136,19 @@ Plan: docs/plan.md.
 - Tested: `make check` (vanilla still `C1BC267D`); the Ultimate build boots
   through the prologue to the world map and the meteor area.
 
+## P2b: SNES bugs Advance fixed (2026-12-08)
+- Each bug the disassembly marks was checked in Advance's ARM code
+  (docs/bugfixes.md). Advance's port is faithful (it keeps the knife, Scan,
+  Sword Slap, berserk, Power Drink and Giant Drink bugs) and fixes six:
+  negative equipment stat bonuses, the Old status (0 -> 255), the barrier
+  branch and the wrong loop in party reactions, the AI "dead" test on the low
+  HP byte, and the monster HP Leak timer read from Status3. Ultimate fixes
+  those six (`ULTIMATE`): same-size patches in bank C2 and two routines in a
+  new bank E0 segment `btl_ex`; the battle code keeps its size.
+- Tested: `make check` (vanilla `C1BC267D`); bank C2 differs from vanilla
+  only at the patched bytes; forced event battle 1 played for 1,900 frames
+  (attacks, Wing Raptor's AI and form change, its reactions, defeat).
+
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160
   entries), ability names, battle messages and battle dialogue, commands and
@@ -148,6 +161,4 @@ Plan: docs/plan.md.
   speaker tags).
 
 ## Next
-- P2: Advance's data changes (jobs, abilities, items, spells, monsters,
-  shops, formations) by table diffs (docs/gba_map.md), and the SNES bugs
-  Advance fixed.
+- P3: the four new jobs (Gladiator, Cannoneer, Oracle, Necromancer).
