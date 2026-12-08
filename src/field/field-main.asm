@@ -40,7 +40,7 @@ inc_lang "text/job_desc_%s.inc"
 
 .import WindowPal, WindowGfx, BigFontGfx, KanjiGfx, TimerFontGfx
 .if ULTIMATE
-.import InitEventFlags_ext
+.import InitEventFlags_ext, DungeonRateU
 .import DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .import DlgFlush_ext, DlgNmiUndo_ext, DlgInsertItem_ext, DlgInsertSpell_ext
 .import MapTitleEn_ext
@@ -21731,15 +21731,25 @@ _c0ca69:
         longa
         lda     $16a8       ; random battle counter
         clc
+.if ULTIMATE
+        adc     f:DungeonRateU,x ; Advance's values (gba_battle.py)
+.else
         adc     f:_c0cb09,x   ; add probability value
+.endif
         bcc     @cabf
         lda     #$ff00      ; max $ff00
 @cabf:  sta     $16a8
         lda     $06
         shorta
+.if ULTIMATE
+        jsl     EncounterCheck_ext      ; Advance's Lure and Read Ahead
+        bcs     @cb08       ; branch if no battle
+        nop2
+.else
         jsr     _c0cc52       ; update random number for random battles
         cmp     $16a9
         bcs     @cb08       ; branch if no battle
+.endif
         longa
         lda     $0ad4       ; map index
         asl
@@ -21860,9 +21870,15 @@ _c0cb11:
 @cbbe:  sta     $16a8
         lda     $06
         shorta
+.if ULTIMATE
+        jsl     EncounterCheck_ext      ; Advance's Lure and Read Ahead
+        bcs     @cc20
+        nop2
+.else
         jsr     _c0cc52
         cmp     $16a9
         bcs     @cc20
+.endif
         lda     $0ad9
         and     #$e0
         longa
@@ -23454,4 +23470,89 @@ ProphecyTextGfx:
 
 ; ---------------------------------------------------------------------------
 
+.endif
+
+.if ULTIMATE
+; ===========================================================================
+.segment "field_ex"
+
+; [ random battle check: carry clear = battle ]
+; as the SNES (_c0cc52, compare with the counter's high byte) with
+; Advance's passives (0x0A3684): Read Ahead ($A3) in a party member's
+; ability slot: battle only on 1 random value in 128 and with the counter
+; past $20, then always; Lure ($A5): 1 time in 5 a battle for sure
+.a8
+.i16
+EncounterCheck_ext:
+        lda     $16a9                   ; threshold
+        sta     $0e
+        lda     $4f                     ; next random value, as _c0cc52 gives it
+        inc
+        tax
+        lda     f:RNGTbl,x
+        sta     $0f                     ; random value of the tests
+        lda     #$a3
+        jsr     PartyHasAbility
+        bcc     @lure
+        lda     $0f
+        and     #$7f
+        bne     @none
+        lda     $0e
+        cmp     #$21
+        bcc     @none
+        bra     @sure
+@lure:  lda     #$a5
+        jsr     PartyHasAbility
+        bcc     @roll
+        lda     $0f
+:       cmp     #5                      ; random mod 5
+        bcc     :+
+        sbc     #5
+        bra     :-
+:       cmp     #0
+        bne     @roll
+@sure:  lda     #$ff
+        sta     $0e
+@roll:  phx                             ; _c0cc52
+        inc     $4f
+        bne     :+
+        lda     $0b60
+        clc
+        adc     #$11
+        sta     $0b60
+:       lda     $4f
+        tax
+        lda     f:RNGTbl,x
+        clc
+        adc     $0b60
+        plx
+        cmp     $0e                     ; carry set: no battle
+        rtl
+@none:  sec
+        rtl
+
+; [ carry set if a party member has ability A in an ability slot ]
+PartyHasAbility:
+        phx
+        ldx     #0
+:       cmp     f:$7e0517,x
+        beq     @yes
+        cmp     f:$7e0518,x
+        beq     @yes
+        cmp     f:$7e0519,x
+        beq     @yes
+        pha
+        txa                             ; next character ($50 bytes)
+        clc
+        adc     #$50
+        tax
+        pla
+        cpx     #$0140
+        bne     :-
+        plx
+        clc
+        rts
+@yes:   plx
+        sec
+        rts
 .endif

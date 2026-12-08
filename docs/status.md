@@ -129,10 +129,10 @@ Plan: docs/plan.md.
   242-252, commands 83-95, specials 97-104, equip types 31+, event battles
   85-93 and 112-127, monsters 256-287 and new bosses, chests on new maps,
   the Cannoneer shop) are listed per table and left to P3-P5.
-- Not imported: Advance has encounter rate index 2 instead of 0 on 20 maps
-  (Ship Graveyard, Fire-Powered Ship, Jachol Cave, Desert of Shifting
-  Sands); its rate values were not found, so what index 2 means there is
-  unverified.
+- Encounter rates (resolved in P3b): Advance's dungeon rate values are
+  $E0, $40, $CA, $3A (SNES $E0, $40, $180, $200; world values unchanged),
+  and it moved 20 maps (Ship Graveyard, Fire-Powered Ship, Jachol Cave,
+  Desert of Shifting Sands) from index 0 to 2: both imported.
 - Tested: `make check` (vanilla still `C1BC267D`); the Ultimate build boots
   through the prologue to the world map and the meteor area.
 
@@ -192,7 +192,14 @@ Plan: docs/plan.md.
   Gladiator, wind, 9999), Oath (Necromancer: Release with a random demon,
   160 damage). Advance's battle messages to $90 imported. Animations:
   placeholders until P3c.
-- Left: Condemn, Predict, Combine; attack types $82, $83, $85; the battle menus of Dark Arts, Predict, Combine and Condemn;
+- Passives: Long Reach (back row modifier; tested: 15 damage from the back
+  row without, 32 with), Lure and Read Ahead ($A3) in the field random
+  battle check (both maps; Advance 0x0A3684), with Advance's dungeon
+  encounter rates. Not yet seen in play: the encounter changes (the test
+  savestate rides a chocobo; P8).
+- Left: Condemn, Predict (the Oracle's countdown: Advance 0x058968,
+  0x05A334, 0x05A3D0, hooked in its timer tick), Combine; attack types $82,
+  $83, $85; the battle menus of Dark Arts, Predict, Combine and Condemn;
   the passives (Undead, ABP Up, Read Ahead, EXP Up, Lure, Long Reach); Dark
   Arts spells (with P4's spells).
 

@@ -16,6 +16,7 @@ byte 0; docs/gba_map.md):
   CannonShots     4 x 12    Open Fire shots
   FinisherRows    5 x 16    Finisher outcome by job level and random
   OathMonsters     16       Oath: demon by random 0-15
+  DungeonRateU    4 x 2     dungeon encounter rate values (SNES _c0cb09)
 
 Usage: python3 -I gba_battle.py <gba> <out.asm>
 """
@@ -54,6 +55,8 @@ def main():
     # Necromancer's Oath: demon (monster id, low byte of Advance's u16) by
     # random 0-15
     rows("OathMonsters", [g[0x12CD84:0x12CD84 + 32:2]])
+    # dungeon encounter rate values by rate index (Advance lowered 2 and 3)
+    rows("DungeonRateU", [g[0x13C1EC:0x13C1F4]])
     open(sys.argv[2], "w").write("\n".join(lines) + "\n")
 
 

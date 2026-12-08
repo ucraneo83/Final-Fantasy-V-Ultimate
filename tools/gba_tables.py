@@ -78,10 +78,11 @@ TABLES = [
     ("world battles", "world_battle_grp", 0, 192, 8, (0x13A5B4, 8, None, None), ()),
     ("dungeon battles", "sub_battle_grp", 0, 128, 8, (0x13ABB4, 8, None, None), ()),
     ("world rates", "world_battle_rate", 0, 192, 1, (0x13AFF8, 1, None, None), ()),
-    # dungeon rates (0x13B0B8, 2 bits per map): Advance has rate index 2 for
-    # 20 maps (Ship Graveyard, Fire-Powered Ship, Jachol Cave, Desert of
-    # Shifting Sands) where the SNES has 0; the GBA rate values are not found
-    # yet, so the meaning of index 2 in Advance is unverified: not imported
+    # dungeon rates (2 bits per map): Advance moved 20 maps (Ship Graveyard,
+    # Fire-Powered Ship, Jachol Cave, Desert of Shifting Sands) from rate
+    # index 0 to 2, and its rate values are lower (0x13C1EC: $E0, $40, $CA,
+    # $3A against the SNES $E0, $40, $180, $200; tools/gba_battle.py)
+    ("dungeon rates", "sub_battle_rate", 0, 128, 1, (0x13B0B8, 1, None, None), ()),
     ("job stats", "job_prop", 0, 22, 4,
      lambda i, g: bytearray(g[0x156E04 + 4 * job(i):][:4]), ()),
 ]
