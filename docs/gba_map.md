@@ -119,6 +119,26 @@ Text: TEXT bank 0x36DD54 (6009 strings, tools/gba_text.py). Fonts: dialogue
 Event data (conditions, triggers, NPCs) around 0x3B0000; event scripts are
 in a format of their own (no SNES event bytes found, raw or LZ77).
 
+### Event scripts (P3d notes)
+
+- Index: u32 count 0x8A0 (2208 scripts) at 0x3C08D4, then 2208 u32 offsets
+  from 0x3C2B58 (0 ... 0x21CE0), read by the script object's constructor
+  (0x0DCD7C; vtable 0x708508). Numbering differs from the SNES's 1940
+  events (SNES event 432 is Advance's 1525).
+- Interpreter (0x0DFD2C): opcode = script byte, exec = vtable +0x0C
+  (0x0DCCB8), then the pointer moves by a per-opcode length table. exec
+  calls the handler from a table of C++ member pointers at 0x144CCC (8
+  bytes per opcode); each handler calls 0x0DCDD0 with a (group, function)
+  pair. Opcodes differ from the SNES ones: SNES `b2 04` (wait) is `41 04`,
+  SNES `f3 x y wh` (map tiles) is `75 00 x y w h`.
+- Job grants in Advance's script: messages 2262-2264 ("Cannoneer",
+  "Gladiator", "Oracle") after the Cloister of the Dead's monster hordes
+  (Medal of Smiting, 2259-2261); 2311-2312 Necromancer after Enuo. Both are
+  in Advance's new content (P5).
+- SNES event command $C6 takes the bit number, not the job: the job menu
+  reads $0840-$0842 bit 7 first (job = b1 & $F8 | 7 - b1 & 7). Ultimate:
+  b1 $18-$1F set the Ultimate save block + 1 (job 24 = $1F, 25 = $1E).
+
 ## Gameplay tables (P2, 2026-12-08)
 
 Found by voting on short probes and by field match matrices (SNES field j

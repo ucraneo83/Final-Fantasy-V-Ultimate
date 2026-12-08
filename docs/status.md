@@ -232,6 +232,16 @@ Plan: docs/plan.md.
   (no matching pointer table in its ROM): left for later polish (P8), with
   credits poses ($46+) for the four jobs if Advance's ending shows them.
 
+## P3d: getting the jobs (2026-12-08)
+- Event command $C6 (give job) takes the bit number of the job bits, which
+  the job menu reads bit 7 first; Ultimate sends $18-$1F to the save
+  block (jobs 24-25) instead of $0843. Tested by calling the command from
+  the field loop: $1F sets job 24 in the block, $11 job 22 in $0842.
+- Advance's events that give the four jobs are in its new content (the
+  Cloister of the Dead for Cannoneer, Gladiator and Oracle; the Sealed
+  Temple for Necromancer): moved to P5. Advance's event script index and
+  interpreter located (docs/gba_map.md); its opcodes differ from the SNES.
+
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160
   entries), ability names, battle messages and battle dialogue, commands and

@@ -19864,6 +19864,11 @@ _c0bec1:
 ; b1: job index
 
 EventCmd_c6:
+.if ULTIMATE
+@bee9:  jsl     GiveJob_ext             ; jobs 24-25: Ultimate save block
+        jmp     IncEventPtr2
+        .res    23
+.else
 @bee9:  lda     $df
         longa
         tax
@@ -19878,6 +19883,7 @@ EventCmd_c6:
         ora     f:BitOrTbl,x
         sta     $0840,y
         jmp     IncEventPtr2
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -23529,6 +23535,36 @@ EncounterCheck_ext:
         cmp     $0e                     ; carry set: no battle
         rtl
 @none:  sec
+        rtl
+
+; [ event command $c6: give job, b1 = bit number in the job bits ]
+; The job menu reads $0840-$0842 bit 7 first (job = b1 & $f8 | 7 - b1 & 7);
+; b1 $18-$1f go to the Ultimate save block + 1 (bit 7 = job 24, bit 6 =
+; job 25) instead of $0843
+.a8
+.i16
+GiveJob_ext:
+        php
+        longa
+        lda     $df
+        and     #$00ff
+        pha
+        and     #$0007
+        tax
+        pla
+        lsr3
+        tay
+        shorta
+        lda     f:BitOrTbl,x
+        cpy     #3
+        bcs     @ult
+        ora     $0840,y
+        sta     $0840,y
+        plp
+        rtl
+@ult:   ora     f:$7eff41               ; ULT_SAVE + 1 (ex-main.asm)
+        sta     f:$7eff41
+        plp
         rtl
 
 ; [ carry set if a party member has ability A in an ability slot ]
