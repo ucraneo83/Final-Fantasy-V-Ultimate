@@ -20171,9 +20171,15 @@ Return:        rts
 
 _839B:
         ldx AttackerOffset
+.if ::ULTIMATE
+        jsl BackRowSkip_ext	;jumping, or Advance's Long Reach equipped
+        bne Return
+        nop
+.else
         lda CharStruct::CmdStatus,X
         and #$10
         bne Return
+.endif
         lda CharStruct::CharRow,X
         bpl :+
         longa
@@ -27309,6 +27315,28 @@ CmdOath:
         pla
         sta CharStruct::CaughtMonster,X
         jml BtlRts
+
+; [ BackRowMod: A != 0 if the back row halving is skipped, Advance 0x0E499C ]
+; jumping (as the SNES), or a party member with Long Reach ($A6) in an
+; ability slot (Advance 0x0572C4)
+BackRowSkip_ext:
+        lda CharStruct::CmdStatus,X
+        and #$10
+        bne @ret
+        lda AttackerIndex
+        cmp #4
+        bcs @no
+        lda #$a6
+        cmp CharStruct::BattleCommands+1,X
+        beq @yes
+        cmp CharStruct::BattleCommands+2,X
+        beq @yes
+        cmp CharStruct::BattleCommands+3,X
+        beq @yes
+@no:    lda #0
+        rtl
+@yes:   lda #1
+@ret:   rtl
 
 ; not ported yet: do nothing, as attack type $7F
 CmdNotYet:
