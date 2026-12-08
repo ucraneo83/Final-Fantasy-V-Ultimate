@@ -20,7 +20,7 @@
 .export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext
 .export DlgFontGfx, DlgFontWidth
 .export SaveSram_ext, LoadSram_ext, InitEventFlags_ext, GetJobData_ext, SetJobData_ext
-.export AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, JobIconTileU, JobIconPosU
+.export AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26
 .export UltJobAbilityPtrs, UltJobAbilityCount
 .export CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU
@@ -707,16 +707,32 @@ JobList_ext:
         plb
         rtl
 
+; [ menu _c2d304: copy one 32-byte sprite tile, X = source, Y = 7E:dest ]
+; The SNES picks the source bank among d2, d3 and d4; Ultimate's 26-job
+; sprites are in banks e8-eb. Bank = $e2 + carry of the address add; the
+; copy is "mvn bank,$7e; rtl" written to $7E:FFF0 (Ultimate's ram block)
+.a16
+MenuTileCopy_ext:
+        lda     $e2
+        adc     $8e
+        and     #$00ff
+        xba
+        ora     #$006b                  ; rtl
+        xba
+        sta     f:$7efff2               ; source bank, rtl
+        lda     #$7e54                  ; mvn, destination bank
+        sta     f:$7efff0
+        lda     #$001f
+        jsl     $7efff0
+        rtl
+
 ; [ menu _c2d2db: A = job of the character graphics ($EB) ]
-; Advance's jobs use the Freelancer's graphics until P3c
+; (jobs 22-25 have their own graphics in the 26-job tables: P3c)
 .a16
 CharGfxJob_ext:
         lda     $eb
         and     #$001f
-        cmp     #22
-        bcc     :+
-        lda     #21
-:       rtl
+        rtl
 
 ; [ menu: A = ability id -> description slot (AbilityDescEnPtrs) ]
 .a8

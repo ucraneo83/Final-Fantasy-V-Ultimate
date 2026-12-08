@@ -18,7 +18,10 @@ $7E:E000-$FF3F) and saves it right after each slot, at slot + $600.
 | $00 | 1 | reserved (format version) |
 | $01 | 1 | available jobs 24-25 (P3a) |
 | $02 | 32 | job level / ABP of jobs 22-25, 4 characters x 4 jobs x 2 bytes (P3a) |
-| $22-$BF | 158 | free |
+| $22-$AF | 142 | free |
+| $B0-$B3 | 4 | not saved state: the menu's tile copy (`mvn bank,$7E; rtl`, P3c) |
+| $B4-$BC | 9 | free |
+| $BD-$BF | 3 | battle scratch: Finisher element, Bladeblitz hands, Open Fire shot |
 
 Tested: a value poked into the block is saved on the world map, and comes
 back after a fresh boot and loading the slot.

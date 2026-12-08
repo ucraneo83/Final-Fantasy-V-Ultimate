@@ -1179,3 +1179,40 @@ MapSpritePal:
 .export MapSpritePal_bf05 := MapSpritePal + $224
 
 ; ------------------------------------------------------------------------------
+
+; ------------------------------------------------------------------------------
+
+; FF5 Ultimate: battle sprites and palettes of 26 jobs per character (the
+; SNES 22, then Advance's Necromancer, Oracle, Cannoneer and Gladiator from
+; tools/gba_sprites.py), read by the battle and menu code instead of the
+; 22-job tables above (job * $600, job * 32)
+.if ULTIMATE
+
+.segment "battle_char_ult"
+
+.export BattleCharGfx26_0, BattleCharGfx26_1, BattleCharGfx26_2
+.export BattleCharGfx26_3, BattleCharGfx26_4
+
+        .repeat 5, c
+        .ident(.sprintf("BattleCharGfx26_%d", c)) := *
+        .repeat 22, j
+        .incbin .sprintf("battle_char_gfx/gfx_%04x.4bpp", c * 22 + j)
+        .endrep
+        .incbin "battle_char_new.4bpp", c * $1800, $1800
+        .endrep
+
+.segment "battle_pal_ult"
+
+.export BattleCharPal26, BattleCharPal26_0, BattleCharPal26_1
+.export BattleCharPal26_2, BattleCharPal26_3, BattleCharPal26_4
+
+BattleCharPal26:
+        .repeat 5, c
+        .ident(.sprintf("BattleCharPal26_%d", c)) := *
+        .repeat 22, j
+        .incbin .sprintf("battle_char_pal/pal_%04x.pal", c * 22 + j)
+        .endrep
+        .incbin "battle_char_pal_new.pal", c * 128, 128
+        .endrep
+
+.endif

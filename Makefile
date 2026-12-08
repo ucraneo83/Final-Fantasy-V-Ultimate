@@ -132,7 +132,13 @@ $(GBA_BUILD)/menu_vwf_font.bin: $(GBA_ROM) tools/gba_menu_vwf_font.py tools/ff5u
 $(GBA_BUILD)/desc_en.asm: $(GBA_ROM) tools/gba_desc.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_desc.py $(GBA_ROM) $@
-$(OBJ_DIR)/gfx-ult.o: $(GBA_BUILD)/small_font_en.2bpp
+$(OBJ_DIR)/gfx-ult.o: $(GBA_BUILD)/small_font_en.2bpp $(GBA_BUILD)/battle_char_new.4bpp
+
+# battle sprites and palettes of Advance's four jobs (Galuf: his SNES Mime)
+$(GBA_BUILD)/battle_char_new.4bpp $(GBA_BUILD)/battle_char_pal_new.pal &: $(GBA_ROM) tools/gba_sprites.py \
+		src/gfx/battle_char_gfx/gfx_0040.4bpp src/gfx/battle_char_pal/pal_0040.pal
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_sprites.py $(GBA_ROM) $(GBA_BUILD) src/gfx/battle_char_gfx/gfx_0040.4bpp src/gfx/battle_char_pal/pal_0040.pal
 
 # english name tables (fixed-length, short) and full names
 ULT_NAMES = item_name magic_name attack_name monster_name monster_special_name status_name battle_cmd_name passive_ability_name special_ability_name job_name char_name shop_name

@@ -4707,6 +4707,21 @@ _c12481:
 
 ; pointers to character graphics
 _c124a3:
+.if ULTIMATE
+; 26 jobs per character (gfx-main.asm)
+.import BattleCharGfx26_0, BattleCharGfx26_1, BattleCharGfx26_2
+.import BattleCharGfx26_3, BattleCharGfx26_4
+        .dword  BattleCharGfx26_0
+        .dword  DeadCharGfx_0
+        .dword  BattleCharGfx26_1
+        .dword  DeadCharGfx_1
+        .dword  BattleCharGfx26_2
+        .dword  DeadCharGfx_2
+        .dword  BattleCharGfx26_3
+        .dword  DeadCharGfx_3
+        .dword  BattleCharGfx26_4
+        .dword  DeadCharGfx_4
+.else
         .dword  BattleCharGfx_0  ; bartz
         .dword  DeadCharGfx_0  ; bartz (dead)
         .dword  BattleCharGfx_1
@@ -4717,6 +4732,7 @@ _c124a3:
         .dword  DeadCharGfx_3
         .dword  BattleCharGfx_4
         .dword  DeadCharGfx_4
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -4728,11 +4744,21 @@ _c124a3:
 
 ; pointers to character palettes (+$d40000)
 _c124cb:
+.if ULTIMATE
+.import BattleCharPal26_0, BattleCharPal26_1, BattleCharPal26_2
+.import BattleCharPal26_3, BattleCharPal26_4
+        .addr   BattleCharPal26_0
+        .addr   BattleCharPal26_1
+        .addr   BattleCharPal26_2
+        .addr   BattleCharPal26_3
+        .addr   BattleCharPal26_4
+.else
         .addr   BattleCharPal_0
         .addr   BattleCharPal_1
         .addr   BattleCharPal_2
         .addr   BattleCharPal_3
         .addr   BattleCharPal_4
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -4931,7 +4957,11 @@ _c12607:
         sta     $74
         shorta0
         phy
+.if ULTIMATE
+        lda     #^BattleCharPal26_0
+.else
         lda     #^BattleCharPal_0
+.endif
         sta     $72
         sta     $76
         clr_ay

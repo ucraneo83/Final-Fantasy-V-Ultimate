@@ -23,7 +23,7 @@ inc_lang "text/ability_desc_%s.inc"
 .import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .import SaveSram_ext, LoadSram_ext, GetJobData_ext, SetJobData_ext, JobName26
-.import AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, JobIconTileU, JobIconPosU, JobCursorU
+.import AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU, JobCursorU
 .import JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl
 .import UltJobAbilityPtrs, UltJobAbilityCount
 .endif
@@ -7039,7 +7039,7 @@ _c2d2db:
 _d2db:  php
         longa
 .if ULTIMATE
-        jsl CharGfxJob_ext ; A = job for the graphics (22-25: placeholder)
+        jsl CharGfxJob_ext ; A = job for the graphics
         nop
 .else
         lda $eb
@@ -7081,6 +7081,11 @@ _d304:  phb
         clc
         adc $c00000,x
         tax
+.if ULTIMATE
+        jsl MenuTileCopy_ext    ; any source bank (Ultimate's 26-job sprites)
+        bra @d340
+        .res 33
+.else
         lda $e2
         adc $8e
         and #$00ff
@@ -7096,6 +7101,7 @@ _d304:  phb
         bra @d340
 @d33a:  lda #$001f
         mvn #$d4,#$7e
+.endif
 @d340:  plx
         inx4
         dec $e8
@@ -7322,7 +7328,11 @@ _d492:  phb
         adc f:BattleCharPalPtrs,x
         tax
         jsr _c2d4b4
+.if ULTIMATE
+        mvn #^BattleCharPal26,#$7e
+.else
         mvn #^BattleCharPal,#$7e
+.endif
         plx
         plp
         plb
@@ -13955,11 +13965,22 @@ _c0ec1b:
 
 ; c0/ec23: pointers to battle character graphics
 BattleCharGfxPtrs:
+.if ULTIMATE
+; 26 jobs per character (gfx-main.asm)
+.import BattleCharGfx26_0, BattleCharGfx26_1, BattleCharGfx26_2
+.import BattleCharGfx26_3, BattleCharGfx26_4
+        .dword  BattleCharGfx26_0
+        .dword  BattleCharGfx26_1
+        .dword  BattleCharGfx26_2
+        .dword  BattleCharGfx26_3
+        .dword  BattleCharGfx26_4
+.else
         .dword  BattleCharGfx_0
         .dword  BattleCharGfx_1
         .dword  BattleCharGfx_2
         .dword  BattleCharGfx_3
         .dword  BattleCharGfx_4
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -14386,11 +14407,21 @@ _c0f23e:
 
 ; c0/f246: pointers to battle character palettes (+$d40000)
 BattleCharPalPtrs:
+.if ULTIMATE
+.import BattleCharPal26, BattleCharPal26_0, BattleCharPal26_1
+.import BattleCharPal26_2, BattleCharPal26_3, BattleCharPal26_4
+        .addr   BattleCharPal26_0
+        .addr   BattleCharPal26_1
+        .addr   BattleCharPal26_2
+        .addr   BattleCharPal26_3
+        .addr   BattleCharPal26_4
+.else
         .addr   BattleCharPal_0
         .addr   BattleCharPal_1
         .addr   BattleCharPal_2
         .addr   BattleCharPal_3
         .addr   BattleCharPal_4
+.endif
 
 ; ---------------------------------------------------------------------------
 
