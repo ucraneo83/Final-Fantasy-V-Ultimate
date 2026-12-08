@@ -70,7 +70,7 @@ TABLES = [
     ("armor", "item_prop1", 0x600, 96, 12,
      (0x1468D0, 12, [4, 5, 7, 8, 6, 9, 0, 1, 2, 3, 10, 11], None), ()),
     ("item", "item_prop1", 0xA80, 32, 8, (0x1496BC, 8, [4, 5, 7, 6, 0, 1, 2, 3], None), ()),
-    ("attack", "attack_prop", 0, 256, 8, (0x149E7C, 8, ITEM4, None), R(242, 253)),
+    ("attack", "attack_prop", 0, 256, 8, (0x149E7C, 8, ITEM4, None), ()),
     ("equip type", "item_prop2", 0, 64, 4, (0x147F40, 4, None, None), R(31, 64)),
     ("random battles", "rand_battle_grp", 0, 256, 8, (0x140FB8, 8, None, None), ()),
     ("event battles", "event_battle_grp", 0, 128, 4, (0x13A374, 4, None, None),

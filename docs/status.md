@@ -254,6 +254,18 @@ Plan: docs/plan.md.
   (event battle 1 pointed at formation 2): Demon's Rod kills its target
   (16 HP) on two timings, as the Magus Rod does. Against the Wing Raptor (a
   boss) it always misses, as the SNES Lilith Rod does there.
+- Dark Arts spells: Advance's attacks $F2-$FC imported (empty in the
+  SNES) and their names (attack names 156-168, which the Japanese ROM only
+  filled with repeats). Attack types ported from Advance (0x05BF14-
+  0x05C46A): $87 Drain Touch (drain, no undead reversal), $88-$8B (magic
+  damage, then status 1/2/3/4 with hit level - (target level + bonus) + 50;
+  $8A 100%), $8C Curse (one of 13 statuses at random), $8D Doomsday (magic
+  damage, halved against the party, then attack type $19). Tested through a
+  weapon carrying each type against Goblins with poked HP: Drain Touch
+  drains (16 damage, Bartz healed to full), $88 404 damage and poison on 2
+  of 6 timings, $8A Stop on 6 of 6, Curse paralyzes, Doomsday 532 damage.
+- Fixed in passing: the c2call macro defines an anonymous label, so a
+  branch to `:+` must never cross it (named labels in the dispatch chains).
 - Seen in passing: the battle "Miss" sprite is still Japanese (P6, GBA
   menu look).
 

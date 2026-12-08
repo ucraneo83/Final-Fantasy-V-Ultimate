@@ -26930,9 +26930,9 @@ AtkTypeTarget_ext:
 AtkTypeEx:
         .addr   AtkNotYet, AtkFinisher, AtkNotYet, AtkNotYet    ; $80-$83
         .addr   AtkCannon                                       ; $84 cannon shot
-        .addr   AtkNotYet, AtkNotYet, AtkNotYet                 ; $85-$87
-        .addr   AtkNotYet, AtkNotYet, AtkNotYet, AtkNotYet      ; $88-$8B
-        .addr   AtkNotYet, AtkNotYet, AtkDemonRod, AtkNotYet    ; $8C-$8F
+        .addr   AtkNotYet, AtkNotYet, AtkDrainTouch             ; $85-$87
+        .addr   AtkDark88, AtkDark89, AtkDark8A, AtkDark8B      ; $88-$8B
+        .addr   AtkCurse, AtkDoomsday, AtkDemonRod, AtkNotYet   ; $8C-$8F
 
 
 ; ===========================================================================
@@ -26942,6 +26942,7 @@ AtkTypeEx:
 ; returns here); a routine ends by jumping to an rts in bank C2 (BtlRts) or
 ; tail-jumping to a C2 routine.
 
+; (c2call defines an anonymous label: never branch to :+ across it)
 .macro c2call target
         phk
         per :+ - 1
@@ -27440,6 +27441,180 @@ ExpAdd_ext:
         adc CharStruct::Exp+2,X
         sta CharStruct::Exp+2,X
 @ret:   rtl
+
+; ---------------------------------------------------------------------------
+; Dark Arts (Necromancer, attacks $F3-$FC), Advance 0x05BF14-0x05C46A
+
+; [ attack type $87: Drain Touch ]
+; hit by level and magic evade (no roll after it, as Advance; an attacker
+; with DamageMod bit 7 skips it), magic damage, then the base damage both
+; hurts the target and heals the attacker (no undead reversal)
+AtkDrainTouch:
+        ldx AttackerOffset
+        lda CharStruct::DamageMod,X
+        bmi @hit
+        c2call HitCalcLevelMEvade
+        c2call CheckAegis
+        c2call MultiTargetHitPercent
+        lda AtkMissed
+        bne @ret
+@hit:   c2call NormalMagicDamage
+        c2call TargetStatusModMag
+        c2call CalcBaseDamage
+        longa
+        lda BaseDamage
+        sta DamageToTarget
+        sta HealingToAttacker
+        shorta0
+@ret:   jml BtlRts
+
+; [ attack types $88-$8B: magic damage, then status 1 / 2 / 3 / 4 ]
+; damage as attack type $06 (Param2 power, Param3 element), then the
+; status attack $12 / $13 / $14 / $29 with hit% = level - (target level +
+; target bonus level) + 50 ($8A: Param1 cleared first, hit 100), duration
+; 90 and the status in the record's Param1; parameters put back, no miss
+AtkDark88:
+        lda #0
+        bra AtkDarkStatus
+AtkDark89:
+        lda #1
+        bra AtkDarkStatus
+AtkDark8A:
+        lda #2
+        bra AtkDarkStatus
+AtkDark8B:
+        lda #3
+AtkDarkStatus:
+        pha                             ; 4,s kind
+        lda Param1
+        pha                             ; 3,s
+        lda Param2
+        pha                             ; 2,s
+        lda Param3
+        pha                             ; 1,s
+        lda 4,s
+        cmp #2
+        bne :+
+        stz Param1
+:       c2call Attack06
+        ldx TargetOffset
+        lda Level
+        clc
+        adc #50
+        sec
+        sbc CharStruct::Level,X
+        sec
+        sbc CharStruct::BonusLevel,X
+        sta Param1
+        lda #90
+        sta Param2
+        lda 3,s
+        sta Param3
+        lda 4,s                         ; (no anonymous labels across
+        bne @k1                         ; c2call: it defines one)
+        c2call Attack12
+        bra @done
+@k1:    cmp #1
+        bne @k2
+        c2call Attack13
+        bra @done
+@k2:    cmp #2
+        bne @k3
+        lda #100
+        sta Param1
+        c2call Attack14
+        bra @done
+@k3:    c2call Attack29
+@done:  pla
+        sta Param3
+        pla
+        sta Param2
+        pla
+        sta Param1
+        pla
+        stz AtkMissed
+        jml BtlRts
+
+; [ attack type $8C: Curse, one of 13 statuses at random ]
+AtkCurse:
+        ldx TargetOffset
+        lda CharStruct::Status1,X
+        and #$c2                        ; dead, stone, zombie
+        bne @ret
+        lda #1
+        sta StatusFixedDur
+        clr_ax
+        lda #12
+        c2call Random_X_A
+        tax
+        lda f:CurseStatus,X
+        sta Param3
+        lda f:CurseKind,X
+        bne @k1
+        c2call ApplyStatus1
+        bra @done
+@k1:    cmp #1
+        bne @k2
+        c2call ApplyStatus2
+        bra @done
+@k2:    cmp #2
+        bne @k3
+        c2call ApplyStatus3
+        bra @done
+@k3:    c2call ApplyStatus4
+@done:  stz AtkMissed
+@ret:   jml BtlRts
+
+CurseStatus:
+        .byte   $20,$10,$04,$01,$80,$40,$20,$10,$08,$04,$10,$04,$08
+CurseKind:
+        .byte   0,0,0,0,1,1,1,1,1,1,2,2,3
+
+; [ attack type $8D: Doomsday ]
+; magic damage with the element in Param3 (halved against the party), then
+; attack type $19 with Param1-3 $F7, $F4, $02
+AtkDoomsday:
+        c2call CheckAegis
+        lda AtkMissed
+        bne @null
+        lda Param3
+        sta AtkElement
+        c2call NormalMagicDamage
+        c2call MultiTargetMod
+        c2call TargetStatusModMag
+        c2call ElementUpMod
+        c2call ElementDamageModMag
+        lda wTargetIndex
+        cmp #4
+        bcs :+
+        longa
+        lsr M
+        shorta0
+:       c2call CalcFinalDamage
+        lda Param1
+        pha
+        lda Param2
+        pha
+        lda Param3
+        pha
+        lda #$f7
+        sta Param1
+        lda #$f4
+        sta Param2
+        lda #$02
+        sta Param3
+        c2call Attack19
+        pla
+        sta Param3
+        pla
+        sta Param2
+        pla
+        sta Param1
+        stz AtkMissed
+@null:  lda MagicNull
+        beq :+
+        stz AtkMissed
+:       jml BtlRts
 
 ; [ attack type $8E: Demon's Rod, Advance 0x05C4AC ]
 ; the rod attack (type $3B) with Param2 0 and element $08 (Param3); the

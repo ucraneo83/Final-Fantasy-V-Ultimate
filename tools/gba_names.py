@@ -56,9 +56,9 @@ TABLES = {
 # new attacks there, so these keep an English name of their own or repeat
 # the entry they duplicate
 ATTACK_OLD = {152: "End", 153: "Skill", 154: "Howl", 155: "Circle",
-              156: 4806, 157: 4807, 158: 4808, 159: 4809, 160: 4810,
-              161: 4811, 162: "Hold Gas", 163: 4815, 164: 4815, 165: 4815,
-              166: 4815, 167: 4815, 168: ""}
+              # 156-168: attacks $F3-$FF, empty in the SNES (its names here
+              # repeat other attacks): Advance's Dark Arts and Predict ranks
+              **{i: 4666 + i for i in range(156, 169)}}
 
 
 def shorten(s, n):

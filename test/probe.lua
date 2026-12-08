@@ -20,6 +20,8 @@
 --         the field main loop (loop) runs, call the event battle routine
 --         (routine, _c0bde6) with A = event battle index; it returns to the loop
 -- VDUMP   1: at END also write vram.bin, wram.bin, cgram.bin and ppu.txt (SNES)
+-- RAMUSE  frame: access counters restart there; at END OUT/ramuse.txt lists
+--         the work RAM ranges (16+ bytes) never read or written since (SNES)
 local function env(k, d) local v = os.getenv(k); if v == nil or v == "" then return d end; return v end
 
 local out = env("OUT", ".")
@@ -145,6 +147,25 @@ emu.addEventCallback(function()
     if v ~= w.v then log(string.format("f%05d %06X=%02X", frame, w.a, v)); w.v = v end
   end
   if shots[frame] or (step > 0 and frame % step == 0) then shot("s") end
+  if env("RAMUSE", "") ~= "" and frame == tonumber(env("RAMUSE", "")) then
+    emu.resetAccessCounters()
+  end
+  if frame >= last and env("RAMUSE", "") ~= "" and not isGba then
+    local mt = emu.memType.snesWorkRam
+    local w = emu.getAccessCounters(mt, emu.counterType.writeCount)
+    local r = emu.getAccessCounters(mt, emu.counterType.readCount)
+    local f = io.open(out .. "/ramuse.txt", "w")
+    local start, size = nil, emu.getMemorySize(mt)
+    for i = 0, size do
+      local unused = i < size and w[i] == 0 and r[i] == 0
+      if unused and start == nil then start = i end
+      if not unused and start ~= nil then
+        if i - start >= 16 then f:write(string.format("%05X-%05X %d\n", start, i - 1, i - start)) end
+        start = nil
+      end
+    end
+    f:close()
+  end
   if frame >= last then
     for _, e in ipairs(split(env("DUMP", ""), ",")) do
       local a, n = e:match("(%x+):(%x+)")
