@@ -827,7 +827,11 @@ InventoryUsable = $2C34	;2 bits per character (256 items)
 .endmacro
 
 .macro InstructionOffsetX instr, struct, field, index
+.if ::ULTIMATE .and .xmatch({struct}, {CharSpells})
+	instr struct::field + (CharSpellsStride*index), X
+.else
 	instr struct::field + (.sizeof(struct)*index), X
+.endif
 .endmacro
 
 ; Very commonly used lda and sta,X functions
@@ -839,6 +843,22 @@ InventoryUsable = $2C34	;2 bits per character (256 items)
 	InstructionOffsetX sta, struct, field, index
 .endmacro
 
+.if ULTIMATE
+; FF5 Ultimate: 152 spell slots a character (Advance's Dark Arts $7F-$88,
+; Condemn $8C-$93, Predict $94-$96), one array of 4 x 152 per field in the
+; same $2D34-$375B; no Targetting array (read from the attack data where
+; the battle menu needs it, btlgfx)
+CharSpellsSlots = 152
+CharSpellsStride = 152
+.scope CharSpells
+	ID = $2D34
+	Level = ID + 4 * CharSpellsStride
+	MP = Level + 4 * CharSpellsStride
+	Flags = MP + 4 * CharSpellsStride
+.endscope
+.else
+CharSpellsSlots = 130
+CharSpellsStride = 650
 .struct CharSpells	;650 bytes * 4 characters
 .org $2D34
 	ID		.res 130	;2D34
@@ -849,6 +869,7 @@ InventoryUsable = $2C34	;2 bits per character (256 items)
 							;80h: spell disabled
 							;01h: skips mp/status checks
 .endstruct
+.endif
 
 .struct CharCommands		;20 bytes * 4 characters
 .org $375C

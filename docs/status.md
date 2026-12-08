@@ -264,6 +264,15 @@ Plan: docs/plan.md.
   weapon carrying each type against Goblins with poked HP: Drain Touch
   drains (16 damage, Bartz healed to full), $88 404 damage and poison on 2
   of 6 timings, $8A Stop on 6 of 6, Curse paralyzes, Doomsday 532 damage.
+- Battle spell lists: 152 slots a character (Advance's layout: Dark Arts
+  $7F-$88, Condemn $8C-$93, Predict $94-$96), one array of 4 x 152 per
+  field in the SNES's $2D34-$375B; the Targetting array is gone (the menu
+  reads byte 0 of the spell's attack data, as the battle start stored it):
+  no free work RAM was needed. Measured: during a battle no 608-byte gap
+  is safe elsewhere ($7E:F9xx-$FExx and $76D0-$79F8 are animation and
+  monster AI space, bank $7F holds decompression buffers). Tested: a Black
+  Mage's list (greyed spells, MP), Fire on a Goblin (MP 5 -> 1), Cure on
+  Bartz (party target, HP 24 -> 36). The vanilla build assembles the same.
 - Fixed in passing: the c2call macro defines an anonymous label, so a
   branch to `:+` must never cross it (named labels in the dispatch chains).
 - Seen in passing: the battle "Miss" sprite is still Japanese (P6, GBA

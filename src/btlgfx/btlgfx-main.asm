@@ -30,8 +30,25 @@
 .import BattleBGTiles, BattleBGTilesPtrs
 .import MonsterGfx, MonsterGfxProp, MonsterPal
 .import SmallFontGfx, BigFontGfx, KanjiGfx
+; battle spell lists (battle_ram.inc CharSpells): Ultimate has 152 slots
+; a character, one array of 4 x 152 per field, no Targetting array
+.if ULTIMATE
+SpellListSlots = 152
+SpellListStride = 152
+SpellListID = $2d34
+SpellListMP = $2d34 + 2 * 4 * 152
+SpellListFlags = $2d34 + 3 * 4 * 152
+.else
+SpellListSlots = $82
+SpellListStride = $028a
+SpellListID = $2d34
+SpellListMP = $2e38
+SpellListFlags = $2f3c
+.endif
+
 .if ULTIMATE
 .import BtlGetName_ext, DlgFontGfx, DlgFontWidth, JobName26, CmdMenuU
+.import SpellTargetting_ext
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
 BTLNAME_ITEM    = 0                     ; kinds of BtlGetName_ext (ex-main.asm)
 BTLNAME_ATTACK  = 1
@@ -9182,7 +9199,7 @@ _c1414b:
         pha
         lda     #$69
         sta     $ce
-        lda     $2e38,x
+        lda     SpellListMP,x
         tax
         ldy     #$01b2
         jsr     _c1412f
@@ -9655,16 +9672,16 @@ _c1445a:
         tay
         inc     $72
         plx
-        lda     $2f3c,x
+        lda     SpellListFlags,x
         bmi     @44a2
         lda     #$00
         bra     @44a4
 @44a2:  lda     #$04
 @44a4:  sta     $dbf7,y
-        lda     $2d34,x
+        lda     SpellListID,x
         sta     $dbf9,y
         inx
-        cpx     #$0082
+        cpx     #SpellListSlots
         beq     @44b7
         dec     $74
         bne     @448d
@@ -9718,13 +9735,13 @@ _c144d1:
         tay
         inc     $72
         plx
-        lda     $2f3c,x
+        lda     SpellListFlags,x
         bmi     @451c
         lda     #$00
         bra     @451e
 @451c:  lda     #$04
 @451e:  sta     $dbf7,y
-        lda     $2d34,x
+        lda     SpellListID,x
         cmp     #$ff
         bne     @452f
         lda     #$05
@@ -9735,7 +9752,7 @@ _c144d1:
         clr_a
 @4534:  sta     $dbf9,y
         inx
-        cpx     #$0082
+        cpx     #SpellListSlots
         beq     @4541
         dec     $74
         bne     @4507
@@ -11962,7 +11979,7 @@ _c15574:
         shorta0
         stz     $88
         stz     $89
-        lda     $2e38,x
+        lda     SpellListMP,x
 @558b:  sec
         sbc     #$64
         bcc     @5594
@@ -12035,7 +12052,7 @@ _c155d0:
         adc     f:_ceff8d,x
         tax
         shorta0
-        lda     $2f3c,x
+        lda     SpellListFlags,x
         bpl     @5623
         jsr     _c1fbce       ; play system sound effect $12
         jmp     @5683
@@ -12053,7 +12070,11 @@ _c155d0:
         plx
         lda     #$0b
         sta     $88
+.if ULTIMATE
+        jsl     SpellTargetting_ext     ; from the attack data (no array)
+.else
         lda     $2eba,x
+.endif
         jmp     _c1510e
 @5646:  stz     $cd48
         jmp     _c14773
@@ -12304,13 +12325,13 @@ _c157b1:
 ; [  ]
 
 _c15806:
-@5806:  lda     $2f3c,x
+@5806:  lda     SpellListFlags,x
         bmi     @580f
         lda     #$00
         bra     @5811
 @580f:  lda     #$04
 @5811:  sta     $c3
-        lda     $2d34,x
+        lda     SpellListID,x
         cmp     #$ff
         bne     @5829
         phx
@@ -12342,13 +12363,13 @@ _c15806:
 ; [  ]
 
 _c1584b:
-@584b:  lda     $2f3c,x
+@584b:  lda     SpellListFlags,x
         bmi     @5854
         lda     #$00
         bra     @5856
 @5854:  lda     #$04
 @5856:  sta     $c3
-        lda     $2d34,x
+        lda     SpellListID,x
         sec
         sbc     #$57
         sta     $98
@@ -35637,7 +35658,7 @@ _ceff88:
 
 ; ce/ff8d
 _ceff8d:
-        .word   $0000,$028a,$0514,$079e
+        .word   0, SpellListStride, 2*SpellListStride, 3*SpellListStride
 
 ; ---------------------------------------------------------------------------
 

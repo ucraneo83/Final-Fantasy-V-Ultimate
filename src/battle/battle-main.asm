@@ -3913,13 +3913,13 @@ CopyCommands:
         lda DisplayInfo::CurrentChar
         tax
         stx $2A
-        ldx #$028A   	;650, size of CharSpells struct
+        ldx #CharSpellsStride   	;650, size of CharSpells struct
         stx $2C
         jsr Multiply_16bit	;not using the rom *650 table?
         longa
         clc
         lda $2E		;CurrentChar * 650
-        adc #$2D34   	;CharSpells struct location
+        adc #CharSpells::ID   	;CharSpells struct location
         sta TempSpellOffset
         shorta0
         ldx AttackerOffset
@@ -4342,7 +4342,7 @@ CheckStatus:
 NextSpell:
         iny
         inx
-        cpx #$0082	;130 spell slots
+        cpx #CharSpellsSlots	;130 spell slots
         bne DisableSpells
         shorta0
         lda DisplayInfo::CurrentChar
@@ -4522,7 +4522,7 @@ Magic:
         lda $3D		;char index
         tax
         stx $2A
-        ldx #$028A ; TODO: fixme .sizeof(CharSpells)	;650, size of CharSpells struct
+        ldx #CharSpellsStride	;650, size of CharSpells struct
         stx $2C
         jsr Multiply_16bit    ;**optimize: use rom table instead
         ldx $2E
@@ -10023,13 +10023,13 @@ InitSpells:
         sta CharSpells::Level,X
         inx
         iny
-        cpy #$0082
+        cpy #CharSpellsSlots
         bne :-
 
         longa
         txa
         clc
-        adc #$0208	;next CharSpells struct
+        adc #CharSpellsStride-CharSpellsSlots	;next CharSpells struct
         tax
         shorta0
         inc $0E		;next char index
@@ -10207,10 +10207,12 @@ SetupSpell:
         StoreOffsetX CharSpells, MP, 2
         StoreOffsetX CharSpells, MP, 3
         pla
+.if !::ULTIMATE                 ; (Ultimate: read from AttackProp, btlgfx)
         StoreOffsetX CharSpells, Targetting, 0
         StoreOffsetX CharSpells, Targetting, 1
         StoreOffsetX CharSpells, Targetting, 2
         StoreOffsetX CharSpells, Targetting, 3
+.endif
 NextSpell:
         inc $15		;counter for spells in a spell Level
         lda $15
@@ -10328,7 +10330,7 @@ NextSpellType:
         longa
         txa
         clc
-        adc #$0233		;$57 + $233 is the size of the CharSpells Struct
+        adc #CharSpellsStride-$57	;$57 + $233 is the size of the CharSpells Struct
         tax 			;next character in CharSpells
         shorta0
         iny
@@ -10370,7 +10372,7 @@ NextSongBlue:
         longa
         clc
         lda $12			;first song offset
-        adc #$028A		;size of CharSpells struct
+        adc #CharSpellsStride	;size of CharSpells struct
         sta $12			;first song offset for next character
         shorta0
         inc $0E			;character index
@@ -24980,7 +24982,7 @@ _d0ed02:
 
 ; spell list offsets
 _d0ed59:
-        .word   $0000,$028a,$0514,$079e
+        .word   0, CharSpellsStride, 2*CharSpellsStride, 3*CharSpellsStride
 
 ; ---------------------------------------------------------------------------
 
@@ -27615,6 +27617,26 @@ AtkDoomsday:
         beq :+
         stz AtkMissed
 :       jml BtlRts
+
+; [ btlgfx: A = targetting byte of the spell in battle list slot X ]
+; (Ultimate keeps no Targetting array: AttackProp byte 0 of the spell id,
+; as the SNES stored it at battle start)
+.export SpellTargetting_ext
+SpellTargetting_ext:
+        php
+        phx
+        longa
+        lda CharSpells::ID,X
+        and #$00ff
+        asl
+        asl
+        asl
+        tax
+        shorta
+        lda f:AttackProp,X
+        plx
+        plp
+        rtl
 
 ; [ attack type $8E: Demon's Rod, Advance 0x05C4AC ]
 ; the rod attack (type $3B) with Param2 0 and element $08 (Param3); the
