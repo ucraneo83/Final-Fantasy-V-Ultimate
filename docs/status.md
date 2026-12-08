@@ -149,6 +149,32 @@ Plan: docs/plan.md.
   only at the patched bytes; forced event battle 1 played for 1,900 frames
   (attacks, Wing Raptor's AI and form change, its reactions, defeat).
 
+## P3a: the four new jobs' data (2026-12-08)
+- Advance's Necromancer, Oracle, Cannoneer and Gladiator are Ultimate jobs
+  22-25 (Mime 20 and Freelancer 21 keep the ids the engine tests). Job
+  stats, equipment, default commands, innate passives and ability lists
+  for 26 jobs are made at build from the GBA ROM (`tools/gba_jobs.py`;
+  jobs 0-21 equal the SNES tables byte for byte) and read from bank E4.
+- Ultimate save block (docs/save.md): 192 bytes at $7E:FF40 saved after
+  each slot (the free $100 bytes of each $700-byte sram slot): availability
+  of jobs 24-25, level and ABP of jobs 22-25 for the four characters.
+  Tested: saved on the world map, back after a reboot and a load.
+- Abilities: commands $57-$62 and passives $A1-$A6 have names (bank D1
+  free space; the menu's name pointers extended), descriptions, learned
+  bits (bytes 17-19 of each character's 20, unused by the SNES; Dark Arts
+  levels listed as one entry like the magic levels), and are learned in
+  battle.
+- Job screen: 26 jobs in Advance's order in four rows (7/6/7/6), cursor
+  table in the freed stale bank C3 bytes. Tested with every job available:
+  all icons, cursor moves, Necromancer chosen (commands Fight, Dark Arts,
+  Item; level 0, 15 ABP to the first ability), names in the main menu.
+- Left for P3b-P3c: the new commands and passives do nothing in battle yet
+  (and Gladiator's $62 is past the SNES command table); Advance's jobs use
+  the Freelancer sprite on the job screen and garbage in the main menu.
+- Test harness note: the emulator's sram file for the Ultimate ROM must not
+  be all zeros (an all-zero slot counts as a save and the load menu then
+  skips New Game); it is a copy of the Japanese ROM's random file.
+
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160
   entries), ability names, battle messages and battle dialogue, commands and
@@ -161,4 +187,4 @@ Plan: docs/plan.md.
   speaker tags).
 
 ## Next
-- P3: the four new jobs (Gladiator, Cannoneer, Oracle, Necromancer).
+- P3b: the new commands and passives in battle, from Advance's code.
