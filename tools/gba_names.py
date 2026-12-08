@@ -142,6 +142,16 @@ def main():
             body = ",".join(f"${b:02x}" for b in enc(s) + b"\x00")
             lines.append(f"{label}_{i}:")
             lines.append(f"        .byte   {body}")
+    # map titles: SNES title index i (map property byte 2) -> GBA 5811 + i
+    lines.append("MapTitleEnPtrs:")
+    lines += [f"        .addr   MapTitleEn_{i}" for i in range(164)]
+    for i in range(164):
+        t = gba_text.decode(g, ptrs[5811 + i], dec)
+        t = re.sub(r"\{08E\}", "", t)
+        t = re.sub(r"\{[0-9A-F]{3}\}", "", t).strip()
+        lines.append(f"MapTitleEn_{i}:")
+        lines.append("        .byte   " + ",".join(f"${b:02x}" for b in enc(t) + b"\x00"))
+
     # shortened -> full names for the proportional menus
     def run_hash(b):
         h = len(b)
@@ -173,6 +183,15 @@ def main():
         lines.append(f"VwfLongF_{k}:")
         lines.append("        .byte   " + ",".join(f"${b:02x}" for b in long_ + b"\x00"))
     open(os.path.join(out, "names_en.asm"), "w").write("\n".join(lines) + "\n")
+
+    # name entry grid (menu _c0f414): 10 rows of 10, each row as 5 + 5
+    rows = ["ABCDE", "abcde", "FGHIJ", "fghij", "KLMNO", "klmno", "PQRST", "pqrst",
+            "UVWXY", "uvwxy", "Z-'.!", "z&?,/", "01234", "56789",
+            "     ", "     ", "     ", "     ", "     ", "     "]
+    grid = ["; name entry letters (tools/gba_names.py)"]
+    for r in rows:
+        grid.append("        .byte   " + ",".join(f"${cc[ch]:02x}" for ch in r))
+    open(os.path.join(out, "name_grid.inc"), "w").write("\n".join(grid) + "\n")
 
 
 if __name__ == "__main__":

@@ -42,6 +42,7 @@ inc_lang "text/job_desc_%s.inc"
 .if ULTIMATE
 .import DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .import DlgFlush_ext, DlgNmiUndo_ext, DlgInsertItem_ext, DlgInsertSpell_ext
+.import MapTitleEn_ext
 .import DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 .endif
 .import MapBG3Gfx, MapBG3GfxPtrs, MapGfx, MapGfxPtrs
@@ -14907,7 +14908,11 @@ _c0928c:
 @929d:  lda     $110e
         bne     @92a3
 @92a2:  rts
-@92a3:  longa
+@92a3:
+.if ULTIMATE
+        jsl     MapTitleEn_ext          ; english: the GBA title of this map,
+.else                                   ; a = start pixel (centred)
+        longa
         asl
         tax
         lda     f:MapTitlePtrs+2,x
@@ -14970,6 +14975,7 @@ _c0928c:
         lda     #$60
         sec
         sbc     hRDMPYL
+.endif
 .endif
         sta     hWRDIVL
         stz     hWRDIVH

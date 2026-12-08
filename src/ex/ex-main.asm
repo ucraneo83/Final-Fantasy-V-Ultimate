@@ -17,7 +17,7 @@
 .export DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .export DlgFlush_ext, DlgNmiUndo_ext
 .export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs, BtlGetName_ext
-.export BattleMsgEnPtrs, BattleDlgEnPtrs
+.export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext
 .export DlgFontGfx, DlgFontWidth
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
@@ -256,6 +256,65 @@ NextLineTbl:
 ; english field dialogue (GBA script, tools/gba_dlg_import.py, made at build)
 DlgEnPtrs:
         .incbin "dlg_en_ptrs.bin"
+
+; [ map title: the GBA title into the dialogue page ]
+
+; a8 in: title index (map property byte 2; GBA list 5811 + index)
+; out: a8 = first pixel (the title centred in the 192-pixel area, as the
+; japanese 96 - 6 x characters), page at DLG_BUF ending with $00
+
+MAP_TITLE_AREA  = 192
+
+.a8
+.i16
+.proc MapTitleEn_ext
+        php
+        longai
+        and     #$00ff                  ; title index (map property)
+        asl
+        tax
+        lda     f:MapTitleEnPtrs,x
+        tax
+        ldy     #0
+        stz     $0d                     ; width
+        shorta
+@copy:  lda     f:MapTitleEnPtrs & $ff0000,x
+        beq     @end
+        sta     DLG_BUF,y
+        lda     #0
+        sta     DLG_DAKUTEN,y
+        phx
+        lda     DLG_BUF,y
+        longa
+        and     #$00ff
+        tax
+        lda     f:DlgFontWidth - $20,x
+        and     #$00ff
+        clc
+        adc     $0d
+        sta     $0d
+        shorta
+        plx
+        inx
+        iny
+        cpy     #DLG_LINE - 1
+        bne     @copy
+@end:   lda     #0
+        sta     DLG_BUF,y
+        longa
+        lda     $0d
+        lsr
+        sta     $0d
+        lda     #MAP_TITLE_AREA / 2
+        sec
+        sbc     $0d
+        bcs     :+
+        lda     #0
+:       plp
+        rtl
+.endproc
+
+; ---------------------------------------------------------------------------
 
 ; [ battle: full name into the name buffer ]
 

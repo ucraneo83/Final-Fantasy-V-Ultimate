@@ -16,7 +16,7 @@
 -- LOAD    "file" loads a savestate at the first frame (frames count from 1 again)
 -- TRACE   "name=hexaddr,..." logs A X Y P and the stack top at those cpu
 --         addresses (SNES), first 400 hits
--- FORCEBATTLE "frame:index:loop:routine" (hex addresses): at that frame, when
+-- FORCEBATTLE "frame:index:loop:routine;..." (hex addresses): at that frame, when
 --         the field main loop (loop) runs, call the event battle routine
 --         (routine, _c0bde6) with A = event battle index; it returns to the loop
 -- VDUMP   1: at END also write vram.bin, wram.bin, cgram.bin and ppu.txt (SNES)
@@ -70,23 +70,24 @@ for _, e in ipairs(split(env("TRACE", ""), ",")) do
   end, emu.callbackType.exec, tonumber(a, 16), tonumber(a, 16), emu.cpuType.snes)
 end
 
-local fb = env("FORCEBATTLE", "")
-local fbf, fbi, fbl, fbr = fb:match("(%d+):(%x+):(%x+):(%x+)")
-if fbf then
-  fbf, fbi, fbl, fbr = tonumber(fbf), tonumber(fbi, 16), tonumber(fbl, 16), tonumber(fbr, 16)
-  local armed = false
-  emu.addMemoryCallback(function()
-    if armed or frame < fbf then return end
-    armed = true
-    local st = emu.getState()
-    local sp = st["cpu.sp"]
-    local ret = (fbl - 1) & 0xFFFF          -- rts adds one: back to the loop top
-    emu.write(sp, ret >> 8, emu.memType.snesMemory)
-    emu.write(sp - 1, ret & 0xFF, emu.memType.snesMemory)
-    emu.setState({["cpu.sp"] = sp - 2, ["cpu.pc"] = fbr & 0xFFFF,
-                  ["cpu.a"] = (st["cpu.a"] & 0xFF00) | fbi})
-    log(string.format("f%05d forced event battle %02X", frame, fbi))
-  end, emu.callbackType.exec, fbl, fbl, emu.cpuType.snes)
+for fb in string.gmatch(env("FORCEBATTLE", ""), "[^;]+") do
+  local fbf, fbi, fbl, fbr = fb:match("(%d+):(%x+):(%x+):(%x+)")
+  if fbf then
+    fbf, fbi, fbl, fbr = tonumber(fbf), tonumber(fbi, 16), tonumber(fbl, 16), tonumber(fbr, 16)
+    local armed = false
+    emu.addMemoryCallback(function()
+      if armed or frame < fbf then return end
+      armed = true
+      local st = emu.getState()
+      local sp = st["cpu.sp"]
+      local ret = (fbl - 1) & 0xFFFF          -- rts adds one: back to the loop top
+      emu.write(sp, ret >> 8, emu.memType.snesMemory)
+      emu.write(sp - 1, ret & 0xFF, emu.memType.snesMemory)
+      emu.setState({["cpu.sp"] = sp - 2, ["cpu.pc"] = fbr & 0xFFFF,
+                    ["cpu.a"] = (st["cpu.a"] & 0xFF00) | fbi})
+      log(string.format("f%05d called %06X a=%02X", frame, fbr, fbi))
+    end, emu.callbackType.exec, fbl, fbl, emu.cpuType.snes)
+  end
 end
 
 local function shot(name)

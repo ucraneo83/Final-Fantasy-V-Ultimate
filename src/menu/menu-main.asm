@@ -5157,7 +5157,7 @@ _c51d:  php
         cmp #$00c4
         bpl @c53f
 @c53b:  clc
-.if LANG_EN
+.if LANG_EN || ULTIMATE
         nop3
 .else
         adc $2b65
@@ -14415,7 +14415,9 @@ _c0f40b:
 
 ; c0/f414: letters for name menu
 _c0f414:
-.if LANG_EN
+.if ULTIMATE
+        .include "name_grid.inc"        ; english (tools/gba_names.py)
+.elseif LANG_EN
         .byte   $60,$61,$62,$63,$64
         .byte   $7a,$7b,$7c,$7d,$7e
         .byte   $65,$66,$67,$68,$69
