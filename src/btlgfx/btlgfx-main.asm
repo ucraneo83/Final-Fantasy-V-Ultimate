@@ -32,6 +32,7 @@
 .import SmallFontGfx, BigFontGfx, KanjiGfx
 .if ULTIMATE
 .import BtlGetName_ext, DlgFontGfx, DlgFontWidth
+.import BattleMsgEnPtrs, BattleDlgEnPtrs
 BTLNAME_ITEM    = 0                     ; kinds of BtlGetName_ext (ex-main.asm)
 BTLNAME_ATTACK  = 1
 BTLNAME_JOB     = 2
@@ -6056,8 +6057,37 @@ _2cb7:  phy
 .if ULTIMATE
 ; [ draw the name in the name buffer ($7e1b00, BtlGetName_ext) ]
 
+BTL_CENTER      = $ff                   ; pen marker: centre the next name
+BTL_NAME_WIN    = 117                   ; attack name window (9 x 13 px)
+
 BtlDrawName:
-        ldx     #0
+        lda     $f507
+        cmp     #BTL_CENTER
+        bne     @draw
+        ldx     #0                      ; width of the name
+        stz     $f507
+:       lda     $1b00,x
+        beq     :+
+        phx
+        xba
+        lda     #0
+        xba
+        tax
+        lda     f:DlgFontWidth - $20,x
+        plx
+        clc
+        adc     $f507
+        sta     $f507
+        inx
+        bra     :-
+:       lda     #BTL_NAME_WIN
+        sec
+        sbc     $f507
+        bcs     :+
+        lda     #0                      ; wider than the window
+:       lsr
+        sta     $f507
+@draw:  ldx     #0
 :       lda     $1b00,x
         beq     :+
         jsr     _c12cf1
@@ -8417,6 +8447,11 @@ _c13c62:
         lda     $80
 
 _c13c7f:
+.if ULTIMATE
+        lda     #BTL_CENTER             ; english: BtlDrawName centres the full
+        sta     $f507                   ; name by its pixel width
+        rts
+.endif
 @3c7f:  tax
         lda     f:_d83302,x
         sta     $f507
@@ -19235,11 +19270,20 @@ _c18c37:
 ; [ display battle message ]
 
 _c18c6d:
+.if ULTIMATE
+        lda     f:BattleMsgEnPtrs,x     ; english (ex-main.asm)
+        sta     $bca0
+        lda     f:BattleMsgEnPtrs+1,x
+        sta     $bca1
+        lda     #^BattleMsgEnPtrs
+.else
 @8c6d:  lda     f:BattleMsgPtrs,x   ; pointers to battle messages
         sta     $bca0
         lda     f:BattleMsgPtrs+1,x
         sta     $bca1
-.if LANG_EN
+.endif
+.if ULTIMATE
+.elseif LANG_EN
         lda     #$e7
 .else
         lda     #^BattleMsg
@@ -19324,11 +19368,20 @@ _c18cd4:
         asl
         tax
         shorta0
+.if ULTIMATE
+        lda     f:BattleDlgEnPtrs,x     ; english (ex-main.asm)
+        sta     $bca0
+        lda     f:BattleDlgEnPtrs + 1,x
+        sta     $bca1
+        lda     #^BattleDlgEnPtrs
+.else
         lda     f:BattleDlgPtrs,x   ; pointers to battle dialogue
         sta     $bca0
         lda     f:BattleDlgPtrs + 1,x
         sta     $bca1
-.if LANG_EN
+.endif
+.if ULTIMATE
+.elseif LANG_EN
         lda     #$e7
 .else
         lda     #^BattleDlg

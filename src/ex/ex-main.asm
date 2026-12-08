@@ -17,6 +17,7 @@
 .export DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .export DlgFlush_ext, DlgNmiUndo_ext
 .export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs, BtlGetName_ext
+.export BattleMsgEnPtrs, BattleDlgEnPtrs
 .export DlgFontGfx, DlgFontWidth
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
@@ -439,6 +440,9 @@ DlgEn:
 
 ; menu labels (tools/gba_menu_text.py)
 .include "menu_text_en.asm"
+
+; battle messages and battle dialogue (tools/gba_battle_text.py)
+.include "battle_text_en.asm"
 
 ; ---------------------------------------------------------------------------
 
