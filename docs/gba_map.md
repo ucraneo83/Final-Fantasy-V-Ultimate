@@ -195,3 +195,14 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
 - Attack type $84 (Open Fire): shot = shots[index[random 0-15]], 12-byte
   shots (status 1-4, power, message, kill flag); Attack = power +
   0..power/8, M = level^2/256 + 4, Defense = target defense (0x05C508).
+- Predict (routine $37, 0x05820C): if the Oracle already has a prediction
+  pending (+0x1D490[action] != 0) message $6F; otherwise stores each
+  participant's HP digit (+0x1D480[k], HP mod 10), queues name $5E,
+  animation $54 and an action of attack type $82 with special record
+  [character +0x6C] (SpecialPropU 160-169 have type $83). Attack type $82
+  (0x05CE30) registers the countdown (Param2) for the Oracle, or cancels it
+  (+0x1D47C = $FF) if the Oracle is dead, stone or zombie; the countdown
+  messages ($48-$6E "Countdown to ...", $71-$7A "The future brings ...") and
+  the delayed effect are handled elsewhere in Advance's turn loop (to find).
+- Combine (routine $39) and the Dark Arts menu ($20) need Advance's items
+  above $FF (Cannoneer shots) and spells: with P4.
