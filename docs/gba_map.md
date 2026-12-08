@@ -265,5 +265,36 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
 - ABP Up / EXP Up (0x0573A0, 0x0573F8): value * 150 / 100 for a character
   with $A2 / $A4 in a slot, called from the victory loot code (0x0E27AE,
   0x0E2836).
-- Combine (routine $39) and the Dark Arts menu ($20) need Advance's items
-  above $FF (Cannoneer shots) and spells: with P4.
+- Combine (routine $39, 0x058098): the two items chosen (u16, +0xEA16 and
+  +0xEA1E per action) give index 0x05721C(ammo, item) = table 0x12CBF0
+  [ammo * 16 + item], ammo $100-$102 = 0-2 (Buckshot, Blastshot, Blitzshot;
+  Ultimate items $79-$7B), item by 0x05705C: $FC Flame Scroll 0, $FD 1,
+  $FE 2, $62 Ash 3, $5A Shuriken 4, $5B Fuma 5, $E7 Turtle Shell 6, $EA
+  Dragon Fang 7, $EB Dark Matter 8, $F2 Goliath Tonic 9, $F3 Power Drink 10,
+  $F5 Iron Draft 11, $F4 Speed Shake 12, $F6 Hero Cocktail 13, $EC Gold
+  Needle 14, $ED Mallet 15; special record = $6B + index, cast with
+  TempIsEffect. Attack type $85 (0x05BB50): misses targets with Status3 bit
+  1 (+0x26) or AlwaysStatus3 bit 1, then by Param3 (cases 1-9, table
+  0x05BC58) damage (0x05CB2C) plus a status, 1000/2000/3000 for Needle
+  (0x05CAA8), double damage versus dragons/humans (0x05CBE8), a SNES attack
+  type routine (0x0EA514) for Vulner. The guide (Djibriel, GameFAQs) lists
+  the same 48 shots with their effects.
+- Condemn (from the guide): eight countdown effects, single target, no MP,
+  never misses, fails on Heavy and on a target already condemned; timer 15,
+  10, 7 or 5 ticks by the Oracle's job level (Condemn, Predict, ABP Up, Read
+  Ahead learned), halved by Haste, doubled by Slow, stopped by Stop:
+  Rejuvenation (heal, also undead), Recuperation (status removal),
+  Brimstone (fire), Black Frost (ice), Judgment (lightning), Salientia
+  (toad), Doom (death, no exp loss), Still Wing (stop). Names are special
+  ability names $AA-$B1.
+- Predict (from the guide): three ranks (attacks $FD-$FF, countdown 5, 4,
+  3); the outcome by the last digit of the caster's MP: 0 Cleansing, 1
+  Deluge (toad), 2 Eruption (sap), 3 Starfall (death), 4 Rockslide, 5
+  Divine Judgment (restores MP), 6 Healing Wind (dispel), 7 Blessing
+  (regen), 8 Hurricane (silence), 9 Pestilence (poison, own party); power
+  by the last digit of the target's HP (special records $A0-$A9, type
+  $83). Countdown engine: 0x058968, 0x05A334, 0x05A3D0 (timer tick
+  0x07F31C).
+- Dark Arts learning (0x0E2A20): table 0x12CDC4 (u16 monster, u8 spell), the
+  killer of each monster recorded at the end of the death routine
+  (0x0E35C0: +0x1D470 + target index).
