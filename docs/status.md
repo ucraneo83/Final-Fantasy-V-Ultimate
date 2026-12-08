@@ -1,4 +1,4 @@
-# FF5 Advance port: status (2026-12-07)
+# FF5 Advance port: status (2026-12-08)
 
 Plan: docs/plan.md.
 
@@ -109,6 +109,32 @@ Plan: docs/plan.md.
   (Advance's Config layout, P6); dialogue has no letter shadow (P6).
 - Not yet seen: map titles, name entry, shops, magic and ability lists,
   equip lists; checked in the play-through checkpoints.
+
+## P2: Advance's data changes (2026-12-08)
+- Every SNES gameplay table was located in FF5 Advance and compared record by
+  record after undoing Advance's layout changes (docs/gba_map.md).
+  `tools/gba_tables.py` converts the GBA records back to the SNES layout and
+  patches the linked Ultimate ROM (before the checksum); the list of what it
+  changed is written to `build/gba/tables_report.txt`. Nothing ripped is
+  committed, only table locations and layouts.
+- Advance changed very little of the SNES data: monsters 44 (Jackanapes,
+  byte 23), 266 (Liquid Flame, byte 23) and 291 (Gilgamesh, status byte 19);
+  weapons 0, 56, 60, 61, 88, 92, 103 (equip-note index and the empty hand's
+  "not throwable" bit; display only). Identical: items, armor, spells and
+  attacks, commands, monster items, control, specials, formations, encounter
+  groups, shops, prices, chests, job stats and abilities, level-up tables,
+  passives, AI scripts (format only: `$FC` random-choice marker, battle
+  structure offsets 6 lower).
+- Advance's new entries (weapons 111-120, armor 81-90 and 95, attacks
+  242-252, commands 83-95, specials 97-104, equip types 31+, event battles
+  85-93 and 112-127, monsters 256-287 and new bosses, chests on new maps,
+  the Cannoneer shop) are listed per table and left to P3-P5.
+- Not imported: Advance has encounter rate index 2 instead of 0 on 20 maps
+  (Ship Graveyard, Fire-Powered Ship, Jachol Cave, Desert of Shifting
+  Sands); its rate values were not found, so what index 2 means there is
+  unverified.
+- Tested: `make check` (vanilla still `C1BC267D`); the Ultimate build boots
+  through the prologue to the world map and the meteor area.
 
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160

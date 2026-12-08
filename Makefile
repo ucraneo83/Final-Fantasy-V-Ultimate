@@ -299,7 +299,7 @@ $(FF5_EN_PATH): cfg/ff5-en.cfg spc text_en cmp lz world_tilemap battle_bg_tiles 
 	@$(RM) -r $(LZ_DIR)
 	$(PYTHON) tools/fix_checksum.py $@
 
-$(FF5_ULT_PATH): cfg/ff5-ult.cfg spc text_jp cmp lz world_tilemap battle_bg_tiles battle_bg_flip $(OBJ_FILES_ULT)
+$(FF5_ULT_PATH): cfg/ff5-ult.cfg tools/gba_tables.py $(GBA_ROM) spc text_jp cmp lz world_tilemap battle_bg_tiles battle_bg_flip $(OBJ_FILES_ULT)
 	@mkdir -p $(LZ_DIR) $(ROM_DIR)
 	$(LINK) $(LINKFLAGS) -o "" -C $< $(OBJ_FILES_ULT)
 	$(PYTHON) tools/encode_cutscene.py $(CUTSCENE_LZ:lz=bin) $(CUTSCENE_LZ)
@@ -307,4 +307,5 @@ $(FF5_ULT_PATH): cfg/ff5-ult.cfg spc text_jp cmp lz world_tilemap battle_bg_tile
 	$(ASM) --bin-include-dir $(LZ_DIR) $(CUTSCENE_LZ_ASM) -o $(CUTSCENE_LZ).o
 	$(LINK) $(LINKFLAGS) --dbgfile $(@:sfc=dbg) -m $(@:sfc=map) -o $@ -C $< $(OBJ_FILES_ULT) $(CUTSCENE_LZ).o
 	@$(RM) -r $(LZ_DIR)
+	$(PYTHON) -I tools/gba_tables.py apply $@ $(@:sfc=map) $(GBA_ROM) $(GBA_BUILD)/tables_report.txt
 	$(PYTHON) tools/fix_checksum.py $@

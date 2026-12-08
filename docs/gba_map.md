@@ -118,3 +118,37 @@ Text: TEXT bank 0x36DD54 (6009 strings, tools/gba_text.py). Fonts: dialogue
 0x3ED9B0 (12 rows), menu 0x3EED00 and 0x3EF854 (8 rows).
 Event data (conditions, triggers, NPCs) around 0x3B0000; event scripts are
 in a format of their own (no SNES event bytes found, raw or LZ77).
+
+## Gameplay tables (P2, 2026-12-08)
+
+Found by voting on short probes and by field match matrices (SNES field j
+against GBA byte k over all records); converters in `tools/gba_tables.py`.
+
+| SNES table | GBA offset | GBA layout |
+|---|---|---|
+| monster_prop | 0x14D228 (ids 0-287), 0x14B2A8 (SNES bosses 256+ = GBA 512+) | 36 bytes: SNES 0-29, u16 AI index, byte 31 as u16, 2 pad |
+| monster_item | 0x147FBC (+512*8 for bosses) | 4 x u16 item |
+| monster_special_prop | 0x146D44 (bosses at GBA 512+) | 2 bytes + 2 pad |
+| monster_control | 0x14A67C (bosses at GBA 512+) | as SNES |
+| weapon_prop | 0x155810 | 12 bytes: SNES 8-11, 0, 1, 4, 2, 3, 5-7 |
+| armor_prop | 0x1468D0 | 12 bytes: SNES 6-9, 0, 1, 4, 2, 3, 5, 10, 11 |
+| item_prop (usable) | 0x1496BC | 8 bytes: SNES 4-7, 0, 1, 3, 2 |
+| attack_prop | 0x149E7C | 8 bytes: SNES 4-7, 0-3; SNES byte 4 bit 7 ored into byte 0 bit 2 |
+| battle_cmd_prop | 0x1478D0 | as attack_prop (commands 83-95: Advance's new job commands) |
+| special_ability_prop | 0x1498DC | as attack_prop |
+| equip_type | 0x147F40 | as SNES (types 31-63 new) |
+| armor element / status | 0x147E38 / 0x147E98 | 8-byte records, only the used entries |
+| battle_prop (formations) | 0x14FAA8 | 28 bytes: SNES 0-3, 8 x u16 monster, SNES 12-15, u32 new |
+| rand / world / sub battle groups | 0x140FB8 / 0x13A5B4 / 0x13ABB4 | as SNES |
+| event_battle_grp | 0x13A374 | as SNES (new entries use formations $250+) |
+| world / sub battle rate | 0x13AFF8 / 0x13B0B8 | as SNES |
+| monster_release | 0x147D14 | as SNES |
+| job stats | 0x156E04 | as SNES, Advance's 4 jobs inserted at 20-23 |
+| job abilities | 0x1554E8 | u16 AP, u16 ability |
+| shops | 0x1572FC | 20 bytes: u16 type, 8 x u16 item, pad |
+| item prices | 0x1561D8 | 12 bytes, u32 price first |
+| level-up exp/hp/mp | 0x145A28 | 8 bytes per level: u32 exp, u16 hp, u16 mp |
+| chests / map chest index | 0x142000 / 0x141BB8 | 8 bytes (u16 contents) / u16 per map |
+| passive stat / prop / equip | 0x155E10 / 0x155F48 / 0x155EAC | as SNES |
+| magic sword attacks | 0x1572D4 | as SNES |
+| AI scripts | 0x241EDC, u32 offsets at 0x241384 (726) | $FC marks a random-choice action; battle structure offsets 6 lower |
