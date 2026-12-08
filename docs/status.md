@@ -83,6 +83,33 @@ Plan: docs/plan.md.
   battle text and battle menus; map titles; the screens reached later in the
   story (job, abilities, magic lists, equip lists, shops) to be checked.
 
+## P1: battle, map titles, name entry (2026-12-08)
+- **Battle:** big text (attack, command, item names; messages; battle
+  dialogue) in the GBA dialogue font with GBA widths; every name escape
+  draws the full GBA name (`BtlGetName_ext`); attack names centred by pixel
+  width; the 99 battle messages (GBA 2546 + id) and 234 battle dialogue lines
+  (GBA 2691 + id) imported with their variables. Battle windows (8x8): no
+  dakuten; FF5U letters kept out of the tiles battle uses as a work area
+  ($10-$4F). Tested: event battle 1 (Wing Raptor: Breath Wing, Claw, its
+  two hint lines).
+- **Map titles:** SNES title index -> GBA 5811 + index, centred by width.
+  Not yet seen on screen (rendered during a map load).
+- **Name entry:** English letter grid (A-Z, a-z, punctuation, digits).
+  Not yet tested.
+- **Job screen:** job grid, "Knight L-0 0/10", GBA descriptions (tested
+  with all jobs unlocked by poking $0840-$0842).
+- **Test tools:** `test/make_states.sh` (world map, meteor area, battle 1
+  savestates per build), probe `FORCEBATTLE` (calls a field routine from the
+  field loop), `TRACE`, `VDUMP` with work RAM.
+
+## P1 open items (for later phases)
+- Battle windows still show the short names (WingRptr, Attck): proportional
+  battle menus as FF3 Ultimate (GBA look, P6).
+- Digits look loose (centred 8x8 GBA digits); long config labels touch
+  (Advance's Config layout, P6); dialogue has no letter shadow (P6).
+- Not yet seen: map titles, name entry, shops, magic and ability lists,
+  equip lists; checked in the play-through checkpoints.
+
 ## GBA ROM survey (first pass)
 - Text bank layout by index: field dialogue (0-~2410; the SNES has 2160
   entries), ability names, battle messages and battle dialogue, commands and
@@ -95,7 +122,6 @@ Plan: docs/plan.md.
   speaker tags).
 
 ## Next
-- P1c: GBA fonts and proportional text (dialogue, menus, battle). The RPGe
-  build's `LANG_EN` blocks mark the 124 places a translation touches
-  (battle graphics 66, field 28, menus 25, text 5).
-- P1d: the script import.
+- P2: Advance's data changes (jobs, abilities, items, spells, monsters,
+  shops, formations) by table diffs (docs/gba_map.md), and the SNES bugs
+  Advance fixed.
