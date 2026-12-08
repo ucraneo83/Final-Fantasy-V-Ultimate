@@ -92,7 +92,7 @@ ff5-ult: VERSION_EXT = ult
 
 ff5-jp: ASMFLAGS += -D ROM_VERSION=0
 ff5-en: ASMFLAGS += -D LANG_EN=1 -D ROM_VERSION=0
-ff5-ult: ASMFLAGS += -D ROM_VERSION=0 -D ULTIMATE=1
+ff5-ult: ASMFLAGS += -D ROM_VERSION=0 -D ULTIMATE=1 --bin-include-dir $(GBA_BUILD) -I $(GBA_BUILD)
 
 %.lz: %
 	$(PYTHON) tools/ff5_compress.py $< lzss
@@ -112,10 +112,19 @@ OBJ_FILES_ULT = $(foreach M,$(MODULES),$(OBJ_DIR)/$(M)-ult.o) $(OBJ_DIR)/ex-ult.
 # under build/gba at build time from the user's GBA ROM
 EX_SRC := $(wildcard src/ex/*)
 EX_GBA_DATA = $(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin \
-	$(GBA_BUILD)/dlg_en.bin $(GBA_BUILD)/dlg_en_ptrs.bin
+	$(GBA_BUILD)/dlg_en.bin $(GBA_BUILD)/dlg_en_ptrs.bin $(GBA_BUILD)/menu_text_en.asm
+$(OBJ_DIR)/gfx-ult.o: $(GBA_BUILD)/small_font_en.2bpp
+
+$(GBA_BUILD)/small_font_en.2bpp: $(GBA_ROM) src/gfx/small_font_jp.2bpp tools/gba_small_font.py tools/ff5u_charmap.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_small_font.py $(GBA_ROM) src/gfx/small_font_jp.2bpp $@
+
+$(GBA_BUILD)/menu_text_en.asm: $(GBA_ROM) src/text/menu_text_jp.json tools/gba_menu_text.py tools/ff5u_charmap.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_menu_text.py $(GBA_ROM) src/text/menu_text_jp.json $@
 $(OBJ_DIR)/ex-ult.o: $(EX_SRC) $(INC_FILES) $(EX_GBA_DATA)
 	@mkdir -p $(OBJ_DIR)
-	$(ASM) $(ASMFLAGS) --bin-include-dir $(GBA_BUILD) -l $(@:o=lst) src/ex/ex-main.asm -o $@
+	$(ASM) $(ASMFLAGS) -l $(@:o=lst) src/ex/ex-main.asm -o $@
 
 # english field dialogue: GBA script mapped onto the SNES dialogue ids
 $(GBA_BUILD)/dlg_en.bin $(GBA_BUILD)/dlg_en_ptrs.bin &: $(GBA_ROM) src/text/dlg_jp.json \

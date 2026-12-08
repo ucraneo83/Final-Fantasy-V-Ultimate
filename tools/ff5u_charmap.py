@@ -5,10 +5,12 @@ $53, the menus draw labels such as HP, MP and TIME with the big-symbol
 capitals at $D3-$E6), so those keep their Japanese codes:
   $53-$5C 0-9, $5D-$5F m h p, $C5 -, $C7 em dash, $C9 !, $CB ?, $CD %,
   $CE /, $CF :, $D2 ., $D3 A, $D4 B, $D5 X, $D6 Y, $D7 L, $D8 R, $D9 E,
-  $DA H, $DB M, $DC P, $DD S, $DE C, $DF T, $E2 +, $E3 ",", $E6 F,
-  $E9 (, $EA ), $FF space (the Japanese blank).
-Every other GBA glyph takes the next free code (the kana codes are free in
-English). $00-$1F stay control codes (dialogue) and icons (menus).
+  $DA H, $DB M, $DC P, $DD S, $DE C, $DF T, $E2 +, $F5 U,
+  $FF space (the Japanese blank).
+Every other GBA glyph takes the next free code below $E0 (the kana codes are
+free in English). $00-$1F stay control codes (dialogue) and icons (menus);
+the menu font keeps its arrows ($E0 $E1), item and magic icons ($E3-$F4) and
+gauge pieces ($F6-$FE), so no letter goes there.
 
 The GBA glyph numbers are those of the FF5 Advance fonts (all three share one
 ASCII map); the table is made from the user's GBA ROM, so it holds no data of
@@ -25,15 +27,13 @@ FIXED = {
     "-": 0xC5, "!": 0xC9, "?": 0xCB, "%": 0xCD, "/": 0xCE, ":": 0xCF,
     ".": 0xD2, "A": 0xD3, "B": 0xD4, "X": 0xD5, "Y": 0xD6, "L": 0xD7,
     "R": 0xD8, "E": 0xD9, "H": 0xDA, "M": 0xDB, "P": 0xDC, "S": 0xDD,
-    "C": 0xDE, "T": 0xDF, "+": 0xE2, ",": 0xE3, "F": 0xE6, "(": 0xE9,
-    ")": 0xEA, " ": 0xFF,
+    "C": 0xDE, "T": 0xDF, "+": 0xE2, "U": 0xF5, " ": 0xFF,
 }
 GLYPH_EM_DASH = 85
 EM_DASH = 0xC7
 
 FREE = ([c for c in range(0x20, 0x53)] + [c for c in range(0x60, 0xC5)] +
-        [0xC6, 0xC8, 0xCA, 0xCC, 0xD0, 0xD1, 0xE0, 0xE1, 0xE4, 0xE5, 0xE7, 0xE8] +
-        [c for c in range(0xEB, 0xFF)])
+        [0xC6, 0xC8, 0xCA, 0xCC, 0xD0, 0xD1])
 
 
 def ascii_map(g, font=FONT):

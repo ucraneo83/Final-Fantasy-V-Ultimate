@@ -16,6 +16,7 @@
 
 .export DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .export DlgFlush_ext, DlgNmiUndo_ext
+.export MenuTextEnPtrs
 .export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 
 ; ---------------------------------------------------------------------------
@@ -251,6 +252,11 @@ NextLineTbl:
 ; english field dialogue (GBA script, tools/gba_dlg_import.py, made at build)
 DlgEnPtrs:
         .incbin "dlg_en_ptrs.bin"
+
+; english menu labels (tools/gba_menu_text.py, made at build)
+.include "menu_text_en.asm"
+
+; ---------------------------------------------------------------------------
 
 ; english dialogue font (GBA dialogue font, made at build by tools/gba_font.py
 ; from the user's FF5 Advance ROM): codes $20-$ff, 24 bytes each

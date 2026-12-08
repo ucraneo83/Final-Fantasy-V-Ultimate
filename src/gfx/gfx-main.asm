@@ -204,7 +204,11 @@ WeaponHitGfx:
 
 ; d1/f000
 SmallFontGfx:
+.if ULTIMATE
+        .incbin "small_font_en.2bpp"    ; tools/gba_small_font.py (build/gba)
+.else
         incbin_lang "small_font_%s.2bpp"
+.endif
 
 ; ------------------------------------------------------------------------------
 

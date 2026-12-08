@@ -19,6 +19,9 @@ inc_lang "text/job_desc_%s.inc"
 inc_lang "text/ability_desc_%s.inc"
 
 .export ExecMenu_ext, UpdateJoypad_ext, _c2a006, _c2a008
+.if ULTIMATE
+.import MenuTextEnPtrs
+.endif
 .import ExecSound_ext, _c10009
 .import EquipTypeTbl, ArmorElementTbl, EquipStatBonusTbl, MagicSwordAttackTbl
 
@@ -4844,7 +4847,11 @@ _c2c32d:
         and #$00ff
         asl
         tax
+.if ULTIMATE
+        lda f:MenuTextEnPtrs,x          ; english labels (ex-main.asm, bank e0)
+.else
         lda f:MenuTextPtrs,x
+.endif
         tay
 .if LANG_EN
         .import _e02ff0
@@ -4853,6 +4860,12 @@ _c2c32d:
         jsr _c2e59d
         nop6
         .export _c2c349 := *
+.elseif ULTIMATE
+        ldx $e8
+        lda $e4
+        and #$00ff
+        ora #(^MenuTextEnPtrs) << 8
+        jsr _c2e59d
 .else
         ldx $e8
         lda $e4
@@ -9741,6 +9754,10 @@ _e59d:  phb
 _c2e5ed:
 _e5ed:  longa
         and #$00ff
+.if ULTIMATE
+        ora $79                         ; english: no dakuten (blank row above)
+        rts
+.endif
         cmp #$0053
         bpl @e60d
         cmp #$0049
