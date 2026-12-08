@@ -20,6 +20,8 @@
 .export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext
 .export DlgFontGfx, DlgFontWidth
 .export SaveSram_ext, LoadSram_ext, InitEventFlags_ext
+.export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl
+.export UltJobAbilityPtrs, UltJobAbilityCount
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
 .export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
@@ -551,6 +553,17 @@ DlgEn:
 ; english text tables (made at build from the GBA script); each group keeps
 ; its pointers and strings together, and readers take the bank from them
 .segment "ex_text"
+
+; job tables for 26 jobs (P3a, tools/gba_jobs.py)
+.scope UltJobs
+.include "jobs_ult.asm"
+.endscope
+JobStatTbl              := UltJobs::JobStatTbl
+JobEquipTbl             := UltJobs::JobEquipTbl
+JobCmdTbl               := UltJobs::JobCmdTbl
+JobPassiveAbilityTbl    := UltJobs::JobPassiveAbilityTbl
+UltJobAbilityPtrs       := UltJobs::JobAbilityListPtrs
+UltJobAbilityCount      := UltJobs::JobAbilityCount
 
 
 ; item, job and ability descriptions (tools/gba_desc.py)

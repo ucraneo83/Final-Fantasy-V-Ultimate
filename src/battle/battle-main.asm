@@ -19,6 +19,9 @@
 .include "battle/ai_script.inc"
 .reloc
 
+.if ULTIMATE
+.import UltJobAbilityPtrs, UltJobAbilityCount
+.endif
 .import ExecSound_ext, ExecBtlGfx_ext
 .export ExecBattle_ext
 
@@ -12621,17 +12624,29 @@ JobLevelLoop:        ;run multiple times in case we gained more than 1 job level
         asl
         sta $0E
         lda $10
+.if ::ULTIMATE
+        cmp f:UltJobAbilityCount,X
+.else
         cmp f:JobAbilityCount,X
+.endif
         bne :+
 GoNextJobCheck: ;***
         jmp NextJobCheck
 :       lda $0E
         tax
+.if ::ULTIMATE
+        lda f:UltJobAbilityPtrs,X
+        sta $12
+        lda f:UltJobAbilityPtrs+1,X
+        sta $13
+        lda #^UltJobAbilityPtrs
+.else
         lda f:JobAbilityListPtrs,X
         sta $12
         lda f:JobAbilityListPtrs+1,X
         sta $13
         lda #^JobAbilityListPtrs
+.endif
         sta $14
         lda $10			;job level
         asl

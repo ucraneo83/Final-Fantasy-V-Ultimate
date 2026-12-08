@@ -23,6 +23,8 @@ inc_lang "text/ability_desc_%s.inc"
 .import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .import SaveSram_ext, LoadSram_ext
+.import JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl
+.import UltJobAbilityPtrs, UltJobAbilityCount
 .endif
 .import ExecSound_ext, _c10009
 .import EquipTypeTbl, ArmorElementTbl, EquipStatBonusTbl, MagicSwordAttackTbl
@@ -6399,7 +6401,12 @@ _ce5d:  jsr _c2e47d     ; get character job data
         cmp #$0015
         beq @ce7b
         bra @ce9d
-@ce70:  lda $d152ea,x   ; number of abilities for each job
+@ce70:
+.if ULTIMATE
+        lda f:UltJobAbilityCount,x
+.else
+        lda $d152ea,x   ; number of abilities for each job
+.endif
         and #$00ff
         cmp $da
         bne @ce9d
@@ -7350,9 +7357,15 @@ _d503:  ldx $80
         asl
         clc
         adc $da
+.if ULTIMATE
+        adc f:UltJobAbilityPtrs,x
+        tax
+        lda f:UltJobAbilityPtrs & $ff0000,x
+.else
         adc $d152c0,x   ; pointers to job ability data
         tax
         lda $d10000,x
+.endif
         sta $de
         rts
 
@@ -7425,7 +7438,11 @@ _c2d59d:
 _d59d:  ldx $d8
         cpx #$0015
         beq @d5d2
+.if ULTIMATE
+        lda f:UltJobAbilityCount,x
+.else
         lda $d152ea,x                   ; number of abilities for each job
+.endif
         and #$00ff
         cmp $da
         beq @d5c8
@@ -9560,9 +9577,15 @@ _e47d:  phb
         asl
         clc
         adc $da
+.if ULTIMATE
+        adc f:UltJobAbilityPtrs,x
+        tax
+        lda f:UltJobAbilityPtrs & $ff0000,x
+.else
         adc $d152c0,x   ; pointers to job ability data
         tax
         lda $d10000,x   ; number of ability points to next level
+.endif
         sta $de
         plp
         plb
@@ -16546,7 +16569,11 @@ CharStatMod:
 .segment "job_prop"
 
 ; d1/56b0: job stat modifiers (22 items, 4 bytes each)
+.if ULTIMATE
+JobStatTbl_jp:                       ; 26-job table: jobs_ult.asm (bank E4)
+.else
 JobStatTbl:
+.endif
         .byte   $2f,$19,$2c,$0a
         .byte   $32,$19,$32,$01
         .byte   $19,$28,$1a,$12
@@ -16571,7 +16598,11 @@ JobStatTbl:
         .byte   $18,$18,$18,$18
 
 ; d1/5708: job equipment types (22 items, 4 bytes each)
+.if ULTIMATE
+JobEquipTbl_jp:                       ; 26-job table: jobs_ult.asm (bank E4)
+.else
 JobEquipTbl:
+.endif
         .byte   $0d,$00,$b3,$01
         .byte   $00,$00,$a4,$02
         .byte   $01,$00,$a4,$06
@@ -16596,7 +16627,11 @@ JobEquipTbl:
         .byte   $ff,$ff,$ff,$ff
 
 ; d1/5760: job default commands (22 items, 4 bytes each)
+.if ULTIMATE
+JobCmdTbl_jp:                       ; 26-job table: jobs_ult.asm (bank E4)
+.else
 JobCmdTbl:
+.endif
         .byte   $05,$06,$00,$02
         .byte   $05,$07,$00,$02
         .byte   $05,$0b,$00,$02
@@ -16621,7 +16656,11 @@ JobCmdTbl:
         .byte   $05,$00,$00,$02
 
 ; d1/57b8: job passive abilities (22 items, 2 bytes each)
+.if ULTIMATE
+JobPassiveAbilityTbl_jp:                       ; 26-job table: jobs_ult.asm (bank E4)
+.else
 JobPassiveAbilityTbl:
+.endif
         .byte   $00,$80
         .byte   $80,$40
         .byte   $09,$04
