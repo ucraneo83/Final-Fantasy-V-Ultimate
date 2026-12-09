@@ -14872,7 +14872,9 @@ _c0f739:
 
 ; c0/f7a8: "なんでも" (anything)
 _c0f7a8:
-.if LANG_EN
+.if ULTIMATE
+        .byte   $d3,MenuCharN,MenuCharY,$ff,$00 ; "Any"
+.elseif LANG_EN
         .byte   $60,$87,$92,$ff,$00
 .else
         .byte   $93,$b9,$45,$a5,$00

@@ -256,6 +256,10 @@ emu.addEventCallback(function()
       f:close()
     end
     shot("end")
+    if not isGba then
+      local st = emu.getState()
+      log(string.format("pc %02X%04X a=%04X x=%04X y=%04X", st["cpu.k"], st["cpu.pc"], st["cpu.a"], st["cpu.x"], st["cpu.y"]))
+    end
     log("end " .. frame)
     logf:close()
     emu.stop(0)

@@ -298,6 +298,9 @@ def main():
         grid.append("        .byte   " + ",".join(f"${cc[ch]:02x}" for ch in r))
     # the FF5U code of "v" for the menus' job level label ("Lv", _c0ea74)
     grid.append(f"MenuCharV = ${cc['v']:02x}")
+    # "Any" (_c0f7a8: a character who can equip anything)
+    grid.append(f"MenuCharN = ${cc['n']:02x}")
+    grid.append(f"MenuCharY = ${cc['y']:02x}")
     open(os.path.join(out, "name_grid.inc"), "w").write("\n".join(grid) + "\n")
 
 
