@@ -966,3 +966,6 @@ Not done:
   shown), the cursor rows follow, and Job to Save are one window (a line
   between Ability and Item could only touch Ability). The character panel
   is on another layer: unchanged (checked pixel for pixel).
+- The Play time and Gil windows are one tile wider too, so the three
+  right edges line up (user: the bottom right corner was not aligned); Gil
+  moved one tile right, by the edge as before.

@@ -538,11 +538,11 @@ MainMenuScriptU:
         .byte   $04,$2e,$00,$18,$11,$00         ; Achievements
         .byte   $04,$0c,$00,$18,$13,$00         ; Save
         ; as _c3ada6: time and gil
-        .byte   $06,$0e,$00,$17,$15,$08,$05
-        .byte   $04,$0d,$00,$18,$16,$80
-        .byte   $04,$0e,$00,$19,$18,$80
-        .byte   $06,$0e,$00,$16,$1a,$09,$05
-        .byte   $04,$0f,$00,$1c,$1d,$00
+        .byte   $06,$0e,$00,$17,$15,$09,$05     ; (one tile wider, as the
+        .byte   $04,$0d,$00,$18,$16,$80         ; commands: right edges
+        .byte   $04,$0e,$00,$19,$18,$80         ; lined up)
+        .byte   $06,$0e,$00,$16,$1a,$0a,$05
+        .byte   $04,$0f,$00,$1d,$1d,$00         ; Gil (by the right edge)
         .byte   $00
 
 ; cursor: as _c3a300 (rows 16 px from Job), Achievements is entry 16
