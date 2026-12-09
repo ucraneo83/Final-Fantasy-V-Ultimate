@@ -864,3 +864,26 @@ Not done:
   of lines scrolls the bg 4 lines further) now has a run boundary in every
   row gap, so all 11 rows (Battle Mode to B) are 12 px apart; cursor stops
   34 + 12 x row. Tested: every row, the cursor on each.
+
+## P6: Bestiary, part 1: data, storage, counting (2026-12-09)
+
+- Advance's bestiary table found (ROM 0x12EB94, read by its list builder
+  0x070390): 323 entries of 8 bytes (u16 monster id; flags bit 15 = a
+  group, its ids in 0x12F5CC); its "Monsters slain" % is slain x 100 / 323
+  (0x0705A0). tools/gba_bestiary.py writes BestMonEntry (the entry of
+  each of Ultimate's 512 monster ids; 411 monsters in the 323 entries) and
+  BestEntryMon (each entry's first monster) to build/gba/bestiary_u.inc.
+  Advance's ids map to Ultimate's as tools/gba_monsters.py: 0-255 same,
+  256-280 -> 470+, boss records 512+k -> 256+k (SNES) / 384+k-$80.
+- Extended save block, as FF3 Ultimate's: SRAM 16 KB (header $04); live
+  block $31:6000 (1 KB), a copy per slot at $31:6400 + slot x $400, copied
+  in SaveSram_ext / LoadSram_ext; magic word $3555 at +0 (a slot without
+  it, e.g. an SNES save, loads an empty block); New Game clears it. Kills:
+  u16 per entry at +$40 (323), at most 9999; achievements planned at +$10.
+- Counting: KillCharacter (battle-main.asm, the Ultimate block that also
+  records the killer) calls BestKill_ext with the monster's id.
+- Tested (side-quests save): the forced Wing Raptor battle won -> entry
+  243 = 1; a count poked to 5, saved to slot 1 from the menu, reboot, slot
+  1 loads 5; slot 4 (the old SNES save) loads 0; the .srm is 16 KB.
+- Seen on the way: the Save screen's overwrite question is cut ("Are you
+  certain you want to overw"): to fix (GBA text too long for the window).

@@ -20,6 +20,7 @@
 .export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext
 .export DlgFontGfx, DlgFontWidth
 .export PlayMovie_ext
+.export BestKill_ext
 .export OldPreviewName_ext, OldConfirmNames_ext, SaveSram_ext, LoadSram_ext, InitEventFlags_ext, GetJobData_ext, SetJobData_ext
 .export AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26, CondemnName9
@@ -514,6 +515,79 @@ DlgFontWidth:
 ULT_SAVE        = $7eff40
 ULT_SAVE_SIZE   = $c0
 
+; extended save block (P6, as FF3 Ultimate's ex/save_ex.asm): sram is 16 KB;
+; its second 8 KB page ($31:6000-$7fff) holds a 1 KB live block the game
+; uses directly (long addressing) and a 1 KB copy for each save slot
+; ($31:6400 + slot * $400), copied on load and save. A slot saved by an
+; older build has no magic word: its block starts empty.
+SAVE_EX_LIVE    = $316000
+SAVE_EX_COPY    = $316400
+SAVE_EX_SIZE    = $0400
+SAVE_EX_MAGIC   = SAVE_EX_LIVE          ; word
+SAVE_EX_MAGIC_VALUE = $3555             ; "U5"
+SAVE_EX_ACH     = SAVE_EX_LIVE + $10    ; achievements: 12 bytes (planned)
+SAVE_EX_KILLS   = SAVE_EX_LIVE + $40    ; bestiary: u16 kills per entry (323)
+
+.include "bestiary_u.inc"               ; BestMonEntry (tools/gba_bestiary.py)
+
+; [ clear the live block and mark it ]
+.a16
+.i16
+SaveExClear:
+        php
+        longai
+        lda     #0
+        ldx     #SAVE_EX_SIZE - 2
+:       sta     f:SAVE_EX_LIVE,x
+        dex2
+        bpl     :-
+        lda     #SAVE_EX_MAGIC_VALUE
+        sta     f:SAVE_EX_MAGIC
+        plp
+        rts
+
+; [ a = slot pointer in bank $30 ($6000 + slot * $700): x = its copy ]
+.a16
+.i16
+SaveExCopyAddr:
+        ldx     #.loword(SAVE_EX_COPY) + 3 * SAVE_EX_SIZE
+        cmp     #$7500
+        bcs     :+
+        ldx     #.loword(SAVE_EX_COPY) + 2 * SAVE_EX_SIZE
+        cmp     #$6e00
+        bcs     :+
+        ldx     #.loword(SAVE_EX_COPY) + SAVE_EX_SIZE
+        cmp     #$6700
+        bcs     :+
+        ldx     #.loword(SAVE_EX_COPY)
+:       rts
+
+; [ bestiary: a monster died (a16 = its id); +1 on its entry, at most 9999 ]
+; called from KillCharacter (battle-main.asm); keeps x and y
+.a16
+.i16
+BestKill_ext:
+        php
+        longai
+        phx
+        cmp     #512
+        bcs     @done
+        asl
+        tax
+        lda     f:BestMonEntry,x
+        beq     @done
+        dec
+        asl
+        tax
+        lda     f:SAVE_EX_KILLS,x
+        cmp     #9999
+        bcs     @done
+        inc
+        sta     f:SAVE_EX_KILLS,x
+@done:  plx
+        plp
+        rtl
+
 ; [ new game: init event flags (_c0048ed) and clear the Ultimate block ]
 .a8
 .i16
@@ -528,6 +602,7 @@ InitEventFlags_ext:
 :       sta     f:ULT_SAVE,x
         dex
         bpl     :-
+        jsr     SaveExClear             ; bestiary, achievements: empty
         rtl
 
 ; [ save sram: Y = slot pointer in bank $30 (menu _c2bef7) ]
@@ -542,6 +617,12 @@ SaveSram_ext:
         ldx     #.loword(ULT_SAVE)
         lda     #ULT_SAVE_SIZE-1
         mvn     #^ULT_SAVE,#$30         ; block -> slot + $600
+        lda     1,s                     ; slot pointer
+        jsr     SaveExCopyAddr
+        txy
+        ldx     #.loword(SAVE_EX_LIVE)
+        lda     #SAVE_EX_SIZE - 1
+        mvn     #^SAVE_EX_LIVE,#^SAVE_EX_LIVE ; live block -> the slot's copy
         ldx     #$0b00
         lda     #$ffff
         ply
@@ -550,6 +631,7 @@ SaveSram_ext:
 
 ; [ load sram: A = slot pointer in bank $30 (menu _c2bf2e) ]
 LoadSram_ext:
+        pha                             ; slot pointer
         tax
         ldy     #$0500
         lda     #$05ff
@@ -559,7 +641,18 @@ LoadSram_ext:
         lda     #ULT_SAVE_SIZE-1
         mvn     #$30,#^ULT_SAVE         ; slot + $600 -> block
         plb
-        jsr     OldSave
+        pla
+        phb
+        jsr     SaveExCopyAddr
+        ldy     #.loword(SAVE_EX_LIVE)
+        lda     #SAVE_EX_SIZE - 1
+        mvn     #^SAVE_EX_LIVE,#^SAVE_EX_LIVE ; the slot's copy -> live block
+        plb
+        lda     f:SAVE_EX_MAGIC
+        cmp     #SAVE_EX_MAGIC_VALUE
+        beq     :+
+        jsr     SaveExClear             ; saved by an older build: empty
+:       jsr     OldSave
         ldy     #$0b00
         lda     #$ffff
         rtl

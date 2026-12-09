@@ -22413,7 +22413,11 @@ RNGTbl:
 .else
         .byte   $0b                     ; rom size: 16 Mbit
 .endif
+.if ULTIMATE
+        .byte   $04                     ; sram size: 128 kbit (extended save block)
+.else
         .byte   $03                     ; sram size: 64 kbit
+.endif
         .byte   $00                     ; destination: japan
         .byte   $c3                     ; publisher: squaresoft
         .byte   $00                     ; revision: 1.0

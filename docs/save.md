@@ -37,3 +37,14 @@ $7E:E000-$FF3F) and saves it right after each slot, at slot + $600.
 
 Tested: a value poked into the block is saved on the world map, and comes
 back after a fresh boot and loading the slot.
+
+## Extended save block (P6, 2026-12-09)
+
+SRAM is 16 KB. $31:6000-$63FF: the live block (1 KB) the game uses with long
+addressing; $31:6400 + slot x $400: each slot's copy (load/save copy it).
+
+| Offset | Size | Use |
+|---|---|---|
+| $00 | 2 | magic $3555 (no magic: the block loads empty) |
+| $10 | 12 | achievements (planned) |
+| $40 | 646 | bestiary kills, u16 per entry (323) |

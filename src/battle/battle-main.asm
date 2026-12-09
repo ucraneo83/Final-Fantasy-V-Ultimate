@@ -14527,7 +14527,16 @@ Monster:
         cmp #$04                ; member acting), for Dark Arts learning
         bcs :+
         sta f:ULT_KILLER,X
-:       txa
+:       phx                     ; bestiary: +1 on the monster's entry
+        rep #$20
+        txa
+        asl
+        tax
+        lda BattleMonsterID,X
+        jsl BestKill_ext
+        sep #$20
+        plx
+        txa
 .endif
         tdc
         jsr SetBit_X
@@ -27082,6 +27091,7 @@ AtkTypeEx:
 .endmacro
 
 ULT_SAVE        = $7eff40               ; Ultimate save block (docs/save.md)
+.import BestKill_ext
 ULT_KILLER      = ULT_SAVE + $24        ; 8 bytes: who killed each monster
 ULT_SHOT        = $7effff               ; Open Fire's shot (0-15), Ultimate block + $BF
 ; Oracle (not saved state, docs/save.md): Predict per party member (Advance

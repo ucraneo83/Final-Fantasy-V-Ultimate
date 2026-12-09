@@ -157,6 +157,12 @@ $(ULT_NAME_DATS) $(GBA_BUILD)/names_en.asm $(GBA_BUILD)/name_grid.inc $(GBA_BUIL
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) src/text $(GBA_BUILD)
 
+# Advance's bestiary: the entry of each monster (P6)
+$(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/bestiary_u.inc
+$(GBA_BUILD)/bestiary_u.inc: $(GBA_ROM) tools/gba_bestiary.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_bestiary.py $(GBA_ROM) $(GBA_BUILD)
+
 # Advance's battle backgrounds reduced to the SNES battle screen (P5b)
 $(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/battle_bg_u.dat $(GBA_BUILD)/battle_bg_u.inc
 $(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/credits_label.inc
