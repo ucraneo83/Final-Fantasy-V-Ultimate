@@ -24,8 +24,12 @@ inc_lang "text/job_desc_%s.inc"
 
 .import ItemName, MagicName, AttackName
 
+.if ULTIMATE
+.include "field_event_u.inc"            ; events 0-2200 (tools/gba_events.py)
+.else
 .include "field/event_cond.inc"
 .include "field/event_script.inc"
+.endif
 .if ULTIMATE
 .include "field_trigger_u.inc"          ; maps 0-546 (tools/gba_maps.py)
 .else
@@ -33,7 +37,9 @@ inc_lang "text/job_desc_%s.inc"
 .include "field/entrance_trigger.inc"
 .include "field/npc_prop.inc"
 .endif
+.if !ULTIMATE
 .include "field/npc_script.inc"
+.endif
 .include "field/world_tilemap.inc"
 
 .import _c10003, _c10006
@@ -753,7 +759,11 @@ _05a1:  cmp     #$f7                    ; $f7: if facing direction
         bne     _05e5
         jmp     _04d1
 _05b1:  cmp     #$f6                    ; $f6: if button pressed
+.if ::ULTIMATE
+        bne     UltCond
+.else
         bne     _05cb
+.endif
         lda     $02
         and     #JOY_A
         beq     _05e5
@@ -800,6 +810,29 @@ _05fc:  lda     #$01
 NoEvent:
         stz     $57
         rts
+.if ::ULTIMATE
+; $f4/$f3: if event flag $02xx set/clear (advance's third bank)
+UltCond:
+        cmp     #$f3
+        bcc     _05cb
+        cmp     #$f5
+        bcs     _05cb
+        pha
+        lda     f:EventCond::Start+1,x
+        jsr     _c0ca49
+        lda     $0a0c,y
+        and     f:BitOrTbl,x
+        tax
+        pla
+        cmp     #$f4
+        beq     :+
+        cpx     #0                      ; $f3: pass if clear
+        jeq     _04d1
+        jmp     _05e5
+:       cpx     #0                      ; $f4: pass if set
+        jne     _04d1
+        jmp     _05e5
+.endif
 .endproc
 
 ; ---------------------------------------------------------------------------
@@ -5455,7 +5488,11 @@ _c02a95:
 
 ; command $fb: if event flag $01xx clear
 @302a:  cmp     #$fb
+.if ::ULTIMATE
+        bne     @ult
+.else
         bne     @3045
+.endif
         lda     f:NPCScript::Start+1,x
         jsr     _c0ca3c       ; get event flag $01xx
         cmp     #$00
@@ -5464,6 +5501,29 @@ _c02a95:
         inx2
         stx     $29
         jmp     @2fe7
+
+.if ::ULTIMATE
+; $f4/$f3: if event flag $02xx set/clear (advance's third bank)
+@ult:   cmp     #$f3
+        bcc     @3045
+        cmp     #$f5
+        bcs     @3045
+        pha
+        lda     f:NPCScript::Start+1,x
+        jsr     _c0ca49
+        lda     $0a0c,y
+        and     f:BitOrTbl,x
+        tax
+        pla
+        cmp     #$f4
+        beq     :+
+        cpx     #0
+        beq     @303c
+        jmp     @3136
+:       cpx     #0
+        bne     @303c
+        jmp     @3136
+.endif
 
 ; command $fa: if character data xxxx <=> yy
 @3045:  cmp     #$fa
@@ -5604,7 +5664,11 @@ _c02a95:
 
 ; number of bytes for each npc script command ($f0-$ff)
 NPCCmdNumBytes:
+.if ULTIMATE
+@316b:  .byte   0,0,0,2,2,4,1,2,4,5,4,2,2,2,2,3   ; $f3/$f4: flags $02xx
+.else
 @316b:  .byte   0,0,0,0,0,4,1,2,4,5,4,2,2,2,2,3
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -16755,8 +16819,16 @@ EventCmdTbl:
         .addr   EventCmd_db
         .addr   EventCmd_dc
         .addr   EventCmd_dd
+.if ULTIMATE
+        .addr   UltEventCmd_de
+.else
         .addr   0
+.endif
+.if ULTIMATE
+        .addr   UltEventCmd_df
+.else
         .addr   0
+.endif
         .addr   EventCmd_e0
         .addr   EventCmd_e1
         .addr   EventCmd_e2
@@ -16769,7 +16841,11 @@ EventCmdTbl:
         .addr   EventCmd_e9
         .addr   EventCmd_ea
         .addr   EventCmd_eb
+.if ULTIMATE
+        .addr   UltEventCmd_ec
+.else
         .addr   0
+.endif
         .addr   0
         .addr   0
         .addr   0
@@ -21714,6 +21790,37 @@ _c0ca3c:
 ; [ get flag index ]
 
 .if ULTIMATE
+; [ event commands $de/$df: set/clear event flag $02xx ]
+; advance's third flag bank (flags 0-63 at $0a0c-$0a13, never used by the
+; snes); b1: flag
+UltEventCmd_de:
+        lda     $df
+        jsr     _c0ca49
+        lda     $0a0c,y
+        ora     f:BitOrTbl,x
+        sta     $0a0c,y
+        jmp     IncEventPtr2
+
+UltEventCmd_df:
+        lda     $df
+        jsr     _c0ca49
+        lda     $0a0c,y
+        and     f:BitAndTbl,x
+        sta     $0a0c,y
+        jmp     IncEventPtr2
+
+; [ event command $ec: if dark art b1 is not learned, skip b2 more bytes ]
+UltEventCmd_ec:
+        jsl     DarkArtLearned_ext      ; carry set: learned
+        lda     #0
+        xba
+        lda     #3
+        bcs     :+
+        clc
+        adc     $e0
+:       jsr     AddEventPtr
+        jmp     NextEventCmd
+
 ; chest flags by the 16-bit chest index (Advance's chests 252-336 go on
 ; into $09f4-$09fd, never used by the SNES)
 UltChestIdx := $7eff6c                  ; ULT_SAVE + $2c (not saved)
@@ -22299,7 +22406,11 @@ EventScriptPtrs:
 
 ; c8/49dc
 EventScript:
+.if ULTIMATE
+        .incbin "event_script_u.dat"    ; with advance's events 1940-2200
+.else
         .incbin "event_script.dat"
+.endif
 
 ; ===========================================================================
 
@@ -22413,10 +22524,18 @@ SineTbl:
 ; ce/0000
 NPCScriptPtrs:
         ptr_tbl NPCScript
+.if ULTIMATE
+        end_ptr NPCScript
+.endif
 
 ; ce/0740
 NPCScript:
+.if ULTIMATE
+        .incbin "npc_script_u.dat"      ; with advance's scripts 928-1151
+NPCScript::End:
+.else
         .incbin "npc_script.dat"
+.endif
 
 ; ===========================================================================
 
@@ -22668,10 +22787,18 @@ InitNPCSwitch:
 ; d8/e080
 EventCondPtrs:
         ptr_tbl EventCond
+.if ULTIMATE
+        end_ptr EventCond
+.endif
 
 ; d8/e600
 EventCond:
+.if ULTIMATE
+        .incbin "event_cond_u.dat"      ; with advance's conditions 704-815
+EventCond::End:
+.else
         .incbin "event_cond.dat"
+.endif
 
 ; ===========================================================================
 
@@ -23656,6 +23783,27 @@ EncounterCheck_ext:
         rtl
 @none:  plx
         sec
+        rtl
+
+; [ event command $ec: carry set if dark art $df (attack $f3 + n) is learned ]
+; (Ultimate save block + $22, bit n)
+.a8
+.i16
+DarkArtLearned_ext:
+        phx
+        lda     $df
+        longa
+        and     #$00ff
+        tax
+        lda     f:$7eff62
+:       cpx     #0
+        beq     :+
+        lsr
+        dex
+        bra     :-
+:       lsr                             ; carry = bit n
+        shorta
+        plx
         rtl
 
 ; [ event command $c6: give job, b1 = bit number in the job bits ]

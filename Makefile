@@ -170,10 +170,12 @@ $(OBJ_DIR)/ex-ult.o: $(EX_SRC) $(INC_FILES) $(EX_GBA_DATA)
 
 # english field dialogue: GBA script mapped onto the SNES dialogue ids
 $(GBA_BUILD)/dlg_en.bin $(GBA_BUILD)/dlg_en_ptrs.bin &: $(GBA_ROM) src/text/dlg_jp.json \
-		assets/dlg_map.txt tools/gba_dlg_import.py tools/gba_font.py tools/gba_text.py tools/ff5u_charmap.py
+		assets/dlg_map.txt tools/gba_dlg_import.py tools/gba_font.py tools/gba_text.py tools/ff5u_charmap.py \
+		$(GBA_BUILD)/dlg_extra.txt
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_dlg_import.py $(GBA_ROM) src/text/dlg_jp.json assets/dlg_map.txt \
-		$(GBA_BUILD)/dlg_en.bin $(GBA_BUILD)/dlg_en_ptrs.bin $(GBA_BUILD)/dlg_en_report.txt
+		$(GBA_BUILD)/dlg_en.bin $(GBA_BUILD)/dlg_en_ptrs.bin $(GBA_BUILD)/dlg_en_report.txt \
+		$(GBA_BUILD)/dlg_extra.txt
 
 $(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin &: $(GBA_ROM) tools/gba_font.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
@@ -243,11 +245,19 @@ CMP_FILES = $(addsuffix .cmp, $(CMP_LIST))
 lz: $(LZ_FILES)
 cmp: $(CMP_FILES)
 
+# Advance's events 1940-2200, event conditions 704-815, NPC scripts 928-1151
+# and the dialogue they add (P5.3), translated to the SNES's event language
+EVENTS_NEW = $(foreach N,event_script_u event_cond_u npc_script_u,$(GBA_BUILD)/$(N).dat) $(GBA_BUILD)/field_event_u.inc $(GBA_BUILD)/dlg_extra.txt
+$(OBJ_DIR)/field-ult.o: $(EVENTS_NEW)
+$(EVENTS_NEW) &: $(GBA_ROM) tools/gba_events.py assets/dlg_map.txt src/field/event_script.dat src/field/event_cond.dat src/field/npc_script.dat
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_events.py $(GBA_ROM) $(GBA_BUILD) $(GBA_BUILD)/events_report.txt
+
 # Advance's new maps 512-546 (P5.2): layers, map properties, per-map
 # triggers and chests for 547 maps, generated from the GBA ROM
 MAPS_NEW = $(foreach N,map_prop_new entrance_trigger_u event_trigger_u npc_prop_u map_treasures_u treasure_prop_u sub_battle_grp_new sub_battle_rate_new rand_battle_grp_new,$(GBA_BUILD)/$(N).dat) $(GBA_BUILD)/field_trigger_u.inc
 $(OBJ_DIR)/field-ult.o: $(MAPS_NEW)
-$(MAPS_NEW) &: $(GBA_ROM) tools/gba_maps.py tools/gba_lz.py tools/ff5_compress.py $(filter src/field/sub_tilemap/%,$(LZ_FILES))
+$(MAPS_NEW) &: $(GBA_ROM) tools/gba_maps.py $(EVENTS_NEW) tools/gba_lz.py tools/ff5_compress.py $(filter src/field/sub_tilemap/%,$(LZ_FILES))
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_maps.py $(GBA_ROM) $(GBA_BUILD)
 

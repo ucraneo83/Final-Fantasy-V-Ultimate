@@ -19,6 +19,9 @@ are kept when both have as many waits), $0C7 em dash, $0CB/$0CC buttons.
 
 Usage: python3 -I gba_dlg_import.py <gba> <dlg_jp.json> <dlg_map.txt>
                                      <out data.bin> <out ptrs.bin> [report]
+                                     [extra.txt]
+extra.txt (tools/gba_events.py): GBA text ids appended after the SNES's
+dialogue (2160, 2161, ...), for Advance's new events.
 """
 import json
 import os
@@ -172,6 +175,7 @@ ch_code = {}
 def main():
     gba_rom, jp_json, map_txt, out_bin, out_ptrs = sys.argv[1:6]
     report = sys.argv[6] if len(sys.argv) > 6 else None
+    extra = [int(x) for x in open(sys.argv[7]).read().split()] if len(sys.argv) > 7 else []
     g = open(gba_rom, "rb").read()
     _, glyphs = gba_font.read_font(g, gba_font.DLG_FONT)
     GCODE.update(ff5u_charmap.glyph_codes(g, len(glyphs)))
@@ -189,6 +193,9 @@ def main():
     ptr_tbl = bytearray()
     cache = {}
     rep = []
+    jp = jp + [""] * len(extra)
+    for k, t in enumerate(extra):
+        mapping[len(jp) - len(extra) + k] = t
     for i in range(len(jp)):
         j = mapping[i]
         log = []

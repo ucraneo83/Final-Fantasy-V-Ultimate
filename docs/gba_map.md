@@ -393,3 +393,25 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
   and 319, NPCs changed or added on 35 maps (P5.4, how the new areas are
   reached).
 
+
+## Events (P5.3, 2026-12-09)
+
+- Event id -> script: u16 table at 0x142C58 (script index + 1, 0 = none;
+  identical scripts are shared). Scripts: u32 offsets at 0x3C08D8 (2208),
+  data at 0x3C2B58. Command lengths: 0x144B70 (0 = the handler moves the
+  pointer itself); handlers at 0x144CCC (C++ member pointers, second word).
+- Conditions 0x3BAA9C (816) and NPC scripts 0x3BE268 (1152): u16 offsets
+  from the table start, the SNES's formats plus $F4/$F3 (flag $02xx set /
+  clear) and one $F2 x y test.
+- Command mapping (Advance -> SNES): see `tools/gba_events.py`. Shape:
+  $00-$2C mostly 1-byte party actions and waits (Advance $12-$1C = SNES
+  $00-$0C, $1D-$2B = $70-$7E, $7C-$9C = $20-$40), $2D-$32 flags/dialogue/
+  shop ($A0-$A5), $33/$34 flags $02xx (Advance only), object actions $A6+
+  (operand = object; SNES $80+object, action), $5C dialogue (Advance text
+  index; bit 15 kept), $61 call (script index + 1), $62/$63/$64 repeat and
+  parallel blocks with absolute start/end offsets (SNES $CE/$CF/$C7 with a
+  length), $75/$76 tile changes (flags, x, y, w-1, h-1), $77 end.
+- Advance's third flag bank lives at its save data + 0x7BC (the $00xx bank
+  at + 0x6EC); $FB n tests bit $F3 + n of the learned-attacks bits (the
+  Dark Arts), $73 asks a yes/no question and runs a script on yes, $FC is
+  the timer.

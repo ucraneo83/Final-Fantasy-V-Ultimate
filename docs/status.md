@@ -434,3 +434,24 @@ Plan: docs/plan.md.
   with the stand-in script does nothing when spoken to; chest 254 (map
   513) gives Buckshot and sets $09F3 bit 6. The treasure percentage (small
   text code $10) counts the 337 chests in 16 bits (not yet seen on screen).
+- Events (P5.3, in progress): `tools/gba_events.py` translates Advance's
+  event language to the SNES's at build. Advance's tables: event id ->
+  script index + 1 (0x142C58; ids keep the SNES's, 1940-2200 are new),
+  scripts (0x3C08D8/0x3C2B58), command lengths (0x144B70). The command
+  mapping was worked out by translating Advance's versions of the SNES
+  events back: 1696 of 1940 come out identical to the SNES (the others are
+  events Advance changed). Events 0-2200 (bank F8), conditions 0-815
+  (bank F3), NPC scripts 0-1151 (bank CE); 140 new dialogue entries (2160+,
+  Advance's texts, `tools/gba_dlg_import.py`).
+- Advance-only parts as Ultimate commands: a third flag bank $02xx (flags
+  0-63 at $0A0C-$0A13, never used by the SNES): commands $DE/$DF set/clear,
+  conditions $F4/$F3 in event triggers and NPC scripts; $EC n skip (Dark
+  Arts fortune teller: Advance's $FB); a yes/no question that runs an event
+  (Advance's $73) as $F0 + $CD + $FF; tile blocks taller than 16 rows split;
+  job grants $18-$1B mapped to Ultimate's jobs 25, 24, 23, 22. Left out:
+  one $F2 condition test (condition 742).
+- Tested: the opening reaches the meteor site with the moved event table;
+  on map 521 a floor trigger runs event 2140 (fade, warp to map 522); on map
+  543 the crystal shard NPC runs event 1951: "Resting within the shard, a
+  warrior's spirit...", "Cannoneer" (new dialogue 2160), job 24 available
+  (save block + 1 bit 7) and flag $0200 set.
