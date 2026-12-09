@@ -834,3 +834,23 @@ Not done:
   walk 16 frames a tile; B or Auto-Dash 8; with Sprint (Lenna has it in
   that save) 4; Auto-Dash + B 16. The Config row switches $0973 bit 1.
 - test/map_sweep.lua: SAVEAS saves a state after warping to one map.
+
+## P6: Config rows as Advance (2026-12-09)
+
+- Advance's Config screen captured from the GBA ROM (the harness can save
+  GBA states now; Start opens its menu): rows Battle Mode (Wait/Active),
+  Battle Speed, Battle Message, Command Settings, ATB Gauge, Reequip
+  (Optimize/Unequip all), Cursor Position, Auto-dash (On/Off), Window Color
+  (R G B values), Bestiary; a top bar with the row's name and a bottom
+  window with the row's help line (GBA texts 3122-3148) and "A Select / B
+  Cancel". Reference: ~/ff5-ref/gba_config.png (+ .mss, local).
+- Done now, in the SNES window: the rows in Advance's order and with its
+  names (Battle Speed, Battle Message, ATB Gauge, Reequip "Optimize /
+  Unequip All", Auto-Dash "Off / On"); Sound, Controller and Single/
+  Multiple gone (the cursor skips their place); no Fast/Slow labels. The
+  6th and 8th rows swap their option bits (_c0f0a5): Reequip stays $0973
+  bit 0, Auto-Dash bit 1. The highlight widths are the English build's
+  (whole option names light up). Tested: every row reachable, Reequip and
+  Auto-Dash set $0973 = 03.
+- Left for the GBA menu look: single-spaced rows, the top bar and the help
+  window, Wait before Active, the compact window colour, the Bestiary row.
