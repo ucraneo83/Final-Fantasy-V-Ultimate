@@ -61,3 +61,33 @@ regression runs).
 
 Each phase keeps the vanilla Japanese build available (`make check`), so every
 engine change can be compared against the original game, as in FF3 Ultimate.
+
+## P6: Achievements (planned 2026-12-09, user)
+
+As FF3 Ultimate (its menu/achieve.asm, ex/achieve_ex.asm,
+tools/gen_achievements.py): an Achievements entry in the main menu, in the
+place of Advance's Quicksave (between Config and Save); a list screen
+(pages, icon in colour when unlocked and grey when not, the selected
+achievement's description below); kept per save file; no pop-up when one
+unlocks; checked from the saved data every 32 field frames and when the list
+opens, battle hooks only where the saved data cannot tell.
+
+- List: the old Steam FINAL FANTASY V (app 382890, "Old ver.", 2015; not
+  the Pixel Remaster), 96 achievements less Customer Appreciation = 95,
+  FINAL FANTASY V Master first (as FF3 Ultimate). Untracked file
+  `assets/achievements/achievements.txt` ("name|description"), read from
+  Steam's global achievements page; never committed (.gitignore).
+- Storage: 95 bits = 12 bytes, more than the free bytes of the Ultimate
+  block ($C0 at slot + $600): kept at slot + $6C0 (never written by the
+  SNES), loaded and saved with the slot.
+- Kinds of checks (from the list): story points (event flags: pirate ship,
+  crystals' jobs, Faris, wind drake, Cid, Galuf's world, moogle, dwarves,
+  submarine, Krile, Ghido, tablets...), levels 10/25/50/75/99 per
+  character, gil totals (10,000 to 500,000), enemies defeated (100 to 2,000:
+  the save's battle counter), bestiary 10/30/60/100% (needs the Bestiary,
+  P6), job mastery by all four (26 jobs incl. Advance's four) and every job,
+  bosses (Gilgamesh twice, Exdeath, Gogo, the Dimensional Assassins, Neo
+  Exdeath, with no one dead, Shinryu, Omega, Enuo, Omega Mk.II, Neo
+  Shinryu), lupine attack learned, legendary weapons, all pianos, all
+  chests, escaping the final battle, the Cloister of the Dead.
+- Model · effort: Opus · high.

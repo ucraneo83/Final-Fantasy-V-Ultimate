@@ -28,3 +28,4 @@ build/
 !test/*.sh
 *.msu
 *.pcm
+assets/achievements/
