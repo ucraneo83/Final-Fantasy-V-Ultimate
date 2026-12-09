@@ -320,7 +320,7 @@ Plan: docs/plan.md.
 ## Next
 - P3b: the rest of the new commands and passives (see above).
 
-## P4: Condemn and Predict (2026-12-09, in progress)
+## P4: Condemn and Predict (2026-12-09)
 - Ported from Advance (0x0583B0, 0x05B8DC, 0x0E1094, 0x05858C; 0x0F1212,
   0x05820C, 0x05CE30, 0x07F31C, 0x058968, 0x0590BC): list slots $8C-$93
   (Condemn, special abilities $A0-$A7, names CondemnName9) and $94-$96
@@ -328,17 +328,27 @@ Plan: docs/plan.md.
   (rank), $83 (Condemn), $86 (Predict outcome, Ultimate), $8F (Condemn's
   effect when the countdown ends, Ultimate); the countdown ticker and its
   messages after the timer effects; outcomes and effects run as an action
-  outside the turn (UltTimerAction). RAM: docs/save.md block +$61-$A5.
+  outside the turn (UltTimerAction). RAM: docs/save.md.
+- The countdown is the SNES Countdown status (Haste/Slow by StartTimer, as
+  Advance); its length 20 minus 0/5/10/13/15 by the Oracle's job level.
+- Advance's own outcome animations are replaced by SNES spells played
+  without the caster ($FC $07): Flare (Cleansing, Divine Judgment), Aqua
+  Breath, Firaga, Meteor, Gravity, White Wind, Regen, Aeroga, Bio. Holy
+  cannot play that way (it corrupts the screen).
 - Fixed on the way: the two-column lists (Dark Arts too) used the
   three-column menu setup, so the cursor moved by 3 and an MP change
-  redrew them as three columns; entries past a school's end are blank.
-- Tested vs Goblins: Condemn Brimstone (countdown, then 2250 fire damage
-  with Fira's animation); Predict First Rank with MP digit 0 (MP 30 -> 29,
-  countdown 155 with "Countdown to Cleansing...5", then Cleansing kills
-  three 4095-HP Goblins); Third Rank (MP 7, countdown 95).
-- Open: in Predict's list "Third Rank" draws grey although usable (flags,
-  MP and ID ruled out); the outcome's name shows the GBA "Squid" (special
-  name of $61 not mapped yet in the build: check gba_names); outcome
-  animations at the end look corrupted (Holy's $22 via $FC $07: pick
-  another); the other outcomes, Condemn effects 0/1/5-7, Haste/Slow on the
-  countdown, docs/save.md entries not yet written.
+  redrew them as three columns; entries past a school's end are blank; an
+  action hitting both sides lost one target (the SNES counts monsters OR
+  party bits): the out-of-turn action sets the real count.
+- Tested vs Goblins (4095 HP) and Bartz: Condemn Brimstone (2250 fire),
+  Rejuvenation (+3700 HP), Recuperation (poison, darkness, mute cleared),
+  Salientia (toad), Doom (dead), Still Wing (stop); Predict First and Third
+  Rank (MP, countdown 155/95, "Countdown to ...5" messages) and all ten
+  outcomes by MP digit: Cleansing (enemies only, ~4700), Deluge (+toad),
+  Eruption (+sap), Starfall (+death, Bartz too), Rockslide, Divine Judgment
+  (enemies hit, party healed), Healing Wind and Blessing (+regen) on the
+  party only, Hurricane (+mute), Pestilence (party only, poison). Ranks a
+  character cannot afford are greyed as the SNES spells.
+- Open: Combine's shots ($6B-$9A) use special animations past the SNES
+  table and AttackMessageTbl messages meant for magic IDs (some shots show
+  a stray message): to fix with Combine polish.

@@ -49,7 +49,8 @@ TABLES = {
     # commands $57-$62 (Advance's new jobs) are at 2936 + id - 4
     "battle_cmd_name": lambda i: 2936 + i if i < 0x57 else 2936 + i - 4,
     "passive_ability_name": lambda i: 2443 + i,
-    "special_ability_name": lambda i: 5609 + i,
+    # $61-$6A: Advance's Predict outcomes (its names $9D-$A6, P4)
+    "special_ability_name": lambda i: 5609 + (0x9D + i - 0x61 if 0x61 <= i <= 0x6A else i),
     "job_name": lambda i: 3597 + i if i < 20 else {20: 3621, 21: 3622}[i],
     "char_name": lambda i: [2934, 2930, 2931, 2932, 2933][i],
     "shop_name": lambda i: 5601 + i,

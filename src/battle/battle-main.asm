@@ -28758,7 +28758,7 @@ PredictEnd:
 @side:  .byte   1,3,3,3,3,3,2,2,3,2
 ; SNES spell animations for Advance's own: Holy, Aqua Breath, Firaga,
 ; Meteor, Gravity, Holy, White Wind, Regen, Aeroga, Bio
-@anim:  .byte   $22,$84,$30,$45,$3c,$22,$9e,$38,$91,$2f
+@anim:  .byte   $33,$84,$30,$45,$3c,$33,$9e,$38,$91,$2f
 
 ; [ attack type $86 (Ultimate): Predict's outcome on a target, Advance
 ;   0x0590BC ]
@@ -28967,13 +28967,13 @@ UltRecuperate:
         pha
         lda AtkMissed
         pha
-        lda #$ff
+        lda #$00                        ; (Param3: the statuses kept)
         sta Param3
         c2call RemoveStatus3
-        lda #$fc
+        lda #$03                        ; image kept
         sta Param3
         c2call RemoveStatus2
-        lda #$75
+        lda #$8a                        ; dead, float, zombie kept
         sta Param3
         c2call RemoveStatus1
         pla
@@ -29154,9 +29154,25 @@ UltTimerAction:
         lda ProcSequence
         sta f:UTA_PSEQ
         c2call CastSpell
+        lda MonsterTargets              ; both sides: the SNES counts the
+        c2call CountSetBits             ; targets of (monsters | party),
+        txa                             ; one short when both are hit
+        sta f:PO_TMP
+        lda PartyTargets
+        c2call CountSetBits
+        txa
+        clc
+        adc f:PO_TMP
+        sta f:PO_TMP
         lda f:UTA_PSEQ
         tax8
-        lda f:UTA_TYPE
+        lda f:PO_TMP
+        cmp #2
+        bcc :+
+        sta MultiTarget,X
+        lda #$80
+        sta TargetType,X
+:       lda f:UTA_TYPE
         sta AtkType,X
         lda f:UTA_ANIM
         jsr UltSetAnim

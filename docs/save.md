@@ -23,7 +23,14 @@ $7E:E000-$FF3F) and saves it right after each slot, at slot + $600.
 | $2C-$2F | 4 | free |
 | $30-$5F | 48 | not saved state: cursor memory of the battle lists of Dark Arts, Condemn, Predict (cleared each battle) |
 | $60 | 1 | not saved state: battle Mix menu in Combine mode |
-| $61-$AF | 79 | free |
+| $61-$62 | 2 | not saved state: btlgfx, drawing Condemn's list (its names) |
+| $63-$6A | 8 | not saved state: Predict countdown per party member (u16) |
+| $6B-$72 | 8 | not saved state: Predict outcome, MP digit at the input (x4 each) |
+| $73-$7E | 12 | not saved state: HP digit of each combatant (Predict) |
+| $7F-$8A | 12 | not saved state: Condemn effect per combatant ($FE none) |
+| $8B-$A3 | 25 | not saved state: the out-of-turn action (saved action, timer, spell...) |
+| $A4-$A5 | 2 | not saved state: btlgfx, end of the school being listed |
+| $A6-$AF | 10 | free |
 | $B0-$B3 | 4 | not saved state: the menu's tile copy (`mvn bank,$7E; rtl`, P3c) |
 | $B4-$BC | 9 | free |
 | $BD-$BF | 3 | battle scratch: Finisher element, Bladeblitz hands, Open Fire shot |
