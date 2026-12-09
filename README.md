@@ -6,6 +6,7 @@ FF3 Ultimate: nothing copyrighted is committed; data, text and fonts come from
 your own ROMs at build time.
 
 - Plan: [docs/plan.md](docs/plan.md); status: [docs/status.md](docs/status.md).
+- Working on your own PC (and from the phone app): [docs/local_setup.md](docs/local_setup.md).
 - Put the Japanese 1.0 ROM in `vanilla/` and run `make rip` once.
 - Put your FF5 Advance (USA) ROM in `vanilla_gba/ff5a.gba`.
 - `make check` builds the Japanese ROM and checks it matches the original.
