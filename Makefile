@@ -142,7 +142,7 @@ $(GBA_BUILD)/battle_char_new.4bpp $(GBA_BUILD)/battle_char_pal_new.pal &: $(GBA_
 
 # Advance's new monsters as SNES ids 384-511 (P4): records and formation bits
 MONSTER_NEW = $(foreach N,monster_prop_new monster_item_new monster_control_new monster_special_new battle_hi,$(GBA_BUILD)/$(N).dat) $(GBA_BUILD)/monster_ai_new.asm $(GBA_BUILD)/monster_gfxprop_u.dat \
-	$(foreach N,monster_gfx_new.dat monster_pal_new.pal monster_stencil_small_new.dat monster_stencil_large_new.dat,$(GBA_BUILD)/$(N))
+	$(foreach N,monster_gfx_new.dat monster_pal_new.pal monster_stencil_small_new.dat monster_stencil_large_new.dat battle_prop_new.dat monster_pos_new.dat,$(GBA_BUILD)/$(N))
 $(OBJ_DIR)/battle-ult.o $(OBJ_DIR)/gfx-ult.o: $(MONSTER_NEW)
 MONSTER_SNES = src/gfx/monster_stencil_small.dat src/gfx/monster_stencil_large.dat src/gfx/monster.pal
 $(MONSTER_NEW) &: $(GBA_ROM) tools/gba_monsters.py src/gfx/gfx-main.asm $(MONSTER_SNES)

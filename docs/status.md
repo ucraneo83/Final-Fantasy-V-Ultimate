@@ -391,3 +391,13 @@ Plan: docs/plan.md.
   formation poked) has 65000 HP, its name, casts Barrier Change and
   defeats a level 1 Bartz.
 - Harness: WRITES logs each write to an address with the writer's pc.
+
+## P5: new content (in progress, 2026-12-09)
+- Formations: Advance's $200-$245 (70) follow the SNES's 512 in BattleProp
+  (bank D0's space freed by the moved monster tables; the SNES addresses
+  after it unchanged), their monster positions (Advance's table 0x15408C,
+  laid out for its screen) after MonsterPos; its new ordinary monsters as
+  $D6 + n with BattleHiU's slot bit. The small-text monster name added 256
+  when the formation's high byte was 2 (never so in the SNES): skipped.
+  Tested: formation $22C (Soul Eater, Skull Eater, Nutkin) through event
+  battle 1.

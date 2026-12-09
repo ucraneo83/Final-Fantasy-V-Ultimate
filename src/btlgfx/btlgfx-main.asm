@@ -6742,6 +6742,9 @@ _c13004:
         lda     #$08
 .endif
         sta     $70
+.if ULTIMATE
+        bra     @3031                   ; (formations $200+ are Advance's:
+.endif                                  ; the name id is already full)
         lda     f:$0004f1
         cmp     #$02
         bne     @3031

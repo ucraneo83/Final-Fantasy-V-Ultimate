@@ -24883,6 +24883,9 @@ MonsterProp:
 BattleProp:
         .incbin "battle_prop.dat"
 .if ULTIMATE
+        .incbin "battle_prop_new.dat"   ; Advance's formations $200-$245 (P5)
+.endif
+.if ULTIMATE
 .segment "monster_ai_ult"
 .include "monster_ai_new.asm"            ; Advance's AI, monsters 384-511
 .segment "battle_hi"
@@ -24927,6 +24930,9 @@ MonsterRelease:
 ; d0/8900
 MonsterPos:
         .incbin "monster_pos.dat"
+.if ULTIMATE
+        .incbin "monster_pos_new.dat"   ; their monster positions
+.endif
 
 ; ---------------------------------------------------------------------------
 

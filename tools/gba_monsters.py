@@ -36,6 +36,13 @@ its new ordinary monsters 256-280 (n = id - 256); others empty.
   monster_stencil_small_new.dat, monster_stencil_large_new.dat
                            their stencils (8 and 32 bytes), after the SNES's
 
+  battle_prop_new.dat      Advance's formations $200-$245 (70 x 16, the
+                           SNES layout: its 28-byte records 0-3, monster
+                           bytes, 20-23; its new ordinary monsters as
+                           $D6 + n with the slot bit in battle_hi.dat)
+  monster_pos_new.dat      their monster positions (0x15408C, 8 bytes, as
+                           the SNES nibbles; Advance's unused $12 -> 0)
+
 Usage: python3 -I gba_monsters.py <gba> <outdir> <gfx-main.asm> <stencil_small> <stencil_large> <monster.pal>
 """
 import os
@@ -258,6 +265,19 @@ def main():
         lines.append(f"AIScriptU_{n}:")
         lines.append("        .byte   " + ",".join(f"${x:02x}" for x in sc))
     open(os.path.join(out, "monster_ai_new.asm"), "w").write("\n".join(lines) + "\n")
+    # formations $200-$245 and their positions
+    bp, pos = bytearray(), bytearray()
+    for f in range(0x200, 0x246):
+        r = g[0x14FAA8 + 28 * f:0x14FAA8 + 28 * f + 28]
+        mons = bytearray()
+        for slot in range(8):
+            m = r[4 + 2 * slot] | r[5 + 2 * slot] << 8
+            mons.append(0xD6 + m - 256 if m in NEW_NORMAL else m & 0xFF)
+        bp += r[0:4] + mons + r[20:24]
+        p8 = g[0x15408C + 8 * f:0x15408C + 8 * f + 8]
+        pos += bytes(0 if (b == 0x12 and mons[i] == 0xFF) else b for i, b in enumerate(p8))
+    open(os.path.join(out, "battle_prop_new.dat"), "wb").write(bp)
+    open(os.path.join(out, "monster_pos_new.dat"), "wb").write(pos)
     for name, data in (("monster_prop_new", prop), ("monster_item_new", items),
                        ("monster_control_new", ctrl), ("monster_special_new", spec),
                        ("battle_hi", hi)):
