@@ -499,7 +499,7 @@ Plan: docs/plan.md.
 - FF4 Ultimate did the same reduction (its G4: 160 tiles, two palettes);
   this one adds flips and real-tile medoids.
 
-## P5c: battle menus with full names (B1-B2 done, 2026-12-09)
+## P5c: battle menus with full names (done, 2026-12-09)
 - `src/btlgfx/vwf_battle.asm` (bank E0, btl_ex): every battle window
   transfer goes through a shadow of the whole BG3 tilemap in bank $7F
   (the cells as sent, $7F0000, and converted, $7F2000). Runs of letters
@@ -539,3 +539,6 @@ Plan: docs/plan.md.
 - RAM: bank $7F $0000-$3FFF is also written by the ending's credits
   (`_c1ebe9`, `_c1906f`), which reuse the battle engine; not in battles.
   To check with the ending (P8).
+- Also checked: Mix (two-item list, second cursor), the row/defend
+  window, target selection, closing the item list (blank text for a frame
+  at most, never wrong letters). Old/new comparison against 026b53c.
