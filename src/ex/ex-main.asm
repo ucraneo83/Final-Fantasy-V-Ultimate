@@ -19,7 +19,7 @@
 .export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs, BtlGetName_ext
 .export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext
 .export DlgFontGfx, DlgFontWidth
-.export SaveSram_ext, LoadSram_ext, InitEventFlags_ext, GetJobData_ext, SetJobData_ext
+.export OldPreviewName_ext, OldConfirmNames_ext, SaveSram_ext, LoadSram_ext, InitEventFlags_ext, GetJobData_ext, SetJobData_ext
 .export AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26, CondemnName9
 .export BtlLabelTiles, KeyItemNameU
@@ -596,6 +596,89 @@ OldSave:
         rts
 .a8
 
+; [ is the Ultimate block of the slot at x (bank $30) all $ff? carry set ]
+; (a save of the SNES game); keeps x and y
+.a16
+.i16
+OldBlockCheck:
+        phx
+        phy
+        ldy     #ULT_SAVE_SIZE / 2
+:       lda     f:$300000,x
+        cmp     #$ffff
+        bne     @no
+        inx2
+        dey
+        bne     :-
+        ply
+        plx
+        sec
+        rts
+@no:    ply
+        plx
+        clc
+        rts
+
+; [ load screen list: a slot's first name (direct page $f0-$f5, menu _f4ef) ]
+; x = the slot's address in bank $30; names of an SNES save are converted
+; from the 2005 English patch's letters (OldSave does the same on loading)
+OldPreviewName_ext:
+        php
+        longai
+        phx
+        txa
+        clc
+        adc     #$0600
+        tax
+        jsr     OldBlockCheck
+        bcc     @out
+        ldx     #5
+@n:     longa
+        lda     $f0,x
+        and     #$00ff
+        phx
+        tax
+        shorta
+        lda     f:OldNameU,x
+        plx
+        cmp     #0
+        beq     :+
+        sta     $f0,x
+:       dex
+        bpl     @n
+@out:   longa
+        plx
+        plp
+        rtl
+
+; [ "start with this data?": the five names just copied to $0990 ]
+; x = the slot's block (what the copy left in x: slot + $600)
+OldConfirmNames_ext:
+        php
+        longai
+        phx
+        phy
+        jsr     OldBlockCheck
+        bcc     @out
+        ldx     #29
+@n:     longa
+        lda     f:$7e0990,x
+        and     #$00ff
+        phx
+        tax
+        shorta
+        lda     f:OldNameU,x
+        plx
+        cmp     #0
+        beq     :+
+        sta     f:$7e0990,x
+:       dex
+        bpl     @n
+@out:   longa
+        ply
+        plx
+        plp
+        rtl
 
 ; ===========================================================================
 ; job level / abp per character and job (P3a). Jobs 0-21: $0843 + character

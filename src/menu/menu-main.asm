@@ -22,7 +22,7 @@ inc_lang "text/ability_desc_%s.inc"
 .if ULTIMATE
 .import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
-.import SaveSram_ext, LoadSram_ext, GetJobData_ext, SetJobData_ext, JobName26
+.import OldPreviewName_ext, OldConfirmNames_ext, SaveSram_ext, LoadSram_ext, GetJobData_ext, SetJobData_ext, JobName26
 .import AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU, JobCursorU
 .import JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, KeyItemNameU
 .import MonsterName
@@ -2225,6 +2225,9 @@ _ae6f:  jsr _c2b2bd
         phb
         mvn #$30,#$00     ; load sram
         plb
+.if ULTIMATE
+        jsl OldConfirmNames_ext         ; old SNES saves: names (x = block)
+.endif
         jsr _c2d230
         jsr _c2d3db
         jsr _c2d447     ; update window color
@@ -12075,6 +12078,9 @@ _f4ef:  lda $f6
         sta $f2
         lda $0494,x
         sta $f4
+.if ULTIMATE
+        jsl OldPreviewName_ext          ; old SNES saves: names (x kept)
+.endif
         lda $0471,x
         sta $fe
         jsr _c2f561

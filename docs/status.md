@@ -705,3 +705,13 @@ Plan: docs/plan.md.
   - Seen fine: Catch shows Release when a monster is held, Mimic, Mix,
     Blue. Not judged: Combine's item list all greyed (no GBA capture);
     the monster window shows "WingR" while the command window is open.
+- Load screen names of old saves (2026-12-09): the slot list (_f4ef) and
+  "Start with this data?" (_ae6f) drew the names straight from the SNES
+  save, in the 2005 English patch's letters. OldPreviewName_ext (the slot
+  list: direct page $f0-$f5) and OldConfirmNames_ext (the five names at
+  $0990 after the slot copy) convert them with OldNameU when the slot's
+  Ultimate block is all $FF, the same test OldSave uses on loading; slots
+  saved by Ultimate are untouched. The working copy only: the SRAM keeps
+  the old letters until the game is saved. Tested with the side-quests
+  save: all four slots read "Butz", and Butz, Lenna, Cara, Faris in the
+  confirm window.
