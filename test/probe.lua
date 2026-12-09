@@ -18,6 +18,8 @@
 -- LOAD    "file" loads a savestate at the first frame (frames count from 1 again)
 -- TRACE   "name=hexaddr,..." logs A X Y P and the stack top at those cpu
 --         addresses (SNES), first 400 hits
+-- FORCECALL  "frame:a:loop:routine;..." (hex): at that frame, when the loop
+--         (24-bit) runs, jsl the routine (24-bit) with a = a; rtl to the loop
 -- FORCEBATTLE "frame:index:loop:routine;..." (hex addresses): at that frame, when
 --         the field main loop (loop) runs, call the event battle routine
 --         (routine, _c0bde6) with A = event battle index; it returns to the loop
@@ -155,6 +157,29 @@ for fb in string.gmatch(env("FORCEBATTLE", ""), "[^;]+") do
                     ["cpu.a"] = (st["cpu.a"] & 0xFF00) | fbi})
       log(string.format("f%05d called %06X a=%02X", frame, fbr, fbi))
     end, emu.callbackType.exec, fbl, fbl, emu.cpuType.snes)
+  end
+end
+
+-- FORCECALL (see the header): as FORCEBATTLE, but a long call (jsl, 24-bit
+-- routine, rtl back to the loop top) with a = a
+for fc in string.gmatch(env("FORCECALL", ""), "[^;]+") do
+  local fcf, fca, fcl, fcr = fc:match("(%d+):(%x+):(%x+):(%x+)")
+  if fcf then
+    fcf, fca, fcl, fcr = tonumber(fcf), tonumber(fca, 16), tonumber(fcl, 16), tonumber(fcr, 16)
+    local armed = false
+    emu.addMemoryCallback(function()
+      if armed or frame < fcf then return end
+      armed = true
+      local st = emu.getState()
+      local sp = st["cpu.sp"]
+      local ret = (fcl - 1) & 0xFFFF
+      emu.write(sp, (fcl >> 16) & 0xFF, emu.memType.snesMemory)
+      emu.write(sp - 1, ret >> 8, emu.memType.snesMemory)
+      emu.write(sp - 2, ret & 0xFF, emu.memType.snesMemory)
+      emu.setState({["cpu.sp"] = sp - 3, ["cpu.pc"] = fcr & 0xFFFF,
+                    ["cpu.k"] = (fcr >> 16) & 0xFF, ["cpu.a"] = (st["cpu.a"] & 0xFF00) | fca})
+      log(string.format("f%05d called long %06X a=%02X", frame, fcr, fca))
+    end, emu.callbackType.exec, fcl & 0xFFFFFF, fcl & 0xFFFFFF, emu.cpuType.snes)
   end
 end
 

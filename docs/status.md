@@ -974,3 +974,32 @@ Not done:
   window (whose top border closes it); the gil window starts at tile 23 as
   the time window, its amount one column right ($66f0), and the panel mask
   (_c3ac86, the panel hidden right of x 175 on the gil lines) moved to 183.
+
+## P6: the cleared game's save (2026-12-09)
+
+- Advance: after "The End" a button leaves it and asks "Save cleared game
+  data?"; the file then shows a white star (Djibriel's guide, Load Game).
+  Advance does not change the SNES ending events (translated and compared:
+  1749 is the same), so its prompt is native code, and what its file holds
+  could not be read from a running game (no state at the end).
+- Ultimate (ex/clear_save.asm): when the last battle begins (event battle
+  58, only event 1924: Exdeath) the save data ($0500-$0bff) is kept in
+  SRAM ($31:7400). On "The End" (btlgfx _c1f475, its frame routine) a
+  button fades out and the menu's save screen opens (menu command 0, the
+  save screen in place of the main menu: hook in _c2a06b); the file saved
+  holds the kept data (it loads just before the last battle) and the
+  extended block as it is at the end (endgame achievements, last kills)
+  with the cleared flag. B leaves for the title screen (Reset, the sound
+  chip kept running as a game over does). Cleared files show a star (the
+  8x8 font's '*') after the leader's name in the load and save screens.
+- Space: bank C1 had 2 bytes; _c1f475's long branch to the next line
+  became a short one (3 bytes) for the 4-byte call. Bank C2: 4 bytes.
+- Tested (side-quests save; test/probe.lua FORCECALL, a new long-call
+  option): the kept data taken by the battle hook's routine; The End's
+  check called each frame: A fades out, then the save screen; saving to
+  file 4 (the overwrite question, Yes), the save screen again with the
+  star on file 4, B: the title screen, the load screen with the star, the
+  file loads; the flag in file 4's block (dumped: $3555, flags 01).
+- Not tested: the real ending (no state there): the battle's nmi may set
+  the brightness itself during the fade; the file loading at the last
+  battle's place.

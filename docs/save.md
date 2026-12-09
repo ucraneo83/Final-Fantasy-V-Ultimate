@@ -46,9 +46,20 @@ addressing; $31:6400 + slot x $400: each slot's copy (load/save copy it).
 | Offset | Size | Use |
 |---|---|---|
 | $00 | 2 | magic $3555 (no magic: the block loads empty) |
+| $02 | 1 | flags: $01 the game was cleared (ex/clear_save.asm; the file shows a star) |
 | $10 | 12 | achievements unlocked: bit n = achievement n (ex/achieve.asm) |
 | $1C | 1 | achievements: tablets seen (bits 0-3) |
 | $1D | 1 | achievements from battle: Enuo $01, Omega Mk.II $02, Neo Shinryu $04, Neo Exdeath with no one dead $08, escaped Exdeath $10 |
 | $1E | 2 | achievements: legendary weapons seen (bits 0-11) |
 | $40 | 646 | bestiary kills, u16 per entry (323) |
 | $300 | 64 | not saved data: the Bestiary's and the Achievements' work variables |
+
+### Outside the blocks ($31:7400-$7FFF)
+
+| Address | Size | Use |
+|---|---|---|
+| $31:7400 | $700 | the save data ($0500-$0BFF) kept when the last battle begins |
+| $31:7B00 | 2 | $3555 while that copy is valid (cleared once used) |
+| $31:7B02 | 2 | menu mode for the cleared game's save screen (cleared at power on) |
+| $31:7B04 | 2 | "The End": fade state, buttons last frame |
+| $31:7B06 | 2 | scratch |

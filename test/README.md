@@ -61,3 +61,10 @@ loop, e.g. the New Game meteor/world state) and takes a screenshot of each:
 logged as CRASH) and the live map index (0 = came back to the world map).
 The addresses are in `rom/ff5-ult.dbg` (`FieldLoop`, `LoadMapNoFade`,
 `EntranceTriggerPtrs`). Run several jobs with different `MAPS` ranges.
+
+### FORCECALL (2026-12-09)
+
+`FORCECALL="frame:a:loop:routine;..."` (hex): at that frame, when the field
+loop (24-bit address) runs, the routine (24-bit) is called as with `jsl`
+(rtl back to the loop) with A = a. Several entries can call the same routine
+on successive frames (the cleared game's "The End" check was driven so).

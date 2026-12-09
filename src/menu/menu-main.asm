@@ -155,6 +155,9 @@ _a069:  lda     #$0d
 
 _c2a06b:
 _a06b:  shorta
+.if ULTIMATE
+        jsl     ClearSaveShow_ext       ; the cleared game's save screen
+.endif                                  ; (ex/clear_save.asm)
         sta     $43         ; menu state
         lda     #$7e
         pha
@@ -12912,6 +12915,8 @@ _faf0:  phb
 ; [ the bestiary's calls into the menu bank (ex/bestiary.asm) ]
 .export BestWaitC2, BestTfrC2, BestOamC2, BestReturnC2
 .import Bestiary_ext
+.export _c2a030
+.import ClearSaveShow_ext
 .export CallC2, _c2b2bd, _c2c16a, _c2a16e, _c2a0f6, _c2a106, _c0e60e
 .export _c0f5b2, _c0f5b9, _c0f58b, LoadMenuTilemap, _c2a06b
 .import Achieve_ext, MainMenuScriptU, MainCursorU

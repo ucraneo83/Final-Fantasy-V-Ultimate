@@ -44,7 +44,7 @@ inc_lang "text/job_desc_%s.inc"
 
 .import _c10003, _c10006
 .import ExecBattle_ext
-.import AchFieldFrame_ext
+.import AchFieldFrame_ext, ClearSnap_ext, ClearBoot_ext
 .import ExecMenu_ext, _c2a008
 .import ShowCutscene_ext, Decomp_ext
 .import InitSound_ext, ExecSound_ext
@@ -98,6 +98,7 @@ inc_lang "text/job_desc_%s.inc"
 .if ::ULTIMATE
         lda     #0                      ; movie 0: the PSX opening (MSU-1)
         jsl     PlayMovie_ext
+        jsl     ClearBoot_ext           ; no cleared-game save in progress
 .endif
         lda     #$f1                    ; cutscene $f1 (title/credits)
         jsr     ShowCutscene
@@ -19829,6 +19830,9 @@ EventCmd_e8:
 EventCmd_bd:
 @bd8d:  lda     $df
         and     #$7f
+.if ::ULTIMATE
+        jsl     ClearSnap_ext           ; the last battle: the cleared game's
+.endif                                  ; save data (ex/clear_save.asm)
         jsr     _c0bde6       ; event battle
         lda     $09c4       ; battle return code
         and     #$01
@@ -22355,6 +22359,9 @@ _c0cd4a:
 
 ; [ reset ]
 
+.if ::ULTIMATE
+.export Reset                           ; ex/clear_save.asm: the title again
+.endif
 .proc Reset
 
 _cec0:  fixed_block $20

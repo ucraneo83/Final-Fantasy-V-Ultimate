@@ -67,6 +67,7 @@ BTLNAME_SPECIAL = 4
 BTLNAME_MSPEC   = 5
 .endif
 .import TheEndGfx
+.import TheEndCheck_ext
 .import MiscSpriteGfx1, MiscSpriteGfx2
 .import _d84157, BattleBGGfxPtrs
 .import AbilityBitTbl, RNGTbl
@@ -33904,11 +33905,18 @@ _c1f413:
 ; [  ]
 
 _c1f475:
+.if ::ULTIMATE
+        jsl     TheEndCheck_ext         ; a button: the cleared game's save
+.endif                                  ; (ex/clear_save.asm)
 @f475:  jsr     _c1fd1d       ; wait for vblank
         jsr     _c1f5f6
         jsr     _c1fc96       ; generate random number
         and     #$7f
+.if ::ULTIMATE
+        beq     @f486                   ; (short: room for the call above)
+.else
         jeq     @f486
+.endif
         rts
 @f486:  lda     #$02
         sta     $d111

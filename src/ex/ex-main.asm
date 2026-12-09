@@ -495,6 +495,9 @@ DLG_DAKUTEN := $1c00
 .include "achieve_u.inc"
 .include "achieve.asm"
 
+; the cleared game's save after "The End" (P6)
+.include "clear_save.asm"
+
 ; ---------------------------------------------------------------------------
 
 
@@ -731,6 +734,7 @@ OldPreviewName_ext:
         php
         longai
         phx
+        jsr     ClearStar               ; cleared game: a star (clear_save.asm)
         txa
         clc
         adc     #$0600
