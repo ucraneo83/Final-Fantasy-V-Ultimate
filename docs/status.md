@@ -658,3 +658,17 @@ Plan: docs/plan.md.
   "Equip:" put its colon into the field). Checked for all 26 jobs: the
   icons or "Any" follow "Equip" cleanly. Seen on the way: job names cut at
   7 cells on that line ("Summone", "Red Mag"); not changed.
+- Menu VWF pool and the status icons (2026-12-09): the real cause of the
+  Rare list breaking was not the icons. The menu nmi (VwfSendQueue) used
+  the drawing code's scratch words V_TMP/V_TMP2; an nmi inside WriteCells'
+  copy loop changed its count, so the loop ran on and filled the rest of
+  the row and the rows after it with every pool tile up to the end of the
+  pool (seen as 8x8 font letters and status icons after "World Map" in the
+  Rare list; it depends on where the nmi lands, so some runs were clean).
+  The nmi now keeps its budget and segment size on the stack. With that,
+  the status icons $3A-$41 are out of the pool again (286 -> 278 tiles).
+  Tested with the side-quests save: the Rare list opened at ten different
+  frames (the old build broke at 2050): no stray tile; main menu (Float
+  icon in place of the job), Items, Rare, Job unchanged.
+- Status screen: the Japanese table bug above crashed it too (pc $000002
+  before ff77a6f/f25472b); now it opens but its windows are garbled. Open.
