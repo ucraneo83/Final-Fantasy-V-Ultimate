@@ -599,3 +599,26 @@ Plan: docs/plan.md.
   codes, not FF5U's); on the load screen, job names (4 slots) were seen
   as "e" once, not reproduced. Harness: MAPHOOK now also sets the live
   position ($0AD8/$0AD9).
+- Old SNES saves (P5.4, 2026-12-09): the Ultimate block after each slot
+  is all $FF in them (the SNES game never wrote there), which read as
+  every Dark Art learned and wrong levels for jobs 22-25. LoadSram_ext now
+  clears an all-$FF block (as New Game) and converts the five names
+  ($0990) from the 2005 English patch's letters to FF5U codes
+  (`OldNameU`, tools/gba_names.py). Tested with the side-quests save:
+  Butz, Lenna, Cara, Faris in the menu; block zero.
+- Fortune teller: Advance's NPC script 959 in the Crystal Room (map 543,
+  39,7), event 2095 -> the $FB chain (events 2096-2105). From the real
+  save with $021A poked: "Beings filled with the power of darkness...".
+  (Seen with the cleared block bug: "you have already obtained all their
+  powers".)
+- The menus showed a glyph instead of the job name: the Float status icon
+  ($051A bit 3 in that save; the SNES draws status icons $3A-$41 there).
+  Correct, but those codes were in the field menus' VWF pool; now kept out
+  (pool 286 -> 278).
+- $F2 (condition 742, map 543 at 39,4): decides between event 2057 (the
+  Sealed Temple's hordes beaten: "you may pass to the Cloister of the
+  Dead", sets $021A) and 2058 (clears $0220: fight again, "in one fell
+  swoop"). Its meaning is not decoded; without it the success branch is
+  always taken. Left for P8.
+- Harness: a run that LOADs a state writes that state's battery RAM to
+  Saves/<rom>.srm on exit; copy a real save back before loading it.

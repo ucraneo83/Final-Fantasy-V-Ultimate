@@ -554,10 +554,46 @@ LoadSram_ext:
         ldy     #.loword(ULT_SAVE)
         lda     #ULT_SAVE_SIZE-1
         mvn     #$30,#^ULT_SAVE         ; slot + $600 -> block
+        plb
+        jsr     OldSave
         ldy     #$0b00
         lda     #$ffff
-        plb
         rtl
+
+; [ a save of the SNES game: no Ultimate block (all $ff), old names ]
+; its block is cleared (as New Game) and the names ($0990, 4 x 6) get the
+; FF5U codes of the 2005 English patch's letters ($0990, 5 x 6)
+.a16
+OldSave:
+        php
+        ldx     #ULT_SAVE_SIZE - 2
+:       lda     f:ULT_SAVE,x
+        cmp     #$ffff
+        bne     @done
+        dex2
+        bpl     :-
+        lda     #0
+        ldx     #ULT_SAVE_SIZE - 2
+:       sta     f:ULT_SAVE,x
+        dex2
+        bpl     :-
+        shorta
+        ldx     #29                     ; 5 names (Krile's last)
+@name:  lda     $0990,x
+        phx
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     f:OldNameU,x
+        plx
+        cmp     #0
+        beq     :+
+        sta     $0990,x
+:       dex
+        bpl     @name
+@done:  plp
+        rts
 .a8
 
 

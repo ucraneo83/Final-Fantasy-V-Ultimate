@@ -209,6 +209,15 @@ def main():
            bytes(range(1, 9)) + b"\xff" + bytes(range(0x53, 0x60)) +
            enc("/Uses") + enc("MP") + b"\x51\x52\x00")
     assert len(lab) == 48, len(lab)
+    # names in saves of the SNES game (the 2005 English patch's letters: A-Z
+    # $60-$79, a-z $7A-$93) -> FF5U codes, for old saves loaded (0: keep)
+    old = bytearray(256)
+    for k in range(26):
+        old[0x60 + k] = cc[chr(0x41 + k)]
+        old[0x7A + k] = cc[chr(0x61 + k)]
+    lines.append("OldNameU:")
+    for k in range(0, 256, 16):
+        lines.append("        .byte   " + ",".join(f"${b:02x}" for b in old[k:k + 16]))
     lines.append("BtlLabelTiles:")
     lines.append("        .byte   " + ",".join(f"${b:02x}" for b in lab))
     lines.append("CondemnName9:")
