@@ -33,7 +33,9 @@ local out = env("OUT", ".")
 local last = tonumber(env("END", "600"))
 local step = tonumber(env("STEP", "0"))
 local hold = tonumber(env("HOLD", "4"))
-local isGba = emu.getRomInfo().consoleType == "Gba"
+-- (this Mesen build has no consoleType in getRomInfo: also go by the file name)
+local romInfo = emu.getRomInfo()
+local isGba = romInfo.consoleType == "Gba" or (romInfo.name or ""):lower():match("%.gba$") ~= nil
 local mem = emu.memType[env("MEM", isGba and "gbaExtWorkRam" or "snesWorkRam")]
 local logf = io.open(out .. "/log.txt", "w")
 local function log(s) logf:write(s .. "\n"); logf:flush() end
@@ -99,7 +101,7 @@ for _, e in ipairs(split(env("GTRACE", ""), ",")) do
     local function r(n) return st["cpu.r" .. n] or st[string.format("cpu.r[%d]", n)] or -1 end
     log(string.format("f%05d %s r0=%08X r1=%08X r2=%08X r3=%08X lr=%08X", frame, nm,
       r(0), r(1), r(2), r(3), r(14)))
-  end, emu.callbackType.exec, tonumber(a, 16), tonumber(a, 16), emu.cpuType.gba)
+  end, emu.callbackType.exec, tonumber(a, 16), tonumber(a, 16), emu.cpuType.gba, emu.memType.gbaMemory)
 end
 
 do
@@ -177,10 +179,18 @@ emu.addEventCallback(function()
   local function at_exec(fn)
     local id
     local cpu = isGba and emu.cpuType.gba or emu.cpuType.snes
+    -- gba: exec callbacks fire only with the memory type given (gbaMemory)
+    -- (and only on rom code, $08000000-$09ffffff)
+    local lo = isGba and 0x08000000 or 0
+    local hi = isGba and 0x08FFFFFF or 0xFFFFFF
+    local mt = isGba and emu.memType.gbaMemory or emu.memType.snesMemory
+    local done = false
     id = emu.addMemoryCallback(function()
-      emu.removeMemoryCallback(id, emu.callbackType.exec, 0, 0xFFFFFF, cpu)
+      if done then return end
+      done = true
       fn()
-    end, emu.callbackType.exec, 0, 0xFFFFFF, cpu)
+      pcall(emu.removeMemoryCallback, id, emu.callbackType.exec, lo, hi, cpu, mt)
+    end, emu.callbackType.exec, lo, hi, cpu, mt)
   end
   if frame == 1 and env("LOAD", "") ~= "" then
     local f = io.open(env("LOAD", ""), "rb"); local st = f:read("a"); f:close()
