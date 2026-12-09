@@ -813,3 +813,24 @@ Not done:
   purpose. Not covered: how the lines look in the box (wrapping,
   portraits), and the battle, menu and map-title text, which their own
   importers build.
+
+## P6: dash and Auto-Dash (2026-12-09)
+
+- Dash on field maps (not the world map), as FF3 Ultimate's
+  (ex/dash_ex.asm there): B held, or the new Config option Auto-Dash,
+  doubles the walking speed; with Auto-Dash on, holding B walks (FF3
+  Ultimate's choice; on the GBA B keeps dashing). The Thief's Sprint
+  (passive bit $08 at $0520 + character) doubles it again while dashing,
+  as FF3 Ultimate's Sprint Shoes stack with its dash (the guide: Sprint
+  stacks with B dashing and Auto-Dash on the GBA). A speed forced by an
+  event ($0AFA, e.g. the Karnak escape) wins, as in the SNES. Speed taken
+  once per tile; capped at 16 (the SNES's fastest). `UltDash`,
+  field-main.asm.
+- Config: the Sound row (Stereo/Mono) is now "Auto-Dash Off / On" (Advance
+  has no sound option); the bit is the SNES's mono bit ($0973 bit 1) and
+  the sound always stays stereo. An old save set to Mono starts with
+  Auto-Dash on.
+- Tested on map 32 (forest path), from the side-quests save, holding up:
+  walk 16 frames a tile; B or Auto-Dash 8; with Sprint (Lenna has it in
+  that save) 4; Auto-Dash + B 16. The Config row switches $0973 bit 1.
+- test/map_sweep.lua: SAVEAS saves a state after warping to one map.

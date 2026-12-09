@@ -12166,11 +12166,15 @@ _f588:  phb
 _c2f5a9:
 _f5a9:  php
         shorta
+.if ULTIMATE
+        lda #$f3        ; always stereo: the bit is auto-dash (as advance)
+.else
         lda f:$000973
         and #$02
         lsr
         clc
         adc #$f3        ; $F3 = stereo, $F4 = mono
+.endif
         sta f:$001d00
         jsl ExecSound_ext
         plp

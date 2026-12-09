@@ -2,7 +2,8 @@
 -- map/position vars, call LoadMapNoFade from the field loop top (FIELDLOOP,
 -- LOADMAP: hex addresses), wait WAIT frames, record pc and take a screenshot.
 -- A crash (pc < $100 in a low bank, or the frame counter $0b.. not moving) reloads
--- the state and goes on with the next map.
+-- the state and goes on with the next map. SAVEAS: save a state after the
+-- first map instead (one map) and stop.
 local function env(k, d) local v = os.getenv(k); if v == nil or v == "" then return d end; return v end
 local out = env("OUT", ".")
 local a, b = env("MAPS", "5-10"):match("(%d+)-(%d+)")
@@ -66,6 +67,13 @@ emu.addEventCallback(function()
     local live = emu.read(0x0ad6, w) + 256 * emu.read(0x0ad7, w)
     logf:write(string.format("map %d pc=%06X live=%d%s\n", cur, p, live, crashed and " CRASH" or "")); logf:flush()
     local fh = io.open(string.format("%s/m_%03d.png", out, cur), "wb"); fh:write(emu.takeScreenshot()); fh:close()
+    if env("SAVEAS", "") ~= "" then
+      at_exec(function()
+        local fh2 = io.open(env("SAVEAS"), "wb"); fh2:write(emu.createSavestate()); fh2:close()
+        emu.stop(0)
+      end)
+      return
+    end
     if idx > b then emu.stop(0); return end
     phase = "start"
     at_exec(function() emu.loadSavestate(state) end)   -- every map from the same state

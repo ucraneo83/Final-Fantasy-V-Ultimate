@@ -2433,7 +2433,12 @@ _122c:  sta     $c9
         bpl     _1278
         lsr     $c0         ; half speed
         bra     _127a
-_124f:  lda     $03
+_124f:
+.if ::ULTIMATE
+        jsr     UltDash     ; advance's dash (b, auto-dash, sprint)
+        bra     _127a
+.endif
+        lda     $03
         and     #>JOY_B
         beq     _127a       ; branch if b button is not pressed
         ldx     $06
@@ -21836,6 +21841,54 @@ UltEventCmd_df:
         and     f:BitAndTbl,x
         sta     $0a0c,y
         jmp     IncEventPtr2
+
+; [ dash on field maps, as FF3 Ultimate (ex/dash_ex.asm there) ]
+; dash = b held, or the config option auto-dash ($0973 bit 1, the SNES's
+; mono bit; advance has no sound option); with auto-dash on, holding b
+; walks (FF3 Ultimate: the user's choice; on the GBA b keeps dashing).
+; dashing doubles the speed; the thief's sprint (passive bit $08 at $0520)
+; doubles it again while dashing (FF3 Ultimate's sprint shoes stack with the
+; dash). a speed forced by an event ($0afa) is applied before this, as in
+; the SNES. the speed is taken once per tile, as on the GBA.
+; in: $c0 tile speed; out: $c0
+UltDash:
+        lda     $0973
+        and     #$02
+        beq     @no_auto
+        lda     $03                     ; auto-dash: b walks
+        and     #>JOY_B
+        beq     @dash
+        rts
+@no_auto:
+        lda     $03
+        and     #>JOY_B
+        bne     @dash
+        rts
+@dash:  asl     $c0
+        ldx     $06
+@char:  lda     $0500,x
+        and     #$40
+        bne     :+                      ; not present
+        lda     $0520,x
+        and     #$08
+        beq     :+
+        asl     $c0                     ; sprint stacks with the dash
+        bra     @cap
+:       longa
+        txa
+        clc
+        adc     #$0050
+        tax
+        lda     $06
+        shorta
+        cpx     #$0140
+        bne     @char
+@cap:   lda     $c0                     ; at most 16 (the SNES's fastest:
+        cmp     #$11                    ; dash on a fast tile)
+        bcc     :+
+        lda     #$10
+        sta     $c0
+:       rts
 
 ; [ event command $ec: if dark art b1 is not learned, skip b2 more bytes ]
 UltEventCmd_ec:
