@@ -488,6 +488,9 @@ DLG_DAKUTEN := $1c00
 ; PSX movies through MSU-1 (opening before the title, ending before The End)
 .include "movie.asm"
 
+; Advance's bestiary (P6)
+.include "bestiary.asm"
+
 ; ---------------------------------------------------------------------------
 
 

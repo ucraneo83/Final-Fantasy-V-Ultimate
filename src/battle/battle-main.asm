@@ -24877,6 +24877,9 @@ Ret:        rts
 
 .segment "monster_prop"
 
+.if ::ULTIMATE
+.export MonsterProp, MonsterItem        ; the bestiary (ex/bestiary.asm)
+.endif
 ; d0/0000
 MonsterProp:
         .incbin "monster_prop.dat"

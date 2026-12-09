@@ -4423,6 +4423,13 @@ _c2c041:
         jmp _c2a47c
 
 _c2c046:
+.if ULTIMATE
+        lda $55
+        cmp #$09                ; the Bestiary row (ex/bestiary.asm)
+        bne :+
+        jml Bestiary_ext
+:
+.endif
         lda #$00
         xba
         lda $55
@@ -12885,6 +12892,36 @@ _faf0:  phb
 
 ; ---------------------------------------------------------------------------
 
+.if ULTIMATE
+; [ the bestiary's calls into the menu bank (ex/bestiary.asm) ]
+.export BestWaitC2, BestTfrC2, BestOamC2, BestReturnC2
+.import Bestiary_ext
+BestWaitC2:                     ; wait a frame (and the menu's per-frame work)
+        php
+        sep #$20
+        jsr _c2e66f
+        jsr _c2fc2f
+        plp
+        rtl
+BestTfrC2:                      ; send the bg3 text buffer, wait a frame
+        php
+        sep #$20
+        jsr _c2a698
+        plp
+        rtl
+BestOamC2:                      ; send the sprite buffer
+        php
+        sep #$20
+        jsr _c2fad4
+        plp
+        rtl
+BestReturnC2:                   ; back to Config (as leaving a screen: fade out,
+        sep #$20                ; nmi off, then the screen shown again)
+        jsr _c2b2bd
+        lda #$09
+        jmp _c2a06b
+.endif
+
 ; [ menu nmi ]
 
 MenuNMI:
@@ -14405,7 +14442,11 @@ _c0f069:
 
 ; c0/f076
 _c0f076:
+.if ULTIMATE
+        .byte   2,6,6,2,2,2,2,2,1,2,32,32,32,6,6,6   ; 8: the Bestiary row
+.else
         .byte   2,6,6,2,2,2,2,2,2,2,32,32,32,6,6,6
+.endif
         .byte   6,6,6,6,2,2,2,2,3,3,3,3,3,3,3,3
         .byte   3,3,3,3,3,3,3,3,6,6,6,6,6,6,6
 
@@ -15423,11 +15464,11 @@ _c3aa38:
         .byte   $20,$06,$68,$5e,$04,$06,$0e,$0d
         .byte   $20,$07,$68,$6a,$05,$07,$0e,$0d
         .byte   $20,$08,$68,$76,$06,$0a,$0e,$0d
-        .byte   $20,$09,$68,$82,$07,$09,$0e,$0d
+        .byte   $20,$09,$68,$a6,$0c,$08,$0e,$0d ; Bestiary: up B, down itself
         .byte   $20,$0a,$68,$82,$08,$0a,$0e,$0d
         .byte   $20,$0b,$68,$82,$07,$0b,$0e,$0d
         .byte   $20,$0c,$68,$8e,$0a,$0c,$0e,$0d
-        .byte   $20,$0d,$68,$9a,$0b,$0c,$0e,$0d
+        .byte   $20,$0d,$68,$9a,$0b,$08,$0e,$0d ; B: down to the Bestiary
 .else
         .byte   $20,$01,$68,$22,$00,$01,$0e,$0d
         .byte   $20,$02,$68,$32,$00,$02,$0e,$0d
@@ -16476,6 +16517,9 @@ _c3b66e:
 .if !ULTIMATE
         .byte   $04,$69,$00,$04,$16,$00
 .endif
+.if ULTIMATE
+        .byte   $04,$69,$00,$04,$1c,$00  ; Bestiary (row 11)
+.endif
 .if !ULTIMATE
         .byte   $04,$6b,$00,$0f,$18,$00
 .endif
@@ -16711,7 +16755,7 @@ _c3b93e:
 ; first row's run (to screen line 44), nine rows of 12, and the rest
         .byte   $07,$04,$14,$0d
         .byte   $0c,$0c,$0c,$0c,$0c,$0c,$0c,$0c,$0c
-        .byte   $48,$00
+        .byte   $0c,$3c,$00                     ; row 11: the Bestiary
 .else
         .byte   $07,$04,$14,$2c,$0c,$1c,$0c,$1c,$1c,$0c,$1c,$00
 .endif

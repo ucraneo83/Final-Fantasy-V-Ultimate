@@ -887,3 +887,27 @@ Not done:
   1 loads 5; slot 4 (the old SNES save) loads 0; the .srm is 16 KB.
 - Seen on the way: the Save screen's overwrite question is cut ("Are you
   certain you want to overw"): to fix (GBA text too long for the window).
+
+## P6: Bestiary, part 2: screens (2026-12-09)
+
+- Config's last row is Bestiary (the hidden controller row, cursor id 9,
+  under B; its option fixed to one value so left/right change nothing);
+  A opens ex/bestiary.asm, which runs its own loop on the menu's nmi
+  through four calls in the menu bank (BestWaitC2, BestTfrC2, BestOamC2,
+  BestReturnC2: leaving fades out as leaving a screen, then Config again).
+- In the Config window (rows 12 px apart): the list ("Monsters slain n%",
+  9 entries a page: number, name or "? ? ?", kills; up/down with the hand,
+  left/right and L/R turn pages; A an entry with kills); the detail as
+  Advance's three pages (stats, Gil/EXP, Steal and Drops / elemental
+  immune, weak, absorbs / type and status immunity; A next page, L/R or
+  the d-pad the previous / next slain entry, B the list). Labels, element,
+  type and status names are Advance's (GBA texts 4511-4564, FF5U encoded
+  by tools/gba_bestiary.py). An entry shows its first monster.
+- Tested (side-quests save, kills poked: Goblin 3, Steel Bat 1, Killer Bee
+  7): the list; Goblin's three pages equal Advance's (LV 6, HP 16, MP 3,
+  Strength 5, Magic Defense 5, Gil 20, EXP 10, Steal Potion, Drops Leather
+  Cap; no elements; type none; immunity Death); page 2 of the list; B back
+  to Config, B to the main menu.
+- Not yet as Advance: its windows and the monster picture on its battle
+  background (the GBA menu look), the list's stars, the cursor back on the
+  Bestiary row after leaving.
