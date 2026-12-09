@@ -584,3 +584,18 @@ Plan: docs/plan.md.
   2-3.)
 - Fixed on the way: map titles showed the previous page's letters after
   the title (padded with blanks now).
+- From a real save (the user's SNES saves, 2005 English patch; side
+  quests slot 4, World 3 at North Mountain): an old SNES .srm loads in
+  Ultimate. Map 343 (13,12), condition 90 (Advance's), with $021B set by
+  the sea floor event: event 2060 loads Lethe Court - Docks (map 542) and
+  the party walks on into map 543. With Advance's moogle flags poked
+  (the SNES save never ran Advance's versions of events 1547/1548), the
+  whole way in works: Kuzar Castle trigger, sea floor, map 343's door.
+- Correction: the Quelb werewolves and Zok's script read GBA text ids
+  after $F0 (2099-2101 are texts there, not the Dark Arts events). The
+  fortune teller's events are called from Advance's new NPC scripts
+  934-936 (new maps); not yet tested.
+- Seen with old saves: names come out garbled (the 2005 patch's letter
+  codes, not FF5U's); on the load screen, job names (4 slots) were seen
+  as "e" once, not reproduced. Harness: MAPHOOK now also sets the live
+  position ($0AD8/$0AD9).

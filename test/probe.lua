@@ -116,6 +116,7 @@ do
         emu.write(a, m % 256, w); emu.write(a + 1, m // 256, w)
       end
       emu.write(0x1088, tonumber(mx), w); emu.write(0x1089, tonumber(my), w)
+      emu.write(0x0ad8, tonumber(mx), w); emu.write(0x0ad9, tonumber(my), w)
       log(string.format("f%05d maphook: map %d at %d,%d", frame, m, tonumber(mx), tonumber(my)))
     end, emu.callbackType.exec, tonumber(ma, 16), tonumber(ma, 16), emu.cpuType.snes)
   end
