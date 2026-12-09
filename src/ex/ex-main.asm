@@ -503,9 +503,9 @@ ULT_SAVE_SIZE   = $c0
 InitEventFlags_ext:
         ldy     $06
         tya
-:       sta     $0a14,y
-        iny
-        cpy     #$0040
+:       sta     $09f4,y                 ; Advance's chests 256-336 and its
+        iny                             ; flags $02xx ($09f4-$0a13, unused
+        cpy     #$0060                  ; by the snes), then the event flags
         bne     :-
         ldx     #ULT_SAVE_SIZE-1
 :       sta     f:ULT_SAVE,x

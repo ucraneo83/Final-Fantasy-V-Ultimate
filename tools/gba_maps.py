@@ -14,7 +14,11 @@ stay exactly the SNES's) and appends Advance's 35 new maps:
 - map_prop_new.dat: 35 x 26 bytes, Advance's 28-byte records (0x136760)
   without their last two bytes (the SNES's 26 bytes, same layout).
 - entrance_trigger_u.dat, event_trigger_u.dat, npc_prop_u.dat and
-  field_trigger_u.inc: the per-map trigger tables for 547 maps. Advance's
+  field_trigger_u.inc: the per-map trigger tables for 547 maps. SNES maps
+  keep the SNES's records except where Advance changed them (P5.4: event
+  triggers on maps 4, 206, 319; NPCs on maps 42, 149, 189, 266, 306, 319,
+  343 that lead to its new content; Advance's hidden objects with empty
+  scripts on about 30 maps are left out). Advance's
   are u16 offset tables (exits 0x13CA84: u16 counts of 12-byte records
   x, y, u16 map, flags, ?, ?, dest x, dest y, 3 pad; event triggers
   0x3BCE0C and NPCs 0x3B6514: u16 byte offsets from the table, the SNES's
@@ -46,6 +50,7 @@ SNES_LAYERS, LAYERS = 323, 380
 MAP_PROP = 0x136760
 EXIT_INDEX, EXIT_DATA = 0x13CA84, 0x13CECC
 EVENT_INDEX, NPC_INDEX = 0x3BCE0C, 0x3B6514
+NPC_SCRIPTS = 0x3BE268
 CHEST_INDEX, CHEST_DATA = 0x141BB8, 0x142000
 SUB_BATTLE_GRP, SUB_BATTLE_RATE, RAND_BATTLE_GRP = 0x13ABB4, 0x13B0B8, 0x140FB8
 # Advance's items past $FF (ammo, Medal of Smiting) as Ultimate items (P4)
@@ -103,11 +108,32 @@ def event_triggers(g, m, ncond):
 
 def npcs(g, m, nscript):
     d = bytearray(gba_offset_table(g, NPC_INDEX, m))
+    out = bytearray()
     for i in range(0, len(d), 7):
-        w = u16(d, i)
+        r = d[i:i + 7]
+        w = u16(r, 0)
         if w & 0x3FFF >= nscript:
-            struct.pack_into("<H", d, i, w & 0xC000 | NPC_STANDIN)
-    return bytes(d)
+            struct.pack_into("<H", r, 0, w & 0xC000 | NPC_STANDIN)
+        elif npc_script_empty(g, w & 0x3FFF):
+            continue        # Advance's hidden objects with empty scripts
+        out += r
+    return bytes(out)
+
+
+def npc_script_empty(g, i):
+    """an Advance script (928+) with no bytes: SNES ids keep their SNES
+    scripts in the Ultimate build"""
+    return i >= 928 and u16(g, NPC_SCRIPTS + 2 * i) == u16(g, NPC_SCRIPTS + 2 * i + 2)
+
+
+def snes_or_advance(snes, g, index, size, conv):
+    """the SNES's records, or Advance's where Advance changed the map (its
+    way into the new areas)"""
+    out = []
+    for m, r in enumerate(snes):
+        a = gba_offset_table(g, index, m)
+        out.append(r if a == r else conv(m))
+    return out
 
 
 def write_table(outdir, name, scope, size, recs, inc_header):
@@ -214,11 +240,14 @@ def main():
                          snes_records("entrance_trigger", 6) + [exits(g, m) for m in new],
                          inc_header("entrance_trigger"))
     lines += write_table(outdir, "event_trigger", "EventTrigger", 4,
-                         snes_records("event_trigger", 4) +
+                         snes_or_advance(snes_records("event_trigger", 4), g, EVENT_INDEX, 4,
+                                         lambda m: event_triggers(g, m, ncond)) +
                          [event_triggers(g, m, ncond) for m in new],
                          inc_header("event_trigger"))
     lines += write_table(outdir, "npc_prop", "NPCProp", 7,
-                         snes_records("npc_prop", 7) + [npcs(g, m, nscript) for m in new],
+                         snes_or_advance(snes_records("npc_prop", 7), g, NPC_INDEX, 7,
+                                         lambda m: npcs(g, m, nscript)) +
+                         [npcs(g, m, nscript) for m in new],
                          inc_header("npc_prop"))
     lines += [".endif", ".list on", ""]
     open(os.path.join(outdir, "field_trigger_u.inc"), "w").write("\n".join(lines))

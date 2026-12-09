@@ -367,9 +367,10 @@ def main():
     for e in range(SNES_EVENTS, EVENTS):
         v = adv.map[e]
         events.append(tr.script(adv.scripts[v - 1], f"event {e}") if v else b"\xff")
-    conds = snes_table("event_cond", SNES_CONDS) + \
-        [tr.conditions(b, f"condition {SNES_CONDS + i}")
-         for i, b in enumerate(adv.offset_table(COND_IDX)[SNES_CONDS:])]
+    # all of Advance's conditions: it changed two of the SNES's (90, 688:
+    # the ways into its new areas), the others are the same bytes
+    conds = [tr.conditions(b, f"condition {i}")
+             for i, b in enumerate(adv.offset_table(COND_IDX))]
     npcs = snes_table("npc_script", SNES_NPCS) + \
         [tr.npc_script(b, f"npc {SNES_NPCS + i}")
          for i, b in enumerate(adv.offset_table(NPC_IDX)[SNES_NPCS:])]

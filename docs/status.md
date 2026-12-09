@@ -455,3 +455,14 @@ Plan: docs/plan.md.
   543 the crystal shard NPC runs event 1951: "Resting within the shard, a
   warrior's spirit...", "Cannoneer" (new dialogue 2160), job 24 available
   (save block + 1 bit 7) and flag $0200 set.
+- Access (P5.4, started): SNES maps take Advance's records where Advance
+  changed them: event triggers on world map 4, Gohn (206) and the Sealed
+  Castle 1st floor (319); NPCs on maps 42, 149, 189, 266, 306, 319 and 343
+  (the ammunition merchant, event 2124, in three inns; an earthquake rumour
+  in the Sealed Castle); Advance's changed conditions 90 and 688. Advance's
+  hidden objects with empty scripts (about 30 maps) are left out. New Game
+  clears $09F4-$0A13 (chests 256-336, flags $02xx).
+- Not yet tested: the merchant (the inn maps send the party back to the
+  parent map at this point of the story, and forcing event 2124 from the
+  harness showed nothing); the $02xx flag conditions with a flag set; the
+  Dark Arts fortune teller.
