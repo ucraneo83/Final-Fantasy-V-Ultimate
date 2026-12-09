@@ -715,3 +715,27 @@ Plan: docs/plan.md.
   the old letters until the game is saved. Tested with the side-quests
   save: all four slots read "Butz", and Butz, Lenna, Cara, Faris in the
   confirm window.
+- $F2 condition (2026-12-09, partly decoded; Advance code 0x0AB820, the
+  condition reader, and 0x0B1330, the same switch for NPC scripts; jump
+  table at 0x0AB884, entries $F2-$FF):
+  - $F2 takes two operand bytes, u16 = b1 | b2 << 8. It tests one bit of
+    a bit array in the save data (the structure at [reader arg + 8], the
+    one $F7 uses for the facing byte at +0x7F9): bit (b1 & 7) of byte
+    (b1 >> 3), in the array at +0x622 when b2 bit 0 is set (0x100 in the
+    u16), else at +0x4C0. True: the condition goes on; false: the next
+    condition. It is not one of the $02xx flags ($F3/$F4 use the flag
+    structure at +0x318) and not in the SNES layout.
+  - Condition 742 (map 543, the Sealed Temple door), four alternatives in
+    order: (1) $F7 0, $F4 $1A, $F3 $15, $F6 -> event 2147; (2) the same
+    with $F4 $15 -> 2061; (3) $F3 $1A, $F4 $20, $F4 $13, F2 0x81F3 (bank
+    +0x622, bit 243) -> 2057 (success, sets $021A); (4) the same without
+    the F2 test -> 2058 (clears $0220: fight again). With $F2 dropped by
+    gba_events.py, (3) always wins. ($F4 = flag set, $F3 = flag clear.)
+  - Not found: what writes bit 243 of that array (no event script uses
+    0xF3/0x1F3 as an operand of a flag command; the +0x622 array is also
+    read by code at 0x0F2A30 with small per-character indexes), so the
+    Sealed Temple door cannot yet be told to require the hordes. Next
+    step: a GBA run to the Sealed Temple with a watch on [P + 0x640]
+    bit 3 (P = the pointer at [reader arg + 8]); the harness boots the
+    GBA game but the exec trace of the reader never fired in a 20,000
+    frame New Game run (it is not reached in the prologue).
