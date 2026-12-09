@@ -302,6 +302,11 @@ def main():
     grid.append(f"MenuCharN = ${cc['n']:02x}")
     grid.append(f"MenuCharY = ${cc['y']:02x}")
     open(os.path.join(out, "name_grid.inc"), "w").write("\n".join(grid) + "\n")
+    # the ending's character scene label (btlgfx _d0dbd4, 10 cells): "Learned:"
+    lab = [cc[ch] for ch in "Learned:"] + [0xff, 0xff]
+    open(os.path.join(out, "credits_label.inc"), "w").write(
+        "; the ending's \"Learned:\" label (tools/gba_names.py)\n        .byte   "
+        + ",".join(f"${b:02x}" for b in lab) + "\n")
 
 
 if __name__ == "__main__":

@@ -739,3 +739,17 @@ Plan: docs/plan.md.
     bit 3 (P = the pointer at [reader arg + 8]); the harness boots the
     GBA game but the exec trace of the reader never fired in a 20,000
     frame New Game run (it is not reached in the prologue).
+- Ending credits (2026-12-09): the ending's character scenes are event
+  battle 81 (group $01B1, event command $E8; forced from the world map with
+  FORCEBATTLE 20:51:<FieldLoop>:<_c0bde6>). The battle VWF's bank $7F
+  area is not a problem there: no battle text window is drawn, the row
+  states ($7F5300) stay zero, and the scene ran to the end with no stray
+  tiles. Two Ultimate defects found and fixed: (1) the background was
+  garbled (Advance's battle background art does not fit the credits'
+  tile layout): battles $01B1 now keep the SNES background
+  (BattleBGU_ext / BattleBGUAnim_ext return "none"); (2) the "learned
+  abilities" label (_d0dbd4) was Japanese kana (only LANG_EN had an
+  English branch), shown as "+J..Z&C": now "Learned:" in FF5U codes
+  (build/gba/credits_label.inc, tools/gba_names.py). Left: the ability
+  names of that scene are the short 8x8 names ("Summnl_B", "Equpbows");
+  the Japanese build's scene was compared frame by frame.

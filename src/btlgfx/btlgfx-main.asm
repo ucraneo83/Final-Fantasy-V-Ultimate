@@ -35987,6 +35987,10 @@ _cefff5:
 _d0dbd4:
 .if LANG_EN
         .byte   $06,$11,$73,$88,$8d,$7a,$85,$ff,$ff,$ff,$ff,$ff,$08,$14,$00
+.elseif ULTIMATE
+        .byte   $06,$11
+        .include "credits_label.inc"            ; "Learned:" (gba_names.py)
+        .byte   $08,$14,$00
 .else
         .byte   $06,$11,$91,$29,$8f,$7f,$8a,$22,$a8,$84,$c6,$cf,$08,$14,$00
 .endif
@@ -37656,7 +37660,13 @@ AttackAnimFrames:
 .i16
 BattleBGU_ext:
         longa
-        lda     $bca6
+        lda     $04f0
+        cmp     #$01b1                  ; the ending's scenes (credits) use
+        bne     :+                      ; the SNES backgrounds: their layout
+        shorta0                         ; and tiles are not Advance's
+        clc
+        rtl
+:       lda     $bca6
         lsr3
         sta     $70
         asl
@@ -37740,7 +37750,13 @@ BattleBGUAnim0_ext:
 BattleBGUAnim_ext:
         pha
         longa
-        lda     $bca6
+        lda     $04f0
+        cmp     #$01b1                  ; credits: no Advance art (above)
+        bne     :+
+        shorta0
+        pla
+        rtl
+:       lda     $bca6
         lsr3
         pha
         asl
