@@ -9816,7 +9816,11 @@ ApplyStatus:
         tay
         lda MonsterStats::EnemyNameID,X
         sta MonsterNameID,Y
+.if ::ULTIMATE
+        lda BattleMonsterID+1,Y	;this slot's high byte
+.else
         lda BattleMonsterID+1
+.endif
         sta MonsterNameID+1,Y
         lda $12			;current monster index
         asl
@@ -11631,6 +11635,10 @@ _4CE0:
         cpy #$0010
         bne :-
         jsr CheckOneTimeEncounters
+.if ::ULTIMATE
+        jsl MonsterInit_ext	;ids with a high bit per slot (Advance's new
+				;monsters, 384-511), stats from the 512 records
+.else
         clr_axy
 CopyMonsterIDs:
         lda EncounterInfo::MonsterID,X
@@ -11683,6 +11691,7 @@ CopyMonsterStats:
         lda $10
         cmp #$08		;8 monsters
         bne CopyMonsterStats
+.endif
 ;set up visible and active monster tracking
         clr_ax
         lda EncounterInfo::Visible
@@ -11951,7 +11960,11 @@ _4F7A:
         iny
         cpy #$0004	;4 characters
         bne :-
+.if ::ULTIMATE
+        lda a:.loword(ULT_BOSS)	;boss battle (formation flag)
+.else
         lda BattleMonsterID+1	;indicates boss	Monster
+.endif
         bne CheckBackAttack
         InstructionOffset lda, CharStruct, Passives2, 0
         InstructionOffset ora, CharStruct, Passives2, 1
@@ -11963,7 +11976,11 @@ _4F7A:
 CheckBackAttack:
         lda EncounterInfo::Flags
         bmi _BackAttack		;80h: Always Back Attack
+.if ::ULTIMATE
+        lda a:.loword(ULT_BOSS)
+.else
         lda BattleMonsterID+1
+.endif
         bne Finish		;boss
         lda EncounterInfo::IntroFX
         bmi Finish		;80h: Credits Demo
@@ -13470,7 +13487,11 @@ AddMonster:
         iny4            ;next MonsterSlots entry
         sta MonsterSlots::ID,Y
         sta $0E		;saved monster name ID
+.if ::ULTIMATE
+        lda MonsterNameID+1,X		;this slot's name high byte
+.else
         lda BattleMonsterID+1		;copy boss byte
+.endif
         sta MonsterSlots::ID+1,Y
 AddCount:
         clc
@@ -16075,7 +16096,11 @@ _6C17:
         sty $10			;$7B2C*12, this saved var isn't used
         lda Param1
         bpl :+
+.if ::ULTIMATE
+        lda a:.loword(ULT_BOSS)
+.else
         lda BattleMonsterID+1
+.endif
         jne Miss
 :       lda Param1
         and #$40
@@ -24841,6 +24866,9 @@ Ret:        rts
 ; d0/0000
 MonsterProp:
         .incbin "monster_prop.dat"
+.if ULTIMATE
+        .incbin "monster_prop_new.dat"             ; Advance's new monsters, 384-511
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -24849,6 +24877,13 @@ MonsterProp:
 ; d0/3000
 BattleProp:
         .incbin "battle_prop.dat"
+.if ULTIMATE
+.segment "battle_hi"
+; per formation: bit 7-i set if slot i's id is 256 + its byte (Advance's new
+; ordinary monsters, SNES 470-494, among SNES ones), 1024 formations
+BattleHiU:
+        .incbin "battle_hi.dat"
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -24857,6 +24892,9 @@ BattleProp:
 ; d0/5000
 MonsterItem:
         .incbin "monster_item.dat"
+.if ULTIMATE
+        .incbin "monster_item_new.dat"             ; Advance's new monsters, 384-511
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -24865,6 +24903,9 @@ MonsterItem:
 ; d0/5600
 MonsterControl:
         .incbin "monster_control.dat"
+.if ULTIMATE
+        .incbin "monster_control_new.dat"             ; Advance's new monsters, 384-511
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -24886,6 +24927,9 @@ MonsterPos:
 ; d0/9900
 MonsterSpecialProp:
         .incbin "monster_special_prop.dat"
+.if ULTIMATE
+        .incbin "monster_special_new.dat"             ; Advance's new monsters, 384-511
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -27045,6 +27089,7 @@ UTA_ANIM        = ULT_SAVE + $9A        ; animation (spell id, $FC $07)
 UTA_MT          = ULT_SAVE + $9B        ; monster targets
 UTA_PT          = ULT_SAVE + $9C        ; party targets
 UTA_ACTOR       = ULT_SAVE + $9D        ; who acts
+ULT_BOSS        = ULT_SAVE + $A6        ; 1 in a boss battle (formation flag $20)
 ; A (8-bit) to X with the high byte of C cleared
 .macro tax8
         xba
@@ -29232,6 +29277,89 @@ UltTimerAction:
         shorta
         rts
 
+
+; ---------------------------------------------------------------------------
+; Advance's new monsters (P4): SNES ids 384-511 (docs/gba_map.md)
+
+; [ battle start: monster ids and stats ]
+; as the SNES, but the high byte is per slot: the formation's boss flag or
+; the slot's bit in BattleHiU (bit 7 = slot 0: Advance's new ordinary
+; monsters, SNES 470-494); stats from MonsterProp's 512 records (bosses at
+; +$2000); ULT_BOSS for the SNES's "slot 0 is a boss" tests
+MonsterInit_ext:
+        php
+        shorta
+        longi
+        lda #0
+        xba
+        lda EncounterInfo::Flags
+        and #$20
+        beq :+
+        lda #1
+:       sta f:ULT_BOSS
+        longa
+        lda EncounterIndex
+        tax
+        shorta
+        lda f:BattleHiU,X
+        sta $0f                         ; slot bits
+        ldx #0                          ; slot * 2
+        ldy #0                          ; slot
+@id:    asl $0f
+        lda #0
+        rol
+        ora f:ULT_BOSS
+        sta $10                         ; this slot's high byte
+        lda EncounterInfo::MonsterID,Y
+        sta BattleMonsterID,X
+        cmp #$ff
+        bne :+
+        sta BattleMonsterID+1,X
+        bra @nid
+:       lda $10
+        sta BattleMonsterID+1,X
+@nid:   inx
+        inx
+        iny
+        cpy #8
+        bne @id
+        ldy #0                          ; slot * 2
+@st:    lda BattleMonsterID+1,Y         ; record = id, + 256 if high
+        beq :+
+        lda #1
+:       xba
+        lda BattleMonsterID,Y
+        longa
+        asl
+        asl
+        asl
+        asl
+        asl
+        sta $12                         ; record * 32
+        tya
+        sta $14                         ; slot * 2
+        asl
+        asl
+        asl
+        asl
+        tay                             ; MonsterStats + slot * 32
+        ldx $12
+        shorta
+        lda #$20
+        sta $10
+:       lda f:MonsterProp,X
+        sta MonsterStats,Y
+        inx
+        iny
+        dec $10
+        bne :-
+        ldy $14
+        iny
+        iny
+        cpy #16
+        bne @st
+        plp
+        rtl
 
 ; not ported yet: do nothing, as attack type $7F
 CmdNotYet:

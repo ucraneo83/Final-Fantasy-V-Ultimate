@@ -140,6 +140,13 @@ $(GBA_BUILD)/battle_char_new.4bpp $(GBA_BUILD)/battle_char_pal_new.pal &: $(GBA_
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_sprites.py $(GBA_ROM) $(GBA_BUILD) src/gfx/battle_char_gfx/gfx_0040.4bpp src/gfx/battle_char_pal/pal_0040.pal
 
+# Advance's new monsters as SNES ids 384-511 (P4): records and formation bits
+MONSTER_NEW = $(foreach N,monster_prop_new monster_item_new monster_control_new monster_special_new battle_hi,$(GBA_BUILD)/$(N).dat)
+$(OBJ_DIR)/battle-ult.o: $(MONSTER_NEW)
+$(MONSTER_NEW) &: $(GBA_ROM) tools/gba_monsters.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_monsters.py $(GBA_ROM) $(GBA_BUILD)
+
 # english name tables (fixed-length, short) and full names
 ULT_NAMES = item_name magic_name attack_name monster_name monster_special_name status_name battle_cmd_name passive_ability_name special_ability_name job_name char_name shop_name
 ULT_NAME_DATS = $(foreach N,$(ULT_NAMES),$(GBA_BUILD)/$(N)_ult.dat)
