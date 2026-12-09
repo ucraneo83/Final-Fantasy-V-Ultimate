@@ -557,3 +557,30 @@ Plan: docs/plan.md.
   Neo Exdeath's (31). 32 of 34 now Advance's.
 - Tested: a forced battle on each of the seven, the picture whole and
   still after 120 frames; the deck (18) unchanged and animated.
+
+## P5.4: access to the new areas (in progress, 2026-12-09)
+- Advance's way in, from its data: flags $0217 and $0218 (set by two
+  moogle events, 1547/1548, "Kupo! Kupo! ... Are you thanking us?") arm
+  two triggers. Tested with the flags poked:
+  - Sealed Castle 1F (map 319) at (13,12), just inside the door: event
+    2065, "I heard there was an earthquake down south! ..." (sets $021D).
+  - Sea floor (world map 4) at (161,243), in the submarine (vehicle set):
+    event 2063 plays: the submarine, "Geh--some incredible force is coming
+    up from the sea floor!", the sea floor with the new shape, a red alarm,
+    "Urg... It's like time and space are being twisted! It's sucking us
+    in!", "You've finally arrived...", "Come on, let's check it out."; it
+    ends in map 343, as Advance's script does (sets $021C).
+- Into the Sealed Temple (map 512): event 1956, from the yes/no of NPC
+  script 119 in Zok's House (map 39, the man whose wife saw a dragon) or
+  script 938 on map 518. Not yet run: the NPC wanders and the harness
+  cannot face it reliably.
+- Dark Arts fortune tellers ($EC): Quelb's werewolves (map 281, scripts
+  686-690, events 2099-2105) and the throne room of map 300 (script 605,
+  event 2198); hidden until their NPC switches (switch = script number,
+  low bit first, $0A54) are on. Shown with the switches poked; not yet
+  spoken to (they wander too).
+- NPC records (7 bytes): script (14 bits), graphic, x, y (low 6 bits),
+  movement, palette/flags. (An earlier note here read x and y from bytes
+  2-3.)
+- Fixed on the way: map titles showed the previous page's letters after
+  the title (padded with blanks now).
