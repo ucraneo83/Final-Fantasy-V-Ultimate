@@ -803,3 +803,13 @@ Not done:
     black (event-only rooms probably: not looked at in the SNES either).
   Not judged by this sweep: dialogue, NPCs, events, music. The sweep
   scripts are test/map_sweep.lua and test/map_positions.py (test/README.md).
+
+- P8 dialogue sweep (2026-12-09, test/dialogue_sweep.py, static): all 2,300
+  imported dialogue entries parse to their end; every code is a control
+  code or a glyph of the dialogue font (nothing outside the FF5U charmap
+  except the em dash $C7); no line over 208 px or 59 bytes. Entries with
+  the same pointer (9-12 and 13; 180 and 181, whose Advance text 267 is
+  empty and whose Japanese text is the same "Kweh!") share one text on
+  purpose. Not covered: how the lines look in the box (wrapping,
+  portraits), and the battle, menu and map-title text, which their own
+  importers build.
