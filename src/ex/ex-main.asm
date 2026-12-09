@@ -274,6 +274,7 @@ DlgEnPtrs:
 ; japanese 96 - 6 x characters), page at DLG_BUF ending with $00
 
 MAP_TITLE_AREA  = 192
+MAP_TITLE_PAD   = 40                    ; characters (blanks after the title)
 
 .a8
 .i16
@@ -309,7 +310,17 @@ MAP_TITLE_AREA  = 192
         iny
         cpy     #DLG_LINE - 1
         bne     @copy
-@end:   lda     #0
+; blanks after the title (not counted in its width): the title window's
+; tile columns past the text are drawn from them, not from an old page
+@end:   cpy     #MAP_TITLE_PAD
+        bcs     :+
+        lda     #$ff
+        sta     DLG_BUF,y
+        lda     #0
+        sta     DLG_DAKUTEN,y
+        iny
+        bra     @end
+:       lda     #0
         sta     DLG_BUF,y
         longa
         lda     $0d
