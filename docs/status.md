@@ -787,3 +787,19 @@ Not done:
 - Known open items: the $F2 meaning (the Sealed Temple door skips the
   hordes), Advance's own Config layout and field-menu layouts (P6 extras),
   the audio of the movies, the real-hardware behaviour of MSU-1.
+
+- P8 map sweep (2026-12-09): all 542 maps (5-546) loaded one by one from
+  the same New Game state with a warp helper in the harness (write the
+  map to $0AD4/$0AD6, the position to $0AD8/$0AD9/$1088/$1089 and call
+  LoadMapNoFade from the field loop top; the position is a destination of
+  an entrance trigger leading to the map, (8,8) for the 69 maps no
+  entrance leads to). 100 frames after the load, one screenshot a map:
+  - no crash: the CPU never ended in a BRK loop or stopped;
+  - 22 maps came back to the world map (the (8,8) fallback of maps without
+    an entrance: 41, 42, 105, 117, 122, 212, 232, 253, 254, 293, 297, 312,
+    325, 356, 364, 464, 465, 505-509) and show the ocean;
+  - the dark pictures at 100 frames were fades (46 maps; all but 13, 14,
+    371 and 526 show a map after 400 frames). Maps 13, 14, 371 and 526 stay
+    black (event-only rooms probably: not looked at in the SNES either).
+  Not judged by this sweep: dialogue, NPCs, events, music. The sweep
+  scripts are test/map_sweep.lua and test/map_positions.py (test/README.md).

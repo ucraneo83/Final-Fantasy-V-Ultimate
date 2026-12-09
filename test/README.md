@@ -46,3 +46,18 @@ Runs two ROMs with the same input and compares every screenshot:
   meteor site at frame 21200; from a state saved there, poking $0AD4-$0AD7
   (map), $1088/$1089 (x, y) and $6E = 1 while walking loads any map.
   States saved in a cutscene (the meteor scene) do not resume.
+
+## Map sweep (P8)
+
+`test/map_sweep.lua` loads every map from one savestate (taken in the field
+loop, e.g. the New Game meteor/world state) and takes a screenshot of each:
+
+    python3 test/map_positions.py rom/ff5-ult.sfc F31800 > pos.txt
+    OUT=out LOAD=state.mss MAPS=5-546 WAIT=100 POSFILE=pos.txt \
+        FIELDLOOP=<FieldLoop hex> LOADMAP=<LoadMapNoFade hex> \
+        mesenh <home> rom/ff5-ult.sfc test/map_sweep.lua 3000
+
+`out/sweep.txt` lists the pc after each load (a BRK loop in a low bank is
+logged as CRASH) and the live map index (0 = came back to the world map).
+The addresses are in `rom/ff5-ult.dbg` (`FieldLoop`, `LoadMapNoFade`,
+`EntranceTriggerPtrs`). Run several jobs with different `MAPS` ranges.
