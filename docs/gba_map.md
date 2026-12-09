@@ -340,3 +340,9 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
   bosses map there as they are (384 + k - $80 ... 469), the 25 new
   ordinary monsters after them (470-494), which needs a per-slot high bit
   for formations mixing them with SNES monsters.
+- Monster graphics: not found yet. Ruled out: the SNES Goblin's tiles (3bpp
+  as 4bpp) are in no LZ77 block nor raw; 0x11795C (725 pointers to
+  type-1 LZ77 tile blocks) is attack animation graphics; 0x146AA8 is
+  12-byte records (not a bestiary). Next: trace the battle loader (records
+  read at 0x082160, battle ids at +0x103CA) or run Advance to a battle in
+  the harness and follow the DMA to VRAM.

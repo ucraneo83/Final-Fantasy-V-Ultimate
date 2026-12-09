@@ -375,8 +375,10 @@ Plan: docs/plan.md.
   and back attacks, attacks that miss bosses) read ULT_BOSS, the formation
   flag; name ids per slot.
 - Graphics: the Cloister rematches use their SNES bosses' graphics (as
-  Advance); the truly new monsters use stand-ins (GFX_STANDIN) until
-  Advance's graphics are converted.
+  Advance); the truly new monsters use stand-ins (GFX_STANDIN: Omega for
+  Omega Mk.II, Shinryu for Neo Shinryu, ...) until Advance's graphics are
+  found and converted (docs/gba_map.md: not found yet).
+- Next: Advance's monster graphics; the formations $200-$245 with P5.
 - Tested: Goblins and Wing Raptor load as before; Omega Mk.II (386,
   formation poked) has 65000 HP, its name, casts Barrier Change and
   defeats a level 1 Bartz.
