@@ -218,6 +218,17 @@ def main():
     lines.append("OldNameU:")
     for k in range(0, 256, 16):
         lines.append("        .byte   " + ",".join(f"${b:02x}" for b in old[k:k + 16]))
+    # key item names (the menu's Rare list, 32 slots of 8 like the Japanese
+    # KeyItemName): slot n is GBA text 5550 + n (Galuf's Bangle = 8 ...
+    # Splinter = 31); full names through VwfLongTbl where they fit
+    lines.append("KeyItemNameU:")
+    for n in range(32):
+        en = gba_str(5550 + n)
+        short = shorten(en, 8) if en else ""
+        body = enc(short)
+        if en and short != en:
+            pairs[body] = enc(en)
+        lines.append("        .byte   " + ",".join(f"${b:02x}" for b in body + b"\xff" * (8 - len(body))))
     lines.append("BtlLabelTiles:")
     lines.append("        .byte   " + ",".join(f"${b:02x}" for b in lab))
     lines.append("CondemnName9:")

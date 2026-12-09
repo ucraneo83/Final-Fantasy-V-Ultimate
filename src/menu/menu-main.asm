@@ -24,7 +24,7 @@ inc_lang "text/ability_desc_%s.inc"
 .import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .import SaveSram_ext, LoadSram_ext, GetJobData_ext, SetJobData_ext, JobName26
 .import AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU, JobCursorU
-.import JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl
+.import JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, KeyItemNameU
 .import UltJobAbilityPtrs, UltJobAbilityCount
 .endif
 .import ExecSound_ext, _c10009
@@ -5511,9 +5511,15 @@ _c74a:  phy
         tya
         asl3
         clc
+.if ULTIMATE
+        adc #near KeyItemNameU          ; Advance's names (gba_names.py)
+        tay
+        lda #make_word 8, ^KeyItemNameU
+.else
         adc #near KeyItemName
         tay
         lda #make_word 8, ^KeyItemName
+.endif
 .endif
         jsr _c2e59d
 _c776:  ply

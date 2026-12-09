@@ -613,8 +613,9 @@ Plan: docs/plan.md.
   powers".)
 - The menus showed a glyph instead of the job name: the Float status icon
   ($051A bit 3 in that save; the SNES draws status icons $3A-$41 there).
-  Correct, but those codes were in the field menus' VWF pool; now kept out
-  (pool 286 -> 278).
+  Correct. Those codes are also in the field menus' VWF pool (used only
+  after its first 128 tiles); taking them out broke the Rare list (pool
+  tiles written past a run, not understood), so it was reverted. Open.
 - $F2 (condition 742, map 543 at 39,4): decides between event 2057 (the
   Sealed Temple's hordes beaten: "you may pass to the Cloister of the
   Dead", sets $021A) and 2058 (clears $0220: fight again, "in one fell
@@ -622,3 +623,11 @@ Plan: docs/plan.md.
   always taken. Left for P8.
 - Harness: a run that LOADs a state writes that state's battery RAM to
   Saves/<rom>.srm on exit; copy a real save back before loading it.
+- Menus, leftover Japanese strings (Ultimate builds without LANG_EN, so
+  any `.if LANG_EN` data with no ULTIMATE branch is the Japanese one):
+  the job level label "Lv" (was L + the Japanese small v $35) and the key
+  item names of the Rare list (were Japanese kana): now Advance's (GBA
+  texts 5550 + slot; 8 cells, full names where they fit). Tested with the
+  side-quests save: Galuf's Bangle, Pendant x2, Whisperweed, Sealed Tome,
+  World Map ("Guardian Branch" stays "GrdnBrnc": 8 cells). Only other such
+  string: _c0f7a8 ("anything", kana, at the optimize/equip screen).

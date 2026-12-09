@@ -13,9 +13,8 @@
 ; english build. A string is cut into runs of letters (two spaces end a run,
 ; so columns stay lined up; icons, gauges and frame pieces stay 8x8 tiles);
 ; each run is drawn in the GBA menu font (tools/gba_menu_vwf_font.py) into
-; its own tiles from a pool of 278 (bg tiles $100-$17f, unused by every
-; menu screen, then 150 tiles of the 8x8 font's letter codes (not the
-; status icons $3a-$41), which the
+; its own tiles from a pool of 286 (bg tiles $100-$17f, unused by every
+; menu screen, then the 158 tiles of the 8x8 font's letter codes, which the
 ; proportional menus never show; on the name-entry screen, whose letter grid
 ; needs them, only the first 128) and its cells point at them; cells it no
 ; longer needs are blank. The cell count is the string's, so the layout of
@@ -48,7 +47,7 @@ VWF_Q_SIZE      = $0400
 VWF_LONG        = $ff00                 ; full name being drawn (64 codes)
 
 VWF_RUNS        = 96
-VWF_POOL        = 278
+VWF_POOL        = 286
 VWF_POOL_SMALL  = 128                   ; name entry: no letter tiles
 VWF_CHR         = $7000                 ; menu bg chr base (vram words)
 VWF_NMI_MAX     = 128                   ; tiles per frame (2 KB)
@@ -1140,11 +1139,8 @@ VwfPoolTile:
         .repeat 128, i
         .word   $0100 + i
         .endrep
-        .repeat $1a, i                  ; $20-$39
+        .repeat $33, i                  ; $20-$52
         .word   $20 + i
-        .endrep
-        .repeat $11, i                  ; $42-$52 ($3a-$41: the status
-        .word   $42 + i                 ; icons the menus show)
         .endrep
         .repeat $65, i                  ; $60-$c4
         .word   $60 + i
@@ -1156,24 +1152,18 @@ VwfTileIdx:
         .repeat $20
         .word   0
         .endrep
-        .repeat $1a, i                  ; $20-$39: 128 + i
+        .repeat $33, i                  ; $20-$52: 128 + i
         .word   129 + i
-        .endrep
-        .repeat 8                       ; $3a-$41: status icons
-        .word   0
-        .endrep
-        .repeat $11, i                  ; $42-$52: 154 + i
-        .word   155 + i
         .endrep
         .repeat $0d                     ; $53-$5f: digits, m h p
         .word   0
         .endrep
-        .repeat $65, i                  ; $60-$c4: 171 + i
-        .word   172 + i
+        .repeat $65, i                  ; $60-$c4: 179 + i
+        .word   180 + i
         .endrep
-        .word   0, 273, 0, 274, 0, 275, 0, 276 ; $c5-$cc
+        .word   0, 281, 0, 282, 0, 283, 0, 284 ; $c5-$cc
         .word   0, 0, 0                 ; $cd-$cf
-        .word   277, 278                ; $d0 $d1
+        .word   285, 286                ; $d0 $d1
         .repeat $2e                     ; $d2-$ff
         .word   0
         .endrep
