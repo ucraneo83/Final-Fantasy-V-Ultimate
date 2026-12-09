@@ -7346,6 +7346,9 @@ _c1335d:
 .endif
         ldx     $bca6
         lda     f:BattleBGProp+7,x   ; palette animation
+.if ULTIMATE
+        jsl     BattleBGUAnim_ext       ; advance's art: none
+.endif
         sta     $f8bd
         asl
         tax
@@ -7358,6 +7361,9 @@ _c1335d:
         stz     $f8c2
         ldx     $bca6
         lda     f:BattleBGProp+6,x   ; bg animation
+.if ULTIMATE
+        jsl     BattleBGUAnim0_ext      ; advance's art: 0 (none)
+.endif
         asl
         tax
         lda     f:BattleBGAnimPtrs,x   ; pointer to bg animation
@@ -37710,6 +37716,39 @@ BattleBGU_ext:
         bne     :-
         shorta0
         sec
+        rtl
+
+; [ battle bg animations: none with advance's art (it has none) ]
+; a8: the SNES's animation for this background; out: a = $ff if advance's
+; art is loaded (BattleBGUPtrs entry not 0)
+BattleBGUAnim0_ext:
+        jsl     BattleBGUAnim_ext       ; tile animation 0: no tiles change
+        cmp     #$ff
+        bne     :+
+        lda     #0
+:       rtl
+
+BattleBGUAnim_ext:
+        pha
+        longa
+        lda     $bca6
+        lsr3
+        pha
+        asl
+        clc
+        adc     1,s
+        tax
+        pla
+        lda     f:BattleBGUPtrs,x
+        ora     f:BattleBGUPtrs+1,x
+        tax                             ; (flags of the pointer)
+        shorta0
+        cpx     #0
+        beq     :+
+        pla
+        lda     #$ff
+        rtl
+:       pla
         rtl
 
 ; a <- bank, x = source, y = vram, $70 = size: as _c13725 (queued while

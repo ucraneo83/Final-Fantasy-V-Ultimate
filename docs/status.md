@@ -542,3 +542,18 @@ Plan: docs/plan.md.
 - Also checked: Mix (two-item list, second cursor), the row/defend
   window, target selection, closing the item list (blank text for a frame
   at most, never wrong letters). Old/new comparison against 026b53c.
+
+## P5b: the animated backgrounds (2026-12-09)
+- Advance's battle backgrounds do not animate: its loader (0x08083928,
+  the table at 0x081305F8) sets up no tile or palette animation; its one
+  per-frame task mirrors the tilemap for back attacks; background 31 (Neo
+  Exdeath) is a 32 x 32 special case. So the backgrounds the SNES animates
+  are converted as well (beach 4, water 7, 23, torch halls 11, 20, 26,
+  machinery 22), and with Advance's art loaded the SNES's tile and palette
+  animation is off (`BattleBGUAnim_ext`, `BattleBGUAnim0_ext`; bank C1 has
+  3 bytes left).
+- Kept as SNES art: the airship deck (18; its fine lines do not survive
+  208 tiles, and the SNES's own is close to Advance's and animated) and
+  Neo Exdeath's (31). 32 of 34 now Advance's.
+- Tested: a forced battle on each of the seven, the picture whole and
+  still after 120 frames; the deck (18) unchanged and animated.

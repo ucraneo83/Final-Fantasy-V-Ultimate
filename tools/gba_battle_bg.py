@@ -20,8 +20,13 @@ So each background is reduced:
 - its 640 tiles become 208 (k-medoids on the quantized tiles, each map entry
   takes the nearest one in any of its four flips).
 
-Backgrounds with SNES tile or palette animation (4, 7, 11, 18, 20, 22, 23,
-26) and Neo Exdeath's (31) keep the SNES's art.
+Advance's backgrounds are still pictures (its loader sets up no tile or
+palette animation, only the back-attack mirror), so the eight the SNES
+animates (4, 7, 11, 20, 22, 23, 26) are converted too and the SNES's
+animation is turned off for them (BattleBGUAnim_ext). Kept as the SNES's
+art: the airship deck (18: its fine lines do not survive 208 tiles, and
+the SNES's own is close to Advance's and animated) and Neo Exdeath's (31,
+Advance's 32 x 32 special case).
 
 Outputs battle_bg_u.dat (records: 256 SNES 4bpp tiles, 640 tilemap words
 ready for VRAM, 2 x 16 colours) and battle_bg_u.inc (BattleBGU pointers, 0
@@ -35,7 +40,7 @@ import numpy as np
 
 TABLE = 0x1305F8
 COUNT = 34
-KEEP_SNES = {4, 7, 11, 18, 20, 22, 23, 26, 31}
+KEEP_SNES = {18, 31}
 NTILES = 208
 RECORD = 256 * 32 + 640 * 2 + 64
 
