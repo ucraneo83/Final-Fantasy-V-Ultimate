@@ -859,3 +859,8 @@ Not done:
   R/G/B, their gauges _c0f0bd and cursor stops); the window's uneven row
   heights leave B 4 px lower than the R-G step (fixed by the single-spaced
   GBA layout later). Sliders tested.
+
+- Config rows evenly spaced: the screen's v-scroll table (_c3b93e; each run
+  of lines scrolls the bg 4 lines further) now has a run boundary in every
+  row gap, so all 11 rows (Battle Mode to B) are 12 px apart; cursor stops
+  34 + 12 x row. Tested: every row, the cursor on each.

@@ -15413,6 +15413,22 @@ _c3aa26:
 ; c3/aa38
 _c3aa38:
         .word   $0180
+.if ULTIMATE
+; rows 12 px apart (_c3b93e); rows 9-10 (controller) not shown
+        .byte   $20,$01,$68,$22,$00,$01,$0e,$0d
+        .byte   $20,$02,$68,$2e,$00,$02,$0e,$0d
+        .byte   $20,$03,$68,$3a,$01,$03,$0e,$0d
+        .byte   $20,$04,$68,$46,$02,$04,$0e,$0d
+        .byte   $20,$05,$68,$52,$03,$05,$0e,$0d
+        .byte   $20,$06,$68,$5e,$04,$06,$0e,$0d
+        .byte   $20,$07,$68,$6a,$05,$07,$0e,$0d
+        .byte   $20,$08,$68,$76,$06,$0a,$0e,$0d
+        .byte   $20,$09,$68,$82,$07,$09,$0e,$0d
+        .byte   $20,$0a,$68,$82,$08,$0a,$0e,$0d
+        .byte   $20,$0b,$68,$82,$07,$0b,$0e,$0d
+        .byte   $20,$0c,$68,$8e,$0a,$0c,$0e,$0d
+        .byte   $20,$0d,$68,$9a,$0b,$0c,$0e,$0d
+.else
         .byte   $20,$01,$68,$22,$00,$01,$0e,$0d
         .byte   $20,$02,$68,$32,$00,$02,$0e,$0d
         .byte   $20,$03,$68,$42,$01,$03,$0e,$0d
@@ -15420,21 +15436,10 @@ _c3aa38:
         .byte   $20,$05,$68,$5a,$03,$05,$0e,$0d
         .byte   $20,$06,$68,$6a,$04,$06,$0e,$0d
         .byte   $20,$07,$68,$76,$05,$07,$0e,$0d
-.if ULTIMATE
-        .byte   $20,$08,$68,$82,$06,$0a,$0e,$0d ; down: window color (no controller rows)
-        .byte   $20,$09,$68,$92,$07,$09,$0e,$0d
-        .byte   $20,$0a,$68,$9e,$08,$0a,$0e,$0d
-        .byte   $20,$0b,$68,$92,$07,$0b,$0e,$0d ; up: auto-dash; R two rows up
-.else
         .byte   $20,$08,$68,$82,$06,$08,$0e,$0d
         .byte   $20,$09,$68,$92,$07,$09,$0e,$0d
         .byte   $20,$0a,$68,$9e,$08,$0a,$0e,$0d
         .byte   $20,$0b,$68,$ae,$09,$0b,$0e,$0d
-.endif
-.if ULTIMATE
-        .byte   $20,$0c,$68,$9e,$0a,$0c,$0e,$0d ; G, B two rows up
-        .byte   $20,$0d,$68,$ae,$0b,$0c,$0e,$0d
-.else
         .byte   $20,$0c,$68,$ba,$0a,$0c,$0e,$0d
         .byte   $20,$0d,$68,$c6,$0b,$0c,$0e,$0d
 .endif
@@ -16699,7 +16704,17 @@ _c3b935:
 
 ; c3/b93e
 _c3b93e:
+.if ULTIMATE
+; every row 12 px apart: each run of lines scrolls the bg 4 lines further,
+; so a run boundary in every row gap (rows 16 px apart in the bg) makes
+; 12 px steps; the first three runs (title window) as the SNES; then the
+; first row's run (to screen line 44), nine rows of 12, and the rest
+        .byte   $07,$04,$14,$0d
+        .byte   $0c,$0c,$0c,$0c,$0c,$0c,$0c,$0c,$0c
+        .byte   $48,$00
+.else
         .byte   $07,$04,$14,$2c,$0c,$1c,$0c,$1c,$1c,$0c,$1c,$00
+.endif
 
 ; ---------------------------------------------------------------------------
 
