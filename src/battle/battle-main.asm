@@ -9847,11 +9847,16 @@ ApplyStatus:
         asl
         tay
         shorta0
+.if ::ULTIMATE
+        jsl AIScriptPtr_ext	;ids 384-511: Advance's scripts (bank F0)
+        .res 5, $ea
+.else
         lda [$20],Y		;$D09C00, ROMAIScriptOffsets
         sta $1C
         iny
         lda [$20],Y
         sta $1D
+.endif
         ldx #$0654
         stx $2A
         ldx $12			;current monster index
@@ -24878,6 +24883,8 @@ MonsterProp:
 BattleProp:
         .incbin "battle_prop.dat"
 .if ULTIMATE
+.segment "monster_ai_ult"
+.include "monster_ai_new.asm"            ; Advance's AI, monsters 384-511
 .segment "battle_hi"
 ; per formation: bit 7-i set if slot i's id is 256 + its byte (Advance's new
 ; ordinary monsters, SNES 470-494, among SNES ones), 1024 formations
@@ -29280,6 +29287,33 @@ UltTimerAction:
 
 ; ---------------------------------------------------------------------------
 ; Advance's new monsters (P4): SNES ids 384-511 (docs/gba_map.md)
+
+; [ battle start: the AI script of the monster whose id * 2 is Y: $1C-$1E ]
+; ids 384-511 from AIScriptU (Advance's scripts, tools/gba_monsters.py)
+AIScriptPtr_ext:
+        cpy #384*2
+        bcc @snes
+        cpy #512*2
+        bcc @new                        ; (empty slots, $FFFF: as the SNES)
+@snes:  lda [$20],Y
+        sta $1C
+        iny
+        lda [$20],Y
+        sta $1D
+        lda #^AIScriptPtr
+        sta $1E
+        rtl
+@new:   longa
+        tya
+        sec
+        sbc #384*2
+        tax
+        lda f:AIScriptU,X
+        sta $1C
+        shorta
+        lda #^AIScriptU
+        sta $1E
+        rtl
 
 ; [ battle start: monster ids and stats ]
 ; as the SNES, but the high byte is per slot: the formation's boss flag or

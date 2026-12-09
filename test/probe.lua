@@ -11,6 +11,7 @@
 -- MEM     memory type name for POKE/DUMP (default snesWorkRam / gbaExtWorkRam)
 -- DUMP    "addr:len,..." (hex) memory dumped to log.txt at END
 -- WATCH   "addr,..." (hex, MEM) values logged whenever they change
+-- WRITES  "addr,..." (hex, SNES bus) each write logged with the writer's pc
 -- PRGPOKE "romoffset=hexbytes,..." written to the ROM at the first frame
 -- SAVE    "frame:file" writes a savestate at that frame
 -- LOAD    "file" loads a savestate at the first frame (frames count from 1 again)
@@ -61,6 +62,15 @@ end
 
 local frame = 0
 local traced = 0
+-- WRITES "addr,..." (hex, SNES bus): every write logged with the writer's pc
+for _, e in ipairs(split(env("WRITES", ""), ",")) do
+  local wa = tonumber(e, 16)
+  emu.addMemoryCallback(function(addr, value)
+    local st = emu.getState()
+    log(string.format("f%05d write %06X=%02X pc=%02X%04X", frame, addr, value, st["cpu.k"], st["cpu.pc"]))
+  end, emu.callbackType.write, wa, wa, emu.cpuType.snes)
+end
+
 for _, e in ipairs(split(env("TRACE", ""), ",")) do
   local nm, a = e:match("([^=]+)=(%x+)")
   emu.addMemoryCallback(function()

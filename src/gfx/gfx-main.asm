@@ -277,10 +277,22 @@ BattleCharPal:
 
 ; ------------------------------------------------------------------------------
 
+.if ULTIMATE
+; 512 records in bank F0 (Advance's new monsters 384-511, P4: tools/
+; gba_monsters.py copies these 384 and adds 128)
+.export MonsterGfxProp
+.pushseg
+.segment "monster_gfxprop_ult"
+MonsterGfxProp:
+        .incbin "monster_gfxprop_u.dat"
+.popseg
+MonsterGfxPropSNES:
+.else
 .export MonsterGfxProp
 
 ; d4/b180
 MonsterGfxProp:
+.endif
         .byte   $00,$00,$00,$00,$00
         .byte   $80,$44,$40,$02,$01
         .byte   $80,$74,$00,$03,$02

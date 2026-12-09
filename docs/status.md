@@ -356,3 +356,28 @@ Plan: docs/plan.md.
   table; CastSpell shows no AttackMessageTbl message for Advance's special
   abilities ($69 and up: those IDs are magic messages). Tested: Buckshot +
   Flame Scroll, "Flame Shot" with Firaga, three Goblins killed.
+
+## P4: Advance's new monsters (in progress, 2026-12-09)
+- SNES ids 384-511 hold Advance's new monsters (docs/gba_map.md): its new
+  bosses (boss flag + $80-$D5, as it numbers them) at 384-469, its 25 new
+  ordinary monsters (ids 256-280) at 470-494. tools/gba_monsters.py builds
+  their stats, items, Control commands, special attacks, AI scripts (its
+  format converted: $FC random choices, struct offsets +6; the converter
+  reproduces 382 of the SNES's 383 scripts byte for byte, the other shares
+  its tail with the next one) and graphics properties at build.
+- The monster tables (stats, items, Control, special attacks, short names,
+  graphics properties) hold 512 records in bank F0; bank D0 keeps its SNES
+  addresses. AI scripts of 384-511 in bank F0 (AIScriptPtr_ext).
+- Battle start (MonsterInit_ext): the id's high byte is per slot (the
+  boss flag, or BattleHiU's bit for Advance's new ordinary monsters among
+  SNES ones); the stats come from each slot's own record (the SNES took
+  slot 0's table for all); the SNES's "slot 0 is a boss" tests (preemptive
+  and back attacks, attacks that miss bosses) read ULT_BOSS, the formation
+  flag; name ids per slot.
+- Graphics: the Cloister rematches use their SNES bosses' graphics (as
+  Advance); the truly new monsters use stand-ins (GFX_STANDIN) until
+  Advance's graphics are converted.
+- Tested: Goblins and Wing Raptor load as before; Omega Mk.II (386,
+  formation poked) has 65000 HP, its name, casts Barrier Change and
+  defeats a level 1 Bartz.
+- Harness: WRITES logs each write to an address with the writer's pc.

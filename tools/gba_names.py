@@ -136,11 +136,13 @@ def main():
         # Advance's new commands ($60-$62) and passives ($A1-$A6) (P3a): the
         # 99 command and 39 passive names in the fixed layout, for bank D1's
         # free space (*_ult_ex.dat); their full names follow in the lists
+        # Advance's new monsters (P4): names 384-404, ids up to 511
         extra = {"battle_cmd_name": range(len(js["text"]), 0x63),
-                 "passive_ability_name": range(len(js["text"]), 0x27)}.get(name, ())
+                 "passive_ability_name": range(len(js["text"]), 0x27),
+                 "monster_name": range(len(js["text"]), 512)}.get(name, ())
         if extra:
             for i in extra:
-                en = gba_str(fn(i))
+                en = gba_str(fn(i)) if name != "monster_name" or i <= 404 else ""
                 short = shorten(en, size)
                 body = enc(short)
                 data += body + b"\xff" * (size - len(body))

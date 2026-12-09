@@ -69,7 +69,7 @@ Dlg:
 .else
 MonsterName:
 .if ULTIMATE
-        .incbin "monster_name_ult.dat"         ; tools/gba_names.py (build/gba)
+        .incbin "monster_name_ult_ex.dat"      ; tools/gba_names.py (build/gba), 512
 .else
         .incbin "monster_name_jp.dat"
 .endif
