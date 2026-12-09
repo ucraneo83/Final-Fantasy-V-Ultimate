@@ -356,7 +356,16 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
 - SNES side: MapProp is read as map index x 26 (bank CE has room after it
   since the monster palettes moved); layers are 10-bit tilemap ids into 323
   SNES-LZ tilemaps (SubTilemapPtrs).
-- Tilemaps: not found yet. Not GBA LZ77 nor raw copies of the SNES's
-  decompressed 64 x 64 layers (32-byte matches were coincidences); no
-  pointer or offset table of ~400 entries. Next: follow the loader from
-  +0x1010 (layer bytes 12-14) to the tilemap reader.
+- Tilemaps: the layer reader (0x0655E4) takes the 10-bit layer id - 1 from
+  the copied record (+0x101C) to 0x02ADB4, which reads a pointer from a
+  table built in EWRAM at 0x020000A4 during the map load (empty again by
+  the end of the frame) and decompresses it with 0x08000E30 (Thumb, a
+  custom format: header byte $70 and a 24-bit size, $1000 for a 64 x 64
+  layer; several modes, Huffman-like). The pointers come from the resource
+  table 0x7086AC (549 u32 pointers; 380 entries of type $70, about the
+  SNES's 323 tilemaps plus Advance's new ones; the opening's Tycoon layers
+  are entries 37-39 at 0x2A0CDC, 0x2A0FDC, 0x2A10CC).
+- Next: decompress the $70 entries by running 0x08000E30 in the harness
+  (scratchpad script: set r0 = source, r1 = an EWRAM buffer, lr = a trap
+  address, pc = 0x08000E30 per entry, save the output at the trap), map
+  the entries to layer ids, then convert Advance's new layers to SNES-LZ.

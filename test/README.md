@@ -18,7 +18,8 @@ screenshot is the exact frame), a pad in port 1.
 
 General driver, settings from the environment (see the top of the file):
 `OUT`, `END`, `SHOTS`, `STEP`, `SEQ` (`frame:button+button,...`), `HOLD`,
-`POKE`, `MEM`, `DUMP`, `WATCH`.
+`POKE`, `MEM`, `DUMP`, `WATCH`, `WRITES` (SNES writes with the writer's pc),
+`GTRACE` (GBA: r0-r3 and lr at code addresses).
 
     OUT=out END=1200 SHOTS=900 /home/user/emu/harness/mesenh \
         /home/user/emu/home rom/ff5-ult.sfc test/probe.lua

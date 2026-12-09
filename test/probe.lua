@@ -71,6 +71,19 @@ for _, e in ipairs(split(env("WRITES", ""), ",")) do
   end, emu.callbackType.write, wa, wa, emu.cpuType.snes)
 end
 
+-- GTRACE "name=hexaddr,..." (GBA): logs r0-r3 and lr when the cpu runs there
+for _, e in ipairs(split(env("GTRACE", ""), ",")) do
+  local nm, a = e:match("([^=]+)=(%x+)")
+  emu.addMemoryCallback(function()
+    if traced >= 400 then return end
+    traced = traced + 1
+    local st = emu.getState()
+    local function r(n) return st["cpu.r" .. n] or st[string.format("cpu.r[%d]", n)] or -1 end
+    log(string.format("f%05d %s r0=%08X r1=%08X r2=%08X r3=%08X lr=%08X", frame, nm,
+      r(0), r(1), r(2), r(3), r(14)))
+  end, emu.callbackType.exec, tonumber(a, 16), tonumber(a, 16), emu.cpuType.gba)
+end
+
 for _, e in ipairs(split(env("TRACE", ""), ",")) do
   local nm, a = e:match("([^=]+)=(%x+)")
   emu.addMemoryCallback(function()
