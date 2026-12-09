@@ -345,3 +345,18 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
   by row, empty tiles included) and a palette (header 3, 16 colours); size
   in tiles at 0x145D40 (4 bytes: w, h, flags). Neo Shinryu and Enuo have a
   1 x 1 dummy (drawn another way). 0x11795C is attack animation graphics.
+
+## New maps (P5.2, started 2026-12-09)
+
+- Map properties: 0x136760, 28-byte records (u16 map id, then the SNES's
+  record from byte 2; 497 of the 512 SNES maps identical in their first 26
+  bytes), 547 maps: Advance adds 512-546 (35). Its loader (0x066118)
+  copies the record to RAM (+0x1010 of the field object). Layer ids of the
+  new maps go past the SNES's 323 tilemaps.
+- SNES side: MapProp is read as map index x 26 (bank CE has room after it
+  since the monster palettes moved); layers are 10-bit tilemap ids into 323
+  SNES-LZ tilemaps (SubTilemapPtrs).
+- Tilemaps: not found yet. Not GBA LZ77 nor raw copies of the SNES's
+  decompressed 64 x 64 layers (32-byte matches were coincidences); no
+  pointer or offset table of ~400 entries. Next: follow the loader from
+  +0x1010 (layer bytes 12-14) to the tilemap reader.
