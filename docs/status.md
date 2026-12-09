@@ -642,3 +642,19 @@ Plan: docs/plan.md.
   side-quests save (slot 4): Job -> Butz shows the 26-job grid. A scan of
   every source `.byte` table for raw bank C2 code addresses found no
   other such table (the hits left are plain data).
+- Config screen layout (2026-12-09): "Command Settings" ran into
+  "Standard" and "Unequip" ran past the window. Ultimate only (`.if
+  ULTIMATE` in the tilemap script _c3b66e): the battle sub-labels Speed,
+  Messages, Command Settings and Gauge start at tile 4 (in line with Battle
+  Mode); Command Settings and Gauge put their options at columns 11/18
+  (tools/gba_menu_text.py), so they stay under Active/Wait; Reequip's "All"
+  and "Unequip" move one tile left (tiles 21/24). The cursor hand stays at
+  x $68 (the selected option is shown by its colour), so no cursor data
+  changed. Tested with the side-quests save: every row fits; Reequip set to
+  Unequip highlights it. Advance's own Config layout is still P6.
+- "Any" (_c0f7a8) seen on the Job screen (Freelancer). It came out as
+  "Can EquAny": the label (GBA "Can Equip:") has only 4 tiles before the
+  item field (the Japanese 「そうび：」), so it is now "Equip" (own wording;
+  "Equip:" put its colon into the field). Checked for all 26 jobs: the
+  icons or "Any" follow "Equip" cleanly. Seen on the way: job names cut at
+  7 cells on that line ("Summone", "Red Mag"); not changed.

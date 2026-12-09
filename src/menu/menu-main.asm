@@ -16394,19 +16394,43 @@ _c3b66e:
         .byte   $06,$0e,$00,$17,$01,$07,$04
         .byte   $04,$0b,$00,$18,$03,$00
         .byte   $04,$5c,$00,$04,$06,$00
+.if ULTIMATE
+        .byte   $04,$5e,$00,$04,$08,$00  ; Speed: in line with Battle Mode
+.else
         .byte   $04,$5e,$00,$06,$08,$00
+.endif
         .byte   $04,$61,$00,$0f,$08,$80
         .byte   $04,$60,$00,$0f,$09,$80
+.if ULTIMATE
+        .byte   $04,$5f,$00,$04,$0a,$00  ; Messages
+.else
         .byte   $04,$5f,$00,$06,$0a,$00
+.endif
         .byte   $04,$61,$00,$0f,$0a,$80
+.if ULTIMATE
+        .byte   $04,$62,$00,$04,$0c,$00  ; Command Settings (options at col 11/18)
+.else
         .byte   $04,$62,$00,$06,$0c,$00
+.endif
+.if ULTIMATE
+        .byte   $04,$63,$00,$04,$0e,$00  ; Gauge (options at col 11/18)
+.else
         .byte   $04,$63,$00,$06,$0e,$00
+.endif
         .byte   $04,$64,$00,$04,$10,$00
         .byte   $04,$66,$00,$04,$12,$00
         .byte   $04,$68,$00,$04,$14,$00
         .byte   $04,$18,$00,$0f,$14,$00
+.if ULTIMATE
+        .byte   $04,$19,$00,$15,$14,$00  ; All
+.else
         .byte   $04,$19,$00,$16,$14,$00
+.endif
+.if ULTIMATE
+        .byte   $04,$1a,$00,$18,$14,$00  ; Unequip: inside the window
+.else
         .byte   $04,$1a,$00,$19,$14,$00
+.endif
         .byte   $04,$69,$00,$04,$16,$00
         .byte   $04,$6b,$00,$0f,$18,$00
         .byte   $04,$6c,$00,$04,$1a,$00
