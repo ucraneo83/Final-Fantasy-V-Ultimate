@@ -14423,7 +14423,11 @@ _c0f0a5:
 
 ; c0/f0bd
 _c0f0bd:
+.if ULTIMATE
+        .word   $55a4,$5624,$56a4       ; two rows up (window color moved)
+.else
         .word   $56a4,$5724,$57a4
+.endif
 
 ; c0/f0c3
 _c0f0c3:
@@ -15420,15 +15424,20 @@ _c3aa38:
         .byte   $20,$08,$68,$82,$06,$0a,$0e,$0d ; down: window color (no controller rows)
         .byte   $20,$09,$68,$92,$07,$09,$0e,$0d
         .byte   $20,$0a,$68,$9e,$08,$0a,$0e,$0d
-        .byte   $20,$0b,$68,$ae,$07,$0b,$0e,$0d ; up: auto-dash
+        .byte   $20,$0b,$68,$92,$07,$0b,$0e,$0d ; up: auto-dash; R two rows up
 .else
         .byte   $20,$08,$68,$82,$06,$08,$0e,$0d
         .byte   $20,$09,$68,$92,$07,$09,$0e,$0d
         .byte   $20,$0a,$68,$9e,$08,$0a,$0e,$0d
         .byte   $20,$0b,$68,$ae,$09,$0b,$0e,$0d
 .endif
+.if ULTIMATE
+        .byte   $20,$0c,$68,$9e,$0a,$0c,$0e,$0d ; G, B two rows up
+        .byte   $20,$0d,$68,$ae,$0b,$0c,$0e,$0d
+.else
         .byte   $20,$0c,$68,$ba,$0a,$0c,$0e,$0d
         .byte   $20,$0d,$68,$c6,$0b,$0c,$0e,$0d
+.endif
         .byte   $89,$03,$00,$00,$00,$00,$00,$00
         .byte   $89,$01,$00,$00,$00,$00,$00,$00
         .byte   $21,$15,$50,$56,$12,$10,$0e,$0d
@@ -16465,13 +16474,41 @@ _c3b66e:
 .if !ULTIMATE
         .byte   $04,$6b,$00,$0f,$18,$00
 .endif
+.if ULTIMATE                    ; window color: up into the controller rows' place
+        .byte   $04,$6c,$00,$04,$16,$00
+.else
         .byte   $04,$6c,$00,$04,$1a,$00
+.endif
+.if ULTIMATE                    ; window color: up into the controller rows' place
+        .byte   $04,$6d,$00,$0f,$16,$80
+.else
         .byte   $04,$6d,$00,$0f,$1a,$80
+.endif
+.if ULTIMATE                    ; window color: up into the controller rows' place
+        .byte   $04,$6e,$00,$0f,$18,$80
+.else
         .byte   $04,$6e,$00,$0f,$1c,$80
+.endif
+.if ULTIMATE                    ; window color: up into the controller rows' place
+        .byte   $04,$6f,$00,$0f,$1a,$80
+.else
         .byte   $04,$6f,$00,$0f,$1e,$80
+.endif
+.if ULTIMATE                    ; window color: up into the controller rows' place
+        .byte   $04,$70,$00,$11,$16,$80
+.else
         .byte   $04,$70,$00,$11,$1a,$80
+.endif
+.if ULTIMATE                    ; window color: up into the controller rows' place
+        .byte   $04,$70,$00,$11,$18,$80
+.else
         .byte   $04,$70,$00,$11,$1c,$80
+.endif
+.if ULTIMATE                    ; window color: up into the controller rows' place
+        .byte   $04,$70,$00,$11,$1a,$80
+.else
         .byte   $04,$70,$00,$11,$1e,$80
+.endif
         .byte   $00
 
 ; c3/b710

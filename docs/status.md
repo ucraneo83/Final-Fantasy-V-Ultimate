@@ -854,3 +854,8 @@ Not done:
   Auto-Dash set $0973 = 03.
 - Left for the GBA menu look: single-spaced rows, the top bar and the help
   window, Wait before Active, the compact window colour, the Bestiary row.
+
+- Window Color moved up two rows into the Controller rows' place (label,
+  R/G/B, their gauges _c0f0bd and cursor stops); the window's uneven row
+  heights leave B 4 px lower than the R-G step (fixed by the single-spaced
+  GBA layout later). Sliders tested.
