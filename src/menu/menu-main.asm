@@ -1362,6 +1362,7 @@ _a892:  php
         bra @a898
 @a8bf:  plp
         rts
+_c2a8c1:
         shorta
         lda $6f
         bne @a8ca
@@ -1373,6 +1374,7 @@ _a8cb:  lda $50
         sta $53
         jsr _c2e6ab     ; update cursor sprite
         rts
+_c2a8d3:
         shorta
         lda $6f
         beq @a8e2
@@ -1409,6 +1411,7 @@ _c2a8fa:
         jsr _c2e6ab     ; update cursor sprite
         jsr _c2a85a
         rts
+_c2a918:
         jsr _c2a892
         rts
 
@@ -2348,6 +2351,7 @@ _c2af91:
         jsr _c2fad4     ; copy sprite data to vram
         jsr _c2e66f
         rts
+_c2afb2:
         stz $29ea
         stz $29ec
         stz $0206
@@ -2430,6 +2434,7 @@ _c2b04f:
         lda #$04
         tsb $ca
         rts
+_c2b063:
         shorta
         lda #$08
         tsb $7500
@@ -13657,17 +13662,87 @@ _c0e652:
 
 ; c0/e6af
 _c0e6af:
-        .byte   $01,$1d,$a8,$02,$d3,$a8,$03,$1c,$a9,$04,$48,$a9,$08,$12,$aa,$09
-        .byte   $4e,$aa,$0c,$19,$ab,$0d,$b2,$ab,$0e,$d1,$ab,$12,$d6,$ac,$13,$3e
-        .byte   $ad,$14,$cc,$ad,$15,$3e,$ad,$16,$11,$ae,$1a,$6b,$ae,$1d,$87,$af
-        .byte   $1e,$63,$b0,$24,$57,$b2,$00,$00,$00
+        .byte   $01
+        .addr   _c2a81d
+        .byte   $02
+        .addr   _c2a8d3
+        .byte   $03
+        .addr   _c2a91c
+        .byte   $04
+        .addr   _c2a948
+        .byte   $08
+        .addr   _c2aa12
+        .byte   $09
+        .addr   _c2aa4e
+        .byte   $0c
+        .addr   _c2ab19
+        .byte   $0d
+        .addr   _c2abb2
+        .byte   $0e
+        .addr   _c2abd1
+        .byte   $12
+        .addr   _c2acd6
+        .byte   $13
+        .addr   _c2ad3e
+        .byte   $14
+        .addr   _c2adcc
+        .byte   $15
+        .addr   _c2ad3e
+        .byte   $16
+        .addr   _c2ae11
+        .byte   $1a
+        .addr   _c2ae6b
+        .byte   $1d
+        .addr   _c2af87
+        .byte   $1e
+        .addr   _c2b063
+        .byte   $24
+        .addr   _c2b257
+        .byte   $00
+        .addr   0
 
 ; c0/e6e8
 _c0e6e8:
-        .byte   $02,$c1,$a8,$03,$18,$a9,$04,$35,$a9,$05,$65,$a9,$06,$6f,$a9,$09
-        .byte   $6e,$aa,$0b,$d1,$aa,$0c,$20,$ab,$0e,$db,$ab,$0f,$f2,$ab,$10,$1e
-        .byte   $ac,$13,$5b,$ad,$14,$5b,$ad,$16,$90,$ac,$17,$31,$ae,$19,$4b,$ae
-        .byte   $1d,$b2,$af,$1e,$b2,$af,$21,$6e,$b1,$00,$00,$00
+        .byte   $02
+        .addr   _c2a8c1
+        .byte   $03
+        .addr   _c2a918
+        .byte   $04
+        .addr   _c2a935
+        .byte   $05
+        .addr   _c2a965
+        .byte   $06
+        .addr   _c2a96f
+        .byte   $09
+        .addr   _c2aa6e
+        .byte   $0b
+        .addr   _c2aad1
+        .byte   $0c
+        .addr   _c2ab20
+        .byte   $0e
+        .addr   _c2abdb
+        .byte   $0f
+        .addr   _c2abf2
+        .byte   $10
+        .addr   _c2ac1e
+        .byte   $13
+        .addr   _c2ad5b
+        .byte   $14
+        .addr   _c2ad5b
+        .byte   $16
+        .addr   _c2ac90
+        .byte   $17
+        .addr   _c2ae31
+        .byte   $19
+        .addr   _c2ae4b
+        .byte   $1d
+        .addr   _c2afb2
+        .byte   $1e
+        .addr   _c2afb2
+        .byte   $21
+        .addr   _c2b16e
+        .byte   $00
+        .addr   0
 
 ; c0/e724
 _c0e724:

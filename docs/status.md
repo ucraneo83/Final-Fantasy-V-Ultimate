@@ -631,3 +631,14 @@ Plan: docs/plan.md.
   side-quests save: Galuf's Bangle, Pendant x2, Whisperweed, Sealed Tome,
   World Map ("Guardian Branch" stays "GrdnBrnc": 8 cells). Only other such
   string: _c0f7a8 ("anything", kana, at the optimize/equip screen).
+- Job screen crash with old saves (2026-12-09, local PC): choosing Job in
+  the field menu went to a black screen with the CPU at $00:0002. Cause:
+  the menu-state tables `_c0e6af` and `_c0e6e8` (cursor id, handler) were
+  raw bytes holding the Japanese ROM's bank C2 addresses; the Ultimate menu
+  code has moved, so the handler for cursor id 3 ($A918) landed mid-code
+  and ran a BRK. Both tables are now `.byte id` + `.addr label`, with
+  labels added at the five unlabeled targets (_c2a8c1, _c2a8d3, _c2a918,
+  _c2afb2, _c2b063). `make check` still C1BC267D. Tested with the
+  side-quests save (slot 4): Job -> Butz shows the 26-job grid. A scan of
+  every source `.byte` table for raw bank C2 code addresses found no
+  other such table (the hits left are plain data).
