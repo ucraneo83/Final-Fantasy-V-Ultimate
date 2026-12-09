@@ -56,6 +56,7 @@ SpellListFlags = $2f3c
 .if ULTIMATE
 .import BtlGetName_ext, DlgFontGfx, DlgFontWidth, JobName26, CmdMenuU
 .import SpellTargetting_ext, SchoolPropU, ItemModeFlags_ext, CondemnName9
+.import BtlLabelTiles
 SchoolProp := SchoolPropU
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
 BTLNAME_ITEM    = 0                     ; kinds of BtlGetName_ext (ex-main.asm)
@@ -4727,7 +4728,11 @@ _c12454:
         stx     $74
         clr_ax
 @2464:  ldy     $74
+.if ULTIMATE
+        lda     f:BtlLabelTiles,x       ; in the FF5U encoding (gba_names.py)
+.else
         lda     f:_ceff95,x
+.endif
         jsr     _c12481
         longa
         lda     $74
@@ -36746,7 +36751,12 @@ _d832eb:
 
 ; d8/32f2:
 _d832f2:
+.if ULTIMATE
+; no dakuten marks above "Def." and "Row" (tile $68: blank)
+        .byte   $68,$68,$68,$68,$50,$51,$52,$53,$68,$68,$68,$68,$58,$59,$5a,$5b
+.else
         .byte   $7d,$68,$7d,$68,$50,$51,$52,$53,$68,$68,$68,$7d,$58,$59,$5a,$5b
+.endif
 
 ; d8/3302:
 _d83302:

@@ -529,6 +529,13 @@ Plan: docs/plan.md.
   with 23 items scrolled down and closed (Phoenix Down, Maiden's Kiss,
   Ancient Sword; the greyed Turtle Shell keeps its colour), a three-column
   spell list (Blizzara, Thundara). `make check` matches.
-- Seen, older than this (same on the previous build): the MP box of the
-  spell list (BG2) reads "G- o MP" (its label tiles are kana codes); spell
-  lists stay empty unless the battle lists are poked. Left for B3.
+- The BG2 labels (8x8, copied at battle start: "Def." and "Row" of the
+  row/defend window, "Uses MP" of the spell list's MP box) were still in
+  the old English encoding ("G- o MP"); now made in the FF5U encoding at
+  build (`BtlLabelTiles`, tools/gba_names.py), without the Japanese
+  dakuten marks above "Def." and "Row". Tested in battle.
+- Seen, older than this: spell lists stay empty from this save unless the
+  battle lists are poked (the save has no spells).
+- RAM: bank $7F $0000-$3FFF is also written by the ending's credits
+  (`_c1ebe9`, `_c1906f`), which reuse the battle engine; not in battles.
+  To check with the ending (P8).

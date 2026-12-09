@@ -22,6 +22,7 @@
 .export SaveSram_ext, LoadSram_ext, InitEventFlags_ext, GetJobData_ext, SetJobData_ext
 .export AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26, CondemnName9
+.export BtlLabelTiles
 .export UltJobAbilityPtrs, UltJobAbilityCount
 .export CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU, DarkArtsMonsters
 .export CannonIndex, CannonShots, CmdMenuU, FinisherRows, OathMonsters, DungeonRateU

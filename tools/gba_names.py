@@ -202,6 +202,15 @@ def main():
             lines.append(f"        .byte   {body}")
     # Condemn's list (battle school 10, IDs $A0-$A7): names of 9 bytes as
     # the attack names, drawn instead of them for that school (P4)
+    # the battle's BG2 label tiles (btlgfx _ceff95: 48 codes of the 8x8 font
+    # copied to BG2 at battle start): "Def." and "Row" (row/defend), icons,
+    # digits, "/", "Uses" and "MP" (the spell list's MP box)
+    lab = (enc("Def.") + b"\0" * 4 + enc("Row") + b"\xff" + b"\0" * 4 +
+           bytes(range(1, 9)) + b"\xff" + bytes(range(0x53, 0x60)) +
+           enc("/Uses") + enc("MP") + b"\x51\x52\x00")
+    assert len(lab) == 48, len(lab)
+    lines.append("BtlLabelTiles:")
+    lines.append("        .byte   " + ",".join(f"${b:02x}" for b in lab))
     lines.append("CondemnName9:")
     for i in range(8):
         en = gba_str(5609 + 0xAA + i)
