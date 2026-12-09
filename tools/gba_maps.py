@@ -29,7 +29,8 @@ stay exactly the SNES's) and appends Advance's 35 new maps:
 Advance numbers its new event conditions from 704 and its new NPC scripts
 from 928, right after the SNES's. Until those tables are extended (P5.3),
 event triggers past the SNES's conditions are left out and NPCs whose
-script is past the SNES's get script 0.
+script is past the SNES's get script $7F (what Advance gives its own
+decorative objects on the new maps).
 """
 import os
 import re
@@ -49,6 +50,7 @@ EVENT_INDEX, NPC_INDEX = 0x3BCE0C, 0x3B6514
 CHEST_INDEX, CHEST_DATA = 0x141BB8, 0x142000
 SUB_BATTLE_GRP, SUB_BATTLE_RATE, RAND_BATTLE_GRP = 0x13ABB4, 0x13B0B8, 0x140FB8
 # Advance's items past $FF (ammo, Medal of Smiting) as Ultimate items (P4)
+NPC_STANDIN = 0x7F
 ITEM_HI = {0x100: 0x79, 0x101: 0x7A, 0x102: 0x7B, 0x103: 0x7C}
 
 
@@ -105,7 +107,7 @@ def npcs(g, m, nscript):
     for i in range(0, len(d), 7):
         w = u16(d, i)
         if w & 0x3FFF >= nscript:
-            struct.pack_into("<H", d, i, w & 0xC000)
+            struct.pack_into("<H", d, i, w & 0xC000 | NPC_STANDIN)
     return bytes(d)
 
 

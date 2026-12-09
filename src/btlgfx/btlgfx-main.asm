@@ -6467,6 +6467,28 @@ _2eab:  phy
 ; [ small text escape code $10: percentage of treasures ]
 
 _c12ebf:
+.if ULTIMATE
+; Advance's 337 chests: flags $09d4-$09fd, 16-bit count, 100% at 337
+        clr_ax
+        stz     $7e
+        stz     $7f
+@u1:    lda     #$08
+        sta     $80
+        lda     $09d4,x
+@u2:    asl
+        bcc     @u3
+        inc     $7e
+        bne     @u3
+        inc     $7f
+@u3:    dec     $80
+        bne     @u2
+        inx
+        cpx     #$002b
+        bne     @u1
+        ldx     $7e
+        cpx     #337
+        bne     @u4         ; branch if not 100%
+.else
         clr_ax
         stz     $7e
 @2ec3:  lda     #$08
@@ -6484,14 +6506,19 @@ _c12ebf:
         lda     $7e
         cmp     #$fc
         bne     @2ef0       ; branch if not 100%
+.endif
         lda     #$54
         jsr     _c12dea       ; draw small text character
         lda     #$53
         jsr     _c12dea       ; draw small text character
         lda     #$53
         jmp     _c12dea       ; draw small text character
+.if ULTIMATE
+@u4:    ldx     #$0b97      ; 1000000 / 337
+        bra     @mul
+.endif
 @2ef0:  ldx     #$0f80
-        stx     $80
+@mul:   stx     $80
         jsr     _c1fe67       ; ++$82 = +$7e * +$80
         ldx     $82
         stx     $70

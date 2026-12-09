@@ -415,8 +415,8 @@ Plan: docs/plan.md.
   164-197 (Sealed Temple ... Lethe Court).
 - Not yet (P5.3): event triggers pointing past the SNES's 704 event
   conditions are left out and NPC scripts past the SNES's 928 become
-  script 0, until Advance's event conditions, NPC scripts and events are
-  translated.
+  script $7F (Advance's own for decorative objects), until Advance's event
+  conditions, NPC scripts and events are translated.
 - Tested (harness, from the meteor site): map 512 loads with its colours
   and the player at the given spot; its door leads to 513 and back; chest
   256 on map 515 gives an Ether and sets $09F4 bit 0. Maps 525, 529, 533,
@@ -428,3 +428,9 @@ Plan: docs/plan.md.
   left X with a stray high byte. The opening now reaches the meteor site
   again. Harness: MAPHOOK loads another map at the first map load after a
   frame.
+- Also tested: a random battle on map 513 (event flag $1FF, which keeps
+  battles off this early, cleared): Red Dragon and Yellow Dragon, one of
+  Advance's new formations, on the temple background; an NPC of map 525
+  with the stand-in script does nothing when spoken to; chest 254 (map
+  513) gives Buckshot and sets $09F3 bit 6. The treasure percentage (small
+  text code $10) counts the 337 chests in 16 bits (not yet seen on screen).
