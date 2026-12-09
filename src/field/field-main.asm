@@ -44,6 +44,7 @@ inc_lang "text/job_desc_%s.inc"
 
 .import _c10003, _c10006
 .import ExecBattle_ext
+.import AchFieldFrame_ext
 .import ExecMenu_ext, _c2a008
 .import ShowCutscene_ext, Decomp_ext
 .import InitSound_ext, ExecSound_ext
@@ -157,6 +158,9 @@ NewGame:
 ; [ field main loop ]
 
 .proc FieldLoop
+.if ::ULTIMATE
+        jsl     AchFieldFrame_ext       ; achievements (ex/achieve.asm)
+.endif
         jsr     WaitVBlank
 
 ; check if the menu button is pressed

@@ -2693,6 +2693,14 @@ _b25b:  jmp _c2a4f0
 ; [  ]
 
 _c2b25e:
+.if ULTIMATE
+        lda $53
+        cmp #$10                ; the Achievements row (ex/achieve.asm)
+        bne :+
+        jsr _c2e0b8             ; (the select sound)
+        jml Achieve_ext
+:
+.endif
 _b25e:  lda $53
         sta $59
         cmp #$00
@@ -12896,6 +12904,9 @@ _faf0:  phb
 ; [ the bestiary's calls into the menu bank (ex/bestiary.asm) ]
 .export BestWaitC2, BestTfrC2, BestOamC2, BestReturnC2
 .import Bestiary_ext
+.export CallC2, _c2b2bd, _c2c16a, _c2a16e, _c2a0f6, _c2a106, _c0e60e
+.export _c0f5b2, _c0f5b9, _c0f58b, LoadMenuTilemap, _c2a06b
+.import Achieve_ext, MainMenuScriptU, MainCursorU
 BestWaitC2:                     ; wait a frame (and the menu's per-frame work)
         php
         sep #$20
@@ -12915,6 +12926,10 @@ BestOamC2:                      ; send the sprite buffer
         jsr _c2fad4
         plp
         rtl
+CallC2:                         ; jsl here: jsr to the menu-bank routine
+        per @ret-1              ; at $c7 (dp $0100), registers as given
+        jmp ($01c7)
+@ret:   rtl
 BestReturnC2:                   ; back to Config (as leaving a screen: fade out,
         sep #$20                ; nmi off, then the screen shown again)
         jsr _c2b2bd
@@ -14937,9 +14952,15 @@ _c0f5e7:
 
 ; c0/f601
 _c0f601:
+.if ULTIMATE
+        .addr   0,      0,      _c3ad3f,MainMenuScriptU  ; + Achievements
+        .addr   0,      0,      _c3b816,_c3b822
+        .addr   _c3ac86,_c3ac98,MainCursorU,_c3abba      ; (cutscene-main.asm)
+.else
         .addr   0,      0,      _c3ad3f,_c3ad65
         .addr   0,      0,      _c3b816,_c3b822
         .addr   _c3ac86,_c3ac98,_c3a300,_c3abba
+.endif
 
 _c0f619:
         .addr   0,      _c3ade3,_c3adf4,_c3ae5e

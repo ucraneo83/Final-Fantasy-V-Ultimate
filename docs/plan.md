@@ -77,9 +77,8 @@ opens, battle hooks only where the saved data cannot tell.
   FINAL FANTASY V Master first (as FF3 Ultimate). Untracked file
   `assets/achievements/achievements.txt` ("name|description"), read from
   Steam's global achievements page; never committed (.gitignore).
-- Storage: 95 bits = 12 bytes, more than the free bytes of the Ultimate
-  block ($C0 at slot + $600): kept at slot + $6C0 (never written by the
-  SNES), loaded and saved with the slot.
+- Storage: 95 bits = 12 bytes in the extended save block (+$10, kept per
+  save file; docs/save.md). Done 2026-12-09: ex/achieve.asm, docs/status.md.
 - Kinds of checks (from the list): story points (event flags: pirate ship,
   crystals' jobs, Faris, wind drake, Cid, Galuf's world, moogle, dwarves,
   submarine, Krile, Ghido, tablets...), levels 10/25/50/75/99 per

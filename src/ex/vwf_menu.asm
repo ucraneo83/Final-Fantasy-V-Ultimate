@@ -91,6 +91,8 @@ V_QHEAD         = VWF_VAR + 50
 V_QTAIL         = VWF_VAR + 52
 V_QSEG          = VWF_VAR + 54
 V_WAIT          = VWF_VAR + 56
+V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters too
+                                        ; (the achievements: names, descriptions)
 
 ; ---------------------------------------------------------------------------
 
@@ -115,6 +117,7 @@ V_WAIT          = VWF_VAR + 56
         stz     V_NMIPOS
         stz     V_QHEAD
         stz     V_QTAIL
+        stz     V_PROSE
         lda     #VWF_POOL
         sta     V_POOLN
         lda     $0143                   ; menu state ($43, menu dp $0100)
@@ -290,6 +293,12 @@ V_WAIT          = VWF_VAR + 56
 
 .a16
 .proc IsLetter
+        pha
+        lda     V_PROSE
+        beq     :+
+        pla
+        bra     @font
+:       pla
         cmp     #$0053                  ; digits: fixed 8x8 cells, so number
         bcc     :+                      ; columns line up as in the japanese
         cmp     #$005d                  ; menus
@@ -300,7 +309,8 @@ V_WAIT          = VWF_VAR + 56
         bcc     :+
         cmp     #$00d0
         bcc     @no
-:       phx
+:
+@font:  phx
         sta     V_TMP
         asl4
         clc

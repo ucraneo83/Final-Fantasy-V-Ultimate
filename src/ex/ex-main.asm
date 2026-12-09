@@ -491,6 +491,10 @@ DLG_DAKUTEN := $1c00
 ; Advance's bestiary (P6)
 .include "bestiary.asm"
 
+; achievements (P6): the old Steam list (tools/gen_achievements.py)
+.include "achieve_u.inc"
+.include "achieve.asm"
+
 ; ---------------------------------------------------------------------------
 
 
@@ -572,6 +576,7 @@ SaveExCopyAddr:
 BestKill_ext:
         php
         longai
+        jsr     AchKill                 ; achievements (achieve.asm)
         phx
         cmp     #512
         bcs     @done

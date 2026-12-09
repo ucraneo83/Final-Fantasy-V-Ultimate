@@ -911,3 +911,49 @@ Not done:
 - Not yet as Advance: its windows and the monster picture on its battle
   background (the GBA menu look), the list's stars, the cursor back on the
   Bestiary row after leaving.
+
+## P6: Achievements (2026-12-09)
+
+- The old Steam FINAL FANTASY V's list (app 382890, 2015, not the Pixel
+  Remaster), less its store achievement: 95, the master achievement first.
+  Names and descriptions come from the untracked
+  `assets/achievements/achievements.txt` (tools/gen_achievements.py; without
+  it the build shows "Achievement n"). Code: ex/achieve.asm.
+- Main menu: Advance's Quicksave place, between Config and Save. To fit nine
+  rows at 16 px, Job and Ability join the command column (rows 3-19, the
+  rows the menu's scroll table shows whole) and the column is one tile
+  wider ("Achievements" is 56 px); new script and cursor table in bank C3
+  (MainMenuScriptU, MainCursorU; Achievements is cursor entry 16).
+- The list: the Config screen's window with a wider title window
+  ("Achievements n/95"), nine a page (number, name, grey until unlocked),
+  the selected one's description below; up/down, left/right and L/R, B back
+  to the main menu. Its text is drawn in the proportional font throughout
+  (vwf_menu.asm V_PROSE: digits and marks as letters).
+- Kept per save file in the extended block ($10: 95 bits). The field checks
+  one achievement a frame (all in about 1.6 s), the list all of them when it
+  opens; nothing is shown when one unlocks.
+- The checks (achieve.asm AchTbl, from the SNES event scripts and Advance's):
+  story points by event flags (pirate ship 21, Faris 32, Hiryu 36, Sarisa 43,
+  Cid 45, Gilgamesh 69 and 331, airship 74, Galuf's world 85, moogle 93,
+  Kelger 100, Exdeath 121, Ghido 336, Necrophobe 376, pianos 391, the Rift's
+  servants 370-373/375/377, the Cloister's last stage 522; the submarine:
+  15 set and 193 clear), crystals by their jobs, Krile in the party, the
+  dwarves' map 317, levels (Krile counts as Galuf), gil, monsters defeated
+  and bestiary entries (the Bestiary's kills, counted from this build on),
+  job mastery (all four at the job's last level, the four Advance jobs
+  included), chests (270 of the 336 flags: 80%, as FF3 Ultimate), Shinryu,
+  Omega and Neo Exdeath by their kills. Remembered once seen: the four
+  tablets (the game clears their flags when the weapons are unsealed; all
+  twelve weapons also count) and the twelve legendary weapons (inventory or
+  in hand). From the battle: Enuo, Omega Mk.II, Neo Shinryu killed; Neo
+  Exdeath killed with no one dead; an escape from Exdeath's last battles.
+- Tested (side-quests save): the main menu row and cursor; the list, its
+  pages, up/down/L, B back to the main menu; 33/95 unlocked from the save
+  and right (kill-based ones locked; levels, crystals, story points up to
+  the third world, pianos, Mime, the twelve weapons and with them the
+  tablets); kills poked (33 entries x 4): achievements 4 and 11 (100 monsters,
+  32 entries) unlock from the field alone (block dumped before opening the
+  menu); a battle won (Magissa) with the kill hook: counted, no crash.
+- Not tested: an escape from the final battle and the three superbosses
+  (no state there yet); the endgame ones are kept in the live block and
+  reach the save file once the cleared-game save exists (P6 to do).
