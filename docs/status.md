@@ -462,7 +462,14 @@ Plan: docs/plan.md.
   in the Sealed Castle); Advance's changed conditions 90 and 688. Advance's
   hidden objects with empty scripts (about 30 maps) are left out. New Game
   clears $09F4-$0A13 (chests 256-336, flags $02xx).
-- Not yet tested: the merchant (the inn maps send the party back to the
-  parent map at this point of the story, and forcing event 2124 from the
-  harness showed nothing); the $02xx flag conditions with a flag set; the
-  Dark Arts fortune teller.
+- NPC switches at New Game: Advance's table (switches 936-1023 are its new
+  NPCs; the ammunition merchant's, 962, starts off and an event turns it
+  on). Tested: the merchant's script on an NPC of map 543 with switch 962
+  on: Advance's line, yes/no, the shop opens.
+- The field's yes/no window is in English ("Yes"/"No" drawn from Advance's
+  dialogue font into the window tiles at build, `tools/gba_yesno.py`).
+- Seen: Advance's lines are wider than the SNES box (208 px); where one
+  wraps, Advance's own line break follows and leaves a short line ("...
+  looking to / buy / ammunition"). For the dialogue polish (P8).
+- Not yet tested: the $02xx flag conditions with a flag set; the Dark Arts
+  fortune teller.

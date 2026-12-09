@@ -14815,7 +14815,7 @@ _c090ad:
 
 ; tile data for yes/no window
 _c090f7:
-.if LANG_EN
+.if LANG_EN || ULTIMATE
         .byte   $d1,$d7,$d7,$d7,$d7,$d7,$d7,$d7,$d7,$d2
         .byte   $d5,$d9,$da,$ea,$eb,$ec,$d0,$d0,$d0,$d6
         .byte   $d5,$db,$dc,$fa,$fb,$fc,$d0,$d0,$d0,$d6
@@ -22778,7 +22778,11 @@ TreasureProp:
 
 ; d8/e000
 InitNPCSwitch:
+.if ULTIMATE
+        .incbin "init_npc_switch_u.dat" ; advance's (switches 936-1023 new)
+.else
         .incbin "init_npc_switch.dat"
+.endif
 
 ; ===========================================================================
 

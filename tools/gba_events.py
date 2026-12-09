@@ -13,6 +13,9 @@ Reads the ripped SNES tables (src/field, include/field) and writes to outdir:
   new ones (704-815).
 - npc_script_u.dat / npc_script_u.inc: the 928 SNES NPC scripts and Advance's
   new ones (928-1151).
+- init_npc_switch_u.dat: the NPC switches at New Game, Advance's (0x141898;
+  the same as the SNES's except switches 936-1023, its new NPC scripts: the
+  ammunition merchant, for one, appears only once an event sets his).
 - dlg_extra.txt: the Advance texts the new scripts show that the SNES
   dialogue has no counterpart for, one GBA text index per line; they become
   dialogue 2160, 2161, ... (tools/gba_dlg_import.py).
@@ -42,6 +45,7 @@ SNES_EVENTS, SNES_CONDS, SNES_NPCS, SNES_DLG = 1940, 704, 928, 2160
 EVENTS = 2201                       # 2201-2207 of Advance's table are not scripts
 EV_MAP, SCRIPT_OFS, SCRIPT_DATA, CMD_LEN = 0x142C58, 0x3C08D8, 0x3C2B58, 0x144B70
 COND_IDX, NPC_IDX = 0x3BAA9C, 0x3BE268
+INIT_NPC_SWITCH = 0x141898
 NSCRIPTS = 2208
 
 RENAME = {0x05: 0xd0, 0x0e: 0x10, 0x0f: 0x12, 0x10: 0x14, 0x11: 0x16, 0x12: 0x00,
@@ -385,6 +389,10 @@ def main():
     lines += write_table(outdir, "npc_script", "NPCScript", npcs, inc_header("npc_script"))
     lines += [".endif", ".list on", ""]
     open(os.path.join(outdir, "field_event_u.inc"), "w").write("\n".join(lines))
+    snes_sw = open("src/field/init_npc_switch.dat", "rb").read()
+    sw = g[INIT_NPC_SWITCH:INIT_NPC_SWITCH + len(snes_sw)]
+    assert sw[:117] == snes_sw[:117]
+    open(os.path.join(outdir, "init_npc_switch_u.dat"), "wb").write(sw)
     open(os.path.join(outdir, "dlg_extra.txt"), "w").write(
         "".join(f"{t}\n" for t in tr.extra))
     if report:

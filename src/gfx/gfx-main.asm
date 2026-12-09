@@ -24,7 +24,11 @@ WindowPal:
 
 ; c0/d380
 WindowGfx:
+.if ULTIMATE
+        .incbin "window_ult.4bpp"       ; "Yes"/"No" in Advance's font
+.else
         incbin_lang "window_%s.4bpp"
+.endif
 
 ; ------------------------------------------------------------------------------
 

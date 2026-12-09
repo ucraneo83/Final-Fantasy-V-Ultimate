@@ -157,6 +157,12 @@ $(ULT_NAME_DATS) $(GBA_BUILD)/names_en.asm $(GBA_BUILD)/name_grid.inc &: $(GBA_R
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) src/text $(GBA_BUILD)
 
+# the field's yes/no window in English (tools/gba_yesno.py)
+$(OBJ_DIR)/gfx-ult.o: $(GBA_BUILD)/window_ult.4bpp
+$(GBA_BUILD)/window_ult.4bpp: $(GBA_ROM) src/gfx/window_jp.4bpp tools/gba_yesno.py tools/gba_font.py tools/ff5u_charmap.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_yesno.py $(GBA_ROM) src/gfx/window_jp.4bpp $@
+
 $(GBA_BUILD)/small_font_en.2bpp: $(GBA_ROM) src/gfx/small_font_jp.2bpp tools/gba_small_font.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_small_font.py $(GBA_ROM) src/gfx/small_font_jp.2bpp $@
@@ -247,7 +253,7 @@ cmp: $(CMP_FILES)
 
 # Advance's events 1940-2200, event conditions 704-815, NPC scripts 928-1151
 # and the dialogue they add (P5.3), translated to the SNES's event language
-EVENTS_NEW = $(foreach N,event_script_u event_cond_u npc_script_u,$(GBA_BUILD)/$(N).dat) $(GBA_BUILD)/field_event_u.inc $(GBA_BUILD)/dlg_extra.txt
+EVENTS_NEW = $(foreach N,event_script_u event_cond_u npc_script_u init_npc_switch_u,$(GBA_BUILD)/$(N).dat) $(GBA_BUILD)/field_event_u.inc $(GBA_BUILD)/dlg_extra.txt
 $(OBJ_DIR)/field-ult.o: $(EVENTS_NEW)
 $(EVENTS_NEW) &: $(GBA_ROM) tools/gba_events.py assets/dlg_map.txt src/field/event_script.dat src/field/event_cond.dat src/field/npc_script.dat
 	@mkdir -p $(GBA_BUILD)
