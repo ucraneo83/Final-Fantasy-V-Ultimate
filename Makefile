@@ -141,11 +141,13 @@ $(GBA_BUILD)/battle_char_new.4bpp $(GBA_BUILD)/battle_char_pal_new.pal &: $(GBA_
 	$(PYTHON) -I tools/gba_sprites.py $(GBA_ROM) $(GBA_BUILD) src/gfx/battle_char_gfx/gfx_0040.4bpp src/gfx/battle_char_pal/pal_0040.pal
 
 # Advance's new monsters as SNES ids 384-511 (P4): records and formation bits
-MONSTER_NEW = $(foreach N,monster_prop_new monster_item_new monster_control_new monster_special_new battle_hi,$(GBA_BUILD)/$(N).dat) $(GBA_BUILD)/monster_ai_new.asm $(GBA_BUILD)/monster_gfxprop_u.dat
+MONSTER_NEW = $(foreach N,monster_prop_new monster_item_new monster_control_new monster_special_new battle_hi,$(GBA_BUILD)/$(N).dat) $(GBA_BUILD)/monster_ai_new.asm $(GBA_BUILD)/monster_gfxprop_u.dat \
+	$(foreach N,monster_gfx_new.dat monster_pal_new.pal monster_stencil_small_new.dat monster_stencil_large_new.dat,$(GBA_BUILD)/$(N))
 $(OBJ_DIR)/battle-ult.o $(OBJ_DIR)/gfx-ult.o: $(MONSTER_NEW)
-$(MONSTER_NEW) &: $(GBA_ROM) tools/gba_monsters.py src/gfx/gfx-main.asm
+MONSTER_SNES = src/gfx/monster_stencil_small.dat src/gfx/monster_stencil_large.dat src/gfx/monster.pal
+$(MONSTER_NEW) &: $(GBA_ROM) tools/gba_monsters.py src/gfx/gfx-main.asm $(MONSTER_SNES)
 	@mkdir -p $(GBA_BUILD)
-	$(PYTHON) -I tools/gba_monsters.py $(GBA_ROM) $(GBA_BUILD) src/gfx/gfx-main.asm
+	$(PYTHON) -I tools/gba_monsters.py $(GBA_ROM) $(GBA_BUILD) src/gfx/gfx-main.asm $(MONSTER_SNES)
 
 # english name tables (fixed-length, short) and full names
 ULT_NAMES = item_name magic_name attack_name monster_name monster_special_name status_name battle_cmd_name passive_ability_name special_ability_name job_name char_name shop_name

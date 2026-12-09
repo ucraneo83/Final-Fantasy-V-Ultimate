@@ -374,11 +374,19 @@ Plan: docs/plan.md.
   slot 0's table for all); the SNES's "slot 0 is a boss" tests (preemptive
   and back attacks, attacks that miss bosses) read ULT_BOSS, the formation
   flag; name ids per slot.
-- Graphics: the Cloister rematches use their SNES bosses' graphics (as
-  Advance); the truly new monsters use stand-ins (GFX_STANDIN: Omega for
-  Omega Mk.II, Shinryu for Neo Shinryu, ...) until Advance's graphics are
-  found and converted (docs/gba_map.md: not found yet).
-- Next: Advance's monster graphics; the formations $200-$245 with P5.
+- Graphics: Advance's own for its 36 new designs (table 0x130790, sizes
+  0x145D40), converted at build to SNES 4bpp tiles with their own stencils
+  (small 8 x 8 or large 16 x 16 cells, empty tiles dropped) and 16-colour
+  palettes; MonsterGfxProp byte 2 bit 5 points the graphics at bank F2
+  (_c1UltGfxBank); palettes and stencils extended in bank F0/F1. The
+  Cloister rematches keep their SNES bosses' graphics (as Advance). Neo
+  Shinryu and Enuo, which Advance draws its own way (a 1 x 1 dummy in its
+  table), show the SNES Shinryu and Neo Exdeath for now (P8 polish).
+- Tested: Omega Mk.II, Archeodemon, Grand Aevis and Guardian with
+  Advance's art; Medusa (7500 HP, an ordinary monster through BattleHiU)
+  beside a Goblin in an ordinary formation (preemptive strike possible);
+  Goblins unchanged.
+- Next: the formations $200-$245 come with P5 (Advance's new dungeons).
 - Tested: Goblins and Wing Raptor load as before; Omega Mk.II (386,
   formation poked) has 65000 HP, its name, casts Barrier Change and
   defeats a level 1 Bartz.

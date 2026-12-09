@@ -77,6 +77,9 @@ TimerFontGfx:
 ; ce/d000
 MonsterPal:
         .incbin "monster.pal"
+.if ULTIMATE
+        .incbin "monster_pal_new.pal"   ; Advance's new monsters (P4)
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -128,10 +131,16 @@ MonsterStencil:
 ; d0/d004
 MonsterStencilSmall:
         .incbin "monster_stencil_small.dat"
+.if ULTIMATE
+        .incbin "monster_stencil_small_new.dat" ; Advance's new monsters (P4)
+.endif
 
 ; d0/d334
 MonsterStencilLarge:
         .incbin "monster_stencil_large.dat"
+.if ULTIMATE
+        .incbin "monster_stencil_large_new.dat"
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -918,6 +927,16 @@ BattleBGTiles::_18: .incbin "battle_bg_tiles/fire_ship.scr.bgt"
 ; d5/0000
 MonsterGfx:
         .incbin "monster_gfx.dat"
+.if ULTIMATE
+; Advance's new monsters' graphics (P4, tools/gba_monsters.py), SNES 4bpp:
+; MonsterGfxProp byte 2 bit 5 selects this base
+.export MonsterGfxU
+.pushseg
+.segment "monster_gfx_ult"
+MonsterGfxU:
+        .incbin "monster_gfx_new.dat"
+.popseg
+.endif
 
 ; ------------------------------------------------------------------------------
 

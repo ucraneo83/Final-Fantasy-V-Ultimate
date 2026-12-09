@@ -29,6 +29,9 @@
 .import BattleBGFlip, BattleBGFlipPtrs
 .import BattleBGTiles, BattleBGTilesPtrs
 .import MonsterGfx, MonsterGfxProp, MonsterPal
+.if ULTIMATE
+.import MonsterGfxU
+.endif
 .import SmallFontGfx, BigFontGfx, KanjiGfx
 .if !ULTIMATE
 SchoolProp := _d83316
@@ -4340,6 +4343,9 @@ _c12157:
         lda     $74
         adc     #^MonsterGfx
         sta     $74
+.if ULTIMATE
+        jsr     _c1UltGfxBank           ; (Advance's new monsters: bank F2)
+.endif
         clr_ay
         lda     $70
         and     #$80
@@ -4434,6 +4440,20 @@ _c12202:
 
 ; [ get pointer to monster graphics ]
 
+.if ULTIMATE
+; [ MonsterGfxProp byte 2 bit 5: the graphics are at MonsterGfxU (Advance's
+;   new monsters, P4), not MonsterGfx; X = the record's offset ]
+_c1UltGfxBank:
+        lda     f:MonsterGfxProp+2,x
+        and     #$20
+        beq     :+
+        lda     $74
+        clc
+        adc     #^MonsterGfxU - ^MonsterGfx
+        sta     $74
+:       rts
+.endif
+
 _c12251:
 @2251:  lda     f:MonsterGfxProp,x   ; pointer to monster graphics
         sta     $70
@@ -4461,6 +4481,9 @@ _c12251:
         lda     $74
         adc     #^MonsterGfx
         sta     $74
+.if ULTIMATE
+        jsr     _c1UltGfxBank           ; (Advance's new monsters: bank F2)
+.endif
         rts
 
 ; ---------------------------------------------------------------------------

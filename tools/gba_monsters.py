@@ -25,7 +25,18 @@ its new ordinary monsters 256-280 (n = id - 256); others empty.
                                      else a stand-in until Advance's own
                                      graphics are converted (GFX_STANDIN)
 
-Usage: python3 -I gba_monsters.py <gba> <outdir> <gfx-main.asm>
+  monster_gfx_new.dat      Advance's graphics of the new designs (its
+                           table 0x130790: LZ77 4bpp tiles and a 16-colour
+                           palette per monster id, sizes in tiles at
+                           0x145D40) as SNES 4bpp tiles of the stencil's
+                           set cells, row by row (bank F2: MonsterGfxProp
+                           byte 2 bit 5)
+  monster_pal_new.pal      their palettes (32 bytes: two SNES entries),
+                           after the SNES's 551
+  monster_stencil_small_new.dat, monster_stencil_large_new.dat
+                           their stencils (8 and 32 bytes), after the SNES's
+
+Usage: python3 -I gba_monsters.py <gba> <outdir> <gfx-main.asm> <stencil_small> <stencil_large> <monster.pal>
 """
 import os
 import sys
@@ -91,6 +102,53 @@ GFX_STANDIN = {384: 92, 386: 139, 388: 115, 392: 124, 393: 102, 394: 201,
                404: 359}
 
 
+def lz77(g, p):
+    n = g[p + 1] | g[p + 2] << 8 | g[p + 3] << 16
+    out, q = bytearray(), p + 4
+    while len(out) < n:
+        f = g[q]
+        q += 1
+        for b in range(8):
+            if len(out) >= n:
+                break
+            if f & 0x80 >> b:
+                a, c = g[q], g[q + 1]
+                q += 2
+                d = ((a & 15) << 8 | c) + 1
+                for _ in range((a >> 4) + 3):
+                    out.append(out[-d])
+            else:
+                out.append(g[q])
+                q += 1
+    return bytes(out)
+
+
+def gba_gfx(g, k):
+    """Advance's graphics of monster k: tiles (4bpp, row-major w x h), w, h,
+    16 colours (BGR555)."""
+    pt = int.from_bytes(g[0x130790 + 8 * k:0x130794 + 8 * k], "little") - 0x08000000
+    pp = int.from_bytes(g[0x130794 + 8 * k:0x130798 + 8 * k], "little") - 0x08000000
+    d = lz77(g, pt)
+    n = d[4] | d[5] << 8
+    tiles = [d[8 + 32 * t:40 + 32 * t] for t in range(n)]
+    w, h = g[0x145D40 + 4 * k], g[0x145D41 + 4 * k]
+    pal = g[pp + 8:pp + 8 + 32]
+    return tiles, w, h, pal
+
+
+def snes4(t):
+    """A GBA 4bpp tile as SNES 4bpp (planes 0/1 then 2/3)."""
+    out = bytearray(32)
+    for y in range(8):
+        for x in range(8):
+            v = t[4 * y + x // 2] >> (4 * (x & 1)) & 15
+            m = 0x80 >> x
+            for pl in range(4):
+                if v >> pl & 1:
+                    out[(16 if pl >= 2 else 0) + 2 * y + (pl & 1)] |= m
+    return bytes(out)
+
+
 def snes_gfxprop(path):
     """The 384 five-byte records of MonsterGfxProp in gfx-main.asm."""
     lines = open(path).read().split("MonsterGfxProp:", 1)[1].splitlines()
@@ -132,17 +190,59 @@ def main():
             m = r[4 + 2 * slot] | r[5 + 2 * slot] << 8
             if m in NEW_NORMAL:
                 hi[f] |= 0x80 >> slot
-    # graphics properties
+    # graphics: the SNES boss's for Advance's rematches (name id < 384),
+    # Advance's own converted for the new designs
     gp = snes_gfxprop(sys.argv[3])
+    nsmall = len(open(sys.argv[4], "rb").read()) // 8
+    nlarge = len(open(sys.argv[5], "rb").read()) // 32
+    npal = len(open(sys.argv[6], "rb").read()) // 16
+    gfx, pals, small, large = bytearray(), bytearray(), bytearray(), bytearray()
     for s_id in range(384, 512):
         k = gba_index(s_id)
-        src = 0
-        if k is not None:
-            base = 0x14D228 + 36 * k if k < 512 else 0x14B2A8 + 36 * (k - 512)
-            name = g[base + 30] | g[base + 31] << 8
-            src = name if name < 384 else GFX_STANDIN.get(name, 0)
-        gp += gp[5 * src:5 * src + 5]
+        if k is None:
+            gp += gp[0:5]
+            continue
+        base = 0x14D228 + 36 * k if k < 512 else 0x14B2A8 + 36 * (k - 512)
+        name = g[base + 30] | g[base + 31] << 8
+        if name < 384:
+            gp += gp[5 * name:5 * name + 5]
+            continue
+        tiles, w, h, pal = gba_gfx(g, k)
+        if w * h <= 1:
+            # Neo Shinryu and Enuo: Advance draws them its own way (a 1 x 1
+            # dummy here): the SNES stand-in (Shinryu, Neo Exdeath)
+            src = GFX_STANDIN.get(name, 0)
+            gp += gp[5 * src:5 * src + 5]
+            continue
+        big = w > 8 or h > 8
+        size = 16 if big else 8
+        rows = []
+        off = len(gfx) // 8
+        for y in range(size):
+            bits = 0
+            for x in range(size):
+                t = y * w + x
+                if x < w and y < h and t < len(tiles) and any(tiles[t]):
+                    bits |= 1 << (size - 1 - x)
+                    gfx += snes4(tiles[t])
+            rows.append(bits)
+        if big:
+            idx = nlarge + len(large) // 32
+            for r in rows:
+                large += bytes([r & 0xFF, r >> 8])
+        else:
+            idx = nsmall + len(small) // 8
+            small += bytes(rows)
+        pidx = npal + len(pals) // 16
+        pals += pal
+        assert off < 0x8000 and idx < 256 and pidx < 1024
+        gp += bytes([off >> 8, off & 0xFF, (0x80 if big else 0) | 0x20 | pidx >> 8,
+                     pidx & 0xFF, idx])
     open(os.path.join(out, "monster_gfxprop_u.dat"), "wb").write(gp)
+    open(os.path.join(out, "monster_gfx_new.dat"), "wb").write(gfx)
+    open(os.path.join(out, "monster_pal_new.pal"), "wb").write(pals)
+    open(os.path.join(out, "monster_stencil_small_new.dat"), "wb").write(small)
+    open(os.path.join(out, "monster_stencil_large_new.dat"), "wb").write(large)
     # AI scripts
     offs = [int.from_bytes(g[0x241384 + 4 * n:0x241388 + 4 * n], "little") for n in range(726)]
     lines = ["; Advance's AI scripts for SNES monsters 384-511 (tools/gba_monsters.py;",
