@@ -521,15 +521,15 @@ JobCursorU:
         .byte   $06,$1a,$ae,$90,$12,$05,$18,$00
         .byte   $82,$01,$00,$00,$00,$00,$00,$00
 
-; main menu (P6): one column, Job to Save at 16 px; Achievements between
-; Config and Save (Advance's Quicksave place); one tile wider ("Achievements")
+; main menu (P6): one window, Job to Save 16 px apart (a line between
+; Ability and Item could only touch Ability); Achievements between Config
+; and Save (Advance's Quicksave place); one tile wider ("Achievements")
 .export MainMenuScriptU, MainCursorU, AchTitleScriptU
 MainMenuScriptU:
         .byte   $01,$00,$00
-        .byte   $06,$02,$00,$17,$01,$09,$06     ; Job, Ability
-        .byte   $04,$05,$00,$18,$03,$00
-        .byte   $04,$06,$00,$18,$05,$00
-        .byte   $06,$02,$00,$17,$06,$09,$0f     ; the commands
+        .byte   $06,$02,$00,$17,$01,$09,$14     ; one window, rows 1-20
+        .byte   $04,$05,$00,$18,$03,$00         ; Job
+        .byte   $04,$06,$00,$18,$05,$00         ; Ability
         .byte   $04,$07,$00,$18,$07,$80         ; Item
         .byte   $04,$08,$00,$18,$09,$00         ; Magic
         .byte   $04,$09,$00,$18,$0b,$00         ; Equip
@@ -550,12 +550,12 @@ MainCursorU:
         .word   $0088
         .byte   $01,$03,$b0,$12,$07,$01,$08,$00   ; Job
         .byte   $01,$02,$b0,$22,$00,$02,$08,$01   ; Ability
-        .byte   $01,$07,$b0,$2e,$01,$03,$08,$02   ; Item
-        .byte   $01,$08,$b0,$3e,$02,$04,$08,$03   ; Magic
-        .byte   $01,$04,$b0,$4e,$03,$05,$08,$04   ; Equip
-        .byte   $01,$05,$b0,$5e,$04,$06,$08,$05   ; Status
-        .byte   $01,$09,$b0,$6e,$05,$10,$08,$06   ; Config
-        .byte   $01,$0b,$b0,$8e,$10,$00,$08,$07   ; Save
+        .byte   $01,$07,$b0,$32,$01,$03,$08,$02   ; Item
+        .byte   $01,$08,$b0,$42,$02,$04,$08,$03   ; Magic
+        .byte   $01,$04,$b0,$52,$03,$05,$08,$04   ; Equip
+        .byte   $01,$05,$b0,$62,$04,$06,$08,$05   ; Status
+        .byte   $01,$09,$b0,$72,$05,$10,$08,$06   ; Config
+        .byte   $01,$0b,$b0,$92,$10,$00,$08,$07   ; Save
         .byte   $02,$01,$08,$27,$0b,$09,$08,$00
         .byte   $02,$02,$08,$57,$08,$0a,$09,$00
         .byte   $02,$03,$08,$87,$09,$0b,$0a,$00
@@ -564,7 +564,7 @@ MainCursorU:
         .byte   $03,$02,$08,$57,$0c,$0e,$0c,$0e
         .byte   $03,$03,$08,$87,$0d,$0f,$0d,$0f
         .byte   $03,$04,$08,$b7,$0e,$0c,$0e,$0c
-        .byte   $01,$09,$b0,$7e,$06,$07,$08,$10   ; Achievements
+        .byte   $01,$09,$b0,$82,$06,$07,$08,$10   ; Achievements
 
 ; the achievements' title window (ex/achieve.asm), over Config's
 AchTitleScriptU:

@@ -14954,7 +14954,7 @@ _c0f5e7:
 _c0f601:
 .if ULTIMATE
         .addr   0,      0,      _c3ad3f,MainMenuScriptU  ; + Achievements
-        .addr   0,      0,      _c3b816,_c3b822
+        .addr   0,      0,      _c3b816,MainMenuScrollU
         .addr   _c3ac86,_c3ac98,MainCursorU,_c3abba      ; (cutscene-main.asm)
 .else
         .addr   0,      0,      _c3ad3f,_c3ad65
@@ -16666,6 +16666,13 @@ _c3b816:
 ; c3/b822
 _c3b822:
         .byte   $0f,$1c,$74,$0c,$0c,$04,$0c,$0c,$0c,$00
+.if ULTIMATE
+; main menu (MainMenuScriptU): no skip between Ability and Item (line 43):
+; lines 15-155 at +4 (Job to Save, 16 px apart), 156-158 at +8 (the
+; window's bottom border), then as before
+MainMenuScrollU:
+        .byte   $0f,$8d,$03,$0c,$0c,$04,$0c,$0c,$0c,$00
+.endif
 
 ; c3/b82c
 _c3b82c:

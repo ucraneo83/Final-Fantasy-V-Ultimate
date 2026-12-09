@@ -957,3 +957,12 @@ Not done:
 - Not tested: an escape from the final battle and the three superbosses
   (no state there yet); the endgame ones are kept in the live block and
   reach the save file once the cleared-game save exists (P6 to do).
+
+## Main menu spacing (2026-12-09)
+
+- The user found Ability and Item oddly spaced: the menu skipped 4 lines
+  between them (12 px instead of 16). The main menu now has its own scroll
+  table (MainMenuScrollU: the skip below Save, the window border still
+  shown), the cursor rows follow, and Job to Save are one window (a line
+  between Ability and Item could only touch Ability). The character panel
+  is on another layer: unchanged (checked pixel for pixel).
