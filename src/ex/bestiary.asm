@@ -240,7 +240,7 @@ BestKillsA:                             ; a = entry
 
 ; ---------------------------------------------------------------------------
 
-; [ clear the text rows (bg y 5-28, columns 3-28) ]
+; [ clear the text rows (bg y 5-30, columns 3-28) ]
 .a16
 BestClear:
         phb
@@ -268,7 +268,7 @@ BestClear:
         clc
         adc     #$40
         tay
-        cpy     #29 * $40
+        cpy     #31 * $40              ; rows 5-30: the window's last text row too
         bne     @row
         plb
         rts

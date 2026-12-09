@@ -4443,6 +4443,9 @@ _c2c046:
         cmp #$09                ; the Bestiary row (ex/bestiary.asm)
         bne :+
         jml Bestiary_ext
+:       cmp #$0a                ; the Music Player row (ex/music.asm)
+        bne :+
+        jml Music_ext
 :
 .endif
         lda #$00
@@ -12915,7 +12918,8 @@ _faf0:  phb
 ; [ the bestiary's calls into the menu bank (ex/bestiary.asm) ]
 .export BestWaitC2, BestTfrC2, BestOamC2, BestReturnC2
 .import Bestiary_ext
-.export _c2a030
+.export _c2a030, _c2e0c0, _c2a4f0
+.import Music_ext
 .import ClearSaveShow_ext
 .export CallC2, _c2b2bd, _c2c16a, _c2a16e, _c2a0f6, _c2a106, _c0e60e
 .export _c0f5b2, _c0f5b9, _c0f58b, LoadMenuTilemap, _c2a06b
@@ -14471,7 +14475,7 @@ _c0f069:
 ; c0/f076
 _c0f076:
 .if ULTIMATE
-        .byte   2,6,6,2,2,2,2,2,1,2,32,32,32,6,6,6   ; 8: the Bestiary row
+        .byte   2,6,6,2,2,2,2,2,1,1,32,32,32,6,6,6   ; 8, 9: Bestiary, Music Player
 .else
         .byte   2,6,6,2,2,2,2,2,2,2,32,32,32,6,6,6
 .endif
@@ -15498,8 +15502,8 @@ _c3aa38:
         .byte   $20,$06,$68,$5e,$04,$06,$0e,$0d
         .byte   $20,$07,$68,$6a,$05,$07,$0e,$0d
         .byte   $20,$08,$68,$76,$06,$0a,$0e,$0d
-        .byte   $20,$09,$68,$a6,$0c,$08,$0e,$0d ; Bestiary: up B, down itself
-        .byte   $20,$0a,$68,$82,$08,$0a,$0e,$0d
+        .byte   $20,$09,$68,$a6,$0c,$09,$0e,$0d ; Bestiary: up B, down Music
+        .byte   $20,$0a,$68,$b2,$08,$09,$0e,$0d ; Music Player: up Bestiary
         .byte   $20,$0b,$68,$82,$07,$0b,$0e,$0d
         .byte   $20,$0c,$68,$8e,$0a,$0c,$0e,$0d
         .byte   $20,$0d,$68,$9a,$0b,$08,$0e,$0d ; B: down to the Bestiary
@@ -16557,6 +16561,7 @@ _c3b66e:
 .endif
 .if ULTIMATE
         .byte   $04,$69,$00,$04,$1c,$00  ; Bestiary (row 11)
+        .byte   $04,$8b,$00,$04,$1e,$00  ; Music Player (row 12, label 139)
 .endif
 .if !ULTIMATE
         .byte   $04,$6b,$00,$0f,$18,$00
@@ -16800,7 +16805,7 @@ _c3b93e:
 ; first row's run (to screen line 44), nine rows of 12, and the rest
         .byte   $07,$04,$14,$0d
         .byte   $0c,$0c,$0c,$0c,$0c,$0c,$0c,$0c,$0c
-        .byte   $0c,$3c,$00                     ; row 11: the Bestiary
+        .byte   $0c,$0c,$30,$00                 ; rows 11, 12: Bestiary, Music
 .else
         .byte   $07,$04,$14,$2c,$0c,$1c,$0c,$1c,$1c,$0c,$1c,$00
 .endif

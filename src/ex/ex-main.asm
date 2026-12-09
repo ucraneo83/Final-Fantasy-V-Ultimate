@@ -498,6 +498,10 @@ DLG_DAKUTEN := $1c00
 ; the cleared game's save after "The End" (P6)
 .include "clear_save.asm"
 
+; the music player (P6): Advance's titles (tools/gba_music.py)
+.include "music_u.inc"
+.include "music.asm"
+
 ; ---------------------------------------------------------------------------
 
 

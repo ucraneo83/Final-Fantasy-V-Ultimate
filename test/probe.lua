@@ -11,6 +11,7 @@
 -- MEM     memory type name for POKE/DUMP (default snesWorkRam / gbaExtWorkRam)
 -- DUMP    "addr:len,..." (hex) memory dumped to log.txt at END
 -- WATCH   "addr,..." (hex, MEM) values logged whenever they change
+-- WATCHW  as WATCH, always work RAM (when MEM is another type, for POKE)
 -- WRITES  "addr,..." (hex, SNES bus) each write logged with the writer's pc
 -- VWRITES "addr,..." (hex, SNES vram byte address) each write, with the line
 -- PRGPOKE "romoffset=hexbytes,..." written to the ROM at the first frame
@@ -61,6 +62,9 @@ end
 
 local watch = {}
 for _, a in ipairs(split(env("WATCH", ""), ",")) do watch[#watch + 1] = { a = tonumber(a, 16) } end
+for _, a in ipairs(split(env("WATCHW", ""), ",")) do
+  watch[#watch + 1] = { a = tonumber(a, 16), m = emu.memType.snesWorkRam }
+end
 
 local prgpokes = {}
 for _, e in ipairs(split(env("PRGPOKE", ""), ",")) do
@@ -242,7 +246,7 @@ emu.addEventCallback(function()
     if p.f == frame then emu.write(p.a, p.v, mem) end
   end
   for _, w in ipairs(watch) do
-    local v = emu.read(w.a, mem)
+    local v = emu.read(w.a, w.m or mem)
     if v ~= w.v then log(string.format("f%05d %06X=%02X", frame, w.a, v)); w.v = v end
   end
   if shots[frame] or (step > 0 and frame % step == 0) then shot("s") end

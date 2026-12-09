@@ -57,6 +57,10 @@ MENU = {
 }
 
 
+
+# labels after the japanese table's (ids 139-): Config's Music Player row (P6)
+EXTRA = ["Music Player"]
+
 def fields(jp):
     """(column, text) of each run of characters in a Japanese label."""
     out, col, cur, start = [], 0, "", 0
@@ -106,7 +110,7 @@ def main():
 
     lines = ["; English menu labels (tools/gba_menu_text.py; GBA text, not committed)",
              "MenuTextEnPtrs:"]
-    lines += [f"        .addr   MenuTextEn_{i}" for i in range(len(jp))]
+    lines += [f"        .addr   MenuTextEn_{i}" for i in range(len(jp) + len(EXTRA))]
     for i, s in enumerate(jp):
         spec = MENU[i]
         if spec is None:                    # keep the japanese bytes (graphics)
@@ -128,6 +132,9 @@ def main():
         lines.append(f"MenuTextEn_{i}:")
         body = ",".join(f"${b:02x}" for b in data + b"\x00")
         lines.append(f"        .byte   {body}")
+    for i, s in enumerate(EXTRA):       # Ultimate's own labels, after them
+        lines.append(f"MenuTextEn_{len(jp) + i}:")
+        lines.append("        .byte   " + ",".join(f"${b:02x}" for b in lit(s) + b"\x00"))
     open(sys.argv[3], "w").write("\n".join(lines) + "\n")
 
 

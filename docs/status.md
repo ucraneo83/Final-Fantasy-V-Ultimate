@@ -1011,3 +1011,28 @@ Not done:
   them becomes Advance's (ex-main.asm RenameOld) in the load screen, on
   loading and in the start question. Tested (side-quests save): Bartz and
   Krile in the load screen, the question and the main menu.
+
+## P6: Music Player (2026-12-09)
+
+- Advance has it in the title screen's Extra (Djibriel's guide); the SNES
+  has no title menu, so it is Config's last row, under Bestiary (cursor id
+  10, the second hidden controller row; its option fixed). It opens once a
+  save file cleared the game (any file's extended block, or the game being
+  played); before that A buzzes.
+- Advance's 68 titles (ASCII, pointers at 0x70953C) in its order; their
+  SNES songs (tools/gba_music.py): the SNES order (the disassembly's song
+  list) less Silence $11 and the ambient $45-$47, with Run! $31, Spreading
+  Grand Wings $1D and The Day Will Come $3E at the end; checked with the
+  events that play them (pirates $04, the Adamantite fanfare $29, Exdeath's
+  entrance $2D, the comic scenes' What? $25, Bahamut's Book of Sealings $24).
+- The list: the Config window with the wider title window ("Music
+  Player"), nine a page (number, title), "Now playing" and the title below;
+  up/down, left/right and L/R, A plays (as the event command $B4), B goes
+  back to Config and the song playing before starts again. The label row
+  is menu label 139, after the japanese table's (gba_menu_text.py EXTRA).
+- The text clear of the Bestiary, Achievements and Music Player screens
+  now reaches the window's last text row (30): Config's row 12 label stayed.
+- Tested (side-quests save): locked, A stays in Config; unlocked (file 1's
+  block marked cleared): the list, A on the third (the song byte $1D05: $3F
+  the world map, $02 Opening Theme, $3F again after B), the page turned, B
+  back to Config.

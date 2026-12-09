@@ -68,3 +68,8 @@ The addresses are in `rom/ff5-ult.dbg` (`FieldLoop`, `LoadMapNoFade`,
 loop (24-bit address) runs, the routine (24-bit) is called as with `jsl`
 (rtl back to the loop) with A = a. Several entries can call the same routine
 on successive frames (the cleared game's "The End" check was driven so).
+
+### WATCHW (2026-12-09)
+
+`WATCHW="addr,..."`: as WATCH, but always work RAM, for runs whose MEM is
+save RAM (a POKE there): the music player test watched the song byte $1D05.
