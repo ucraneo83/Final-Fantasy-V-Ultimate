@@ -349,6 +349,10 @@ Plan: docs/plan.md.
   (enemies hit, party healed), Healing Wind and Blessing (+regen) on the
   party only, Hurricane (+mute), Pestilence (party only, poison). Ranks a
   character cannot afford are greyed as the SNES spells.
-- Open: Combine's shots ($6B-$9A) use special animations past the SNES
-  table and AttackMessageTbl messages meant for magic IDs (some shots show
-  a stray message): to fix with Combine polish.
+- Combine polish: each shot plays a SNES spell's animation by its item
+  (CombineAnim: Firaga for Flame Scroll, Aqua Breath, Thundaga, Bio, Comet,
+  Death, Slowga, Flame Thrower, Confuse, Gravity, Berserk, Break, Banish,
+  Curaga, 1000 Needles, Mini) instead of special animations past the SNES
+  table; CastSpell shows no AttackMessageTbl message for Advance's special
+  abilities ($69 and up: those IDs are magic messages). Tested: Buckshot +
+  Flame Scroll, "Flame Shot" with Firaga, three Goblins killed.

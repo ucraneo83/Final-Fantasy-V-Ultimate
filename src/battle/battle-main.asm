@@ -14098,7 +14098,11 @@ DisplayDamage:
         lda TempSpell
         tax
         shorta0
+.if ::ULTIMATE
+        jsl AttackMsg_ext	;none for Advance's special abilities
+.else
         lda f:AttackMessageTbl,X
+.endif
         sta MessageBoxes,Y
 Finish:       jsr GFXCmdMessage
         rts
@@ -27041,6 +27045,20 @@ UTA_ANIM        = ULT_SAVE + $9A        ; animation (spell id, $FC $07)
 UTA_MT          = ULT_SAVE + $9B        ; monster targets
 UTA_PT          = ULT_SAVE + $9C        ; party targets
 UTA_ACTOR       = ULT_SAVE + $9D        ; who acts
+; A (8-bit) to X with the high byte of C cleared
+.macro tax8
+        xba
+        lda #0
+        xba
+        tax
+.endmacro
+
+PO_KIND         = ULT_SAVE + $9E        ; outcome being applied
+PO_CHANCE       = ULT_SAVE + $9F        ; its status chance %
+PO_M            = ULT_SAVE + $A0        ; its M
+PO_TMP          = ULT_SAVE + $A1
+UTA_PSEQ        = ULT_SAVE + $A2
+
 
 ; [ command $5F: Open Fire (routine $38), Advance 0x0584D4 ]
 .a8
@@ -28006,6 +28024,7 @@ CmdCombine:
         bpl :-
         bra @fail
 :       txa                             ; 3 x item + ammo + $6B
+        sta f:PO_TMP
         asl
         adc f:CombineIndex3,X           ; (x * 2 + x)
         clc
@@ -28017,8 +28036,33 @@ CmdCombine:
         lda #$01
         sta TempIsEffect
         c2call CastSpell
+        lda f:PO_TMP                    ; a SNES spell's animation by item
+        tax8                            ; (Advance's own ones are not a
+        lda f:CombineAnim,X             ; SNES-style table)
+        jsr UltSetAnim
         jml BtlRts
 @fail:  jml CmdNotYet                   ; no shot: nothing happens
+
+; animation (spell id, $FC $07) by Combine item: Flame Scroll Firaga, Water
+; Scroll Aqua Breath, Lightning Scroll Thundaga, Ash Bio, Shuriken Comet,
+; Fuma Shuriken Death, Turtle Shell Slowga, Dragon Fang Flame Thrower, Dark
+; Matter Confuse, Goliath Tonic Gravity, Power Drink Berserk, Iron Draft
+; Break, Speed Shake Banish, Hero Cocktail Curaga, Gold Needle 1000
+; Needles, Mallet Mini
+CombineAnim:
+        .byte   $30,$84,$32,$2f,$3f,$34,$40,$92,$1a,$3c,$20,$2e,$47,$1e,$9d,$17
+
+; [ CastSpell's message: AttackMessageTbl[TempSpell], none for Advance's
+;   special abilities ($69 and up, TempIsEffect) ]
+AttackMsg_ext:
+        lda TempIsEffect
+        beq :+
+        cpx #$0069
+        bcc :+
+        lda #0
+        rtl
+:       lda f:AttackMessageTbl,X
+        rtl
 
 CombineIndex3:
         .byte   0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
@@ -28275,19 +28319,6 @@ AtkDemonRod:
 ; 0x05858C (Condemn), 0x0F1212, 0x05820C, 0x05CE30, 0x07F31C, 0x058968,
 ; 0x0590BC (Predict); docs/gba_map.md
 
-; A (8-bit) to X with the high byte of C cleared
-.macro tax8
-        xba
-        lda #0
-        xba
-        tax
-.endmacro
-
-PO_KIND         = ULT_SAVE + $9E        ; outcome being applied
-PO_CHANCE       = ULT_SAVE + $9F        ; its status chance %
-PO_M            = ULT_SAVE + $A0        ; its M
-PO_TMP          = ULT_SAVE + $A1
-UTA_PSEQ        = ULT_SAVE + $A2
 
 ; [ battle start: Condemn and Predict in the battle spell lists and their
 ;   battle state, Advance 0x0F2FBC ]
