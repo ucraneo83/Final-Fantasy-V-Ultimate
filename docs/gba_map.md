@@ -317,3 +317,26 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
   palettes 5 and 6 unused: not enough for Advance's 544 tiles and 6
   palettes as they are. A clustering preview (tools to come, P5b) keeps
   natural scenes at 256 tiles; 128 tiles is visibly blocky.
+
+## New monsters (checked 2026-12-09)
+
+- Formations (0x14FAA8, 28 bytes): Advance's new ones are $200-$245 (70,
+  past the SNES's 512); monster IDs are u16, $FF empty, and the SNES boss
+  flag (Flags $20, SNES byte 15) still adds 256 to every slot.
+- Stat records (36 bytes; u16 at +30 the name id, u16 at +32 the AI
+  script): ordinary 0x14D228 (ids 0-287), bosses 0x14B2A8 (boss-flag id k
+  = record k).
+- New ordinary monsters: ids 256-280 (25), used without the boss flag next
+  to SNES monsters in the same formation (e.g. $222: $10A, $A2, $A2). Name
+  ids 384-395 (Soul Eater ... Hades), 279 and 280 reuse SNES names.
+- New bosses: boss-flag ids $80-$99 (26: Grand Aevis, Dark Elemental,
+  Omega Mk.II x3, Guardian x2, Launcher x2, Wave Cannon, Archeodemon,
+  Enuo x2, the summons Ifrit ... Bahamut, Neo Shinryu, Gil Turtle, Omega,
+  Tonberry) and $A0-$D5 (54: the Cloister of the Dead's rematches of SNES
+  bosses with new stats). Names 396-404 and SNES boss names.
+- SNES: BattleMonsterID is 16-bit per slot (>255 boss), but the formation
+  has one boss flag for all slots, and CopyMonsterStats picks the stat
+  table from slot 0. IDs 384-511 (boss flag + $80-$FF) are unused: the new
+  bosses map there as they are (384 + k - $80 ... 469), the 25 new
+  ordinary monsters after them (470-494), which needs a per-slot high bit
+  for formations mixing them with SNES monsters.
