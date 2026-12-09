@@ -26,3 +26,5 @@ vanilla_gba/*
 !vanilla_gba/README.md
 build/
 !test/*.sh
+*.msu
+*.pcm

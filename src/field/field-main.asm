@@ -51,6 +51,7 @@ inc_lang "text/job_desc_%s.inc"
 .import WindowPal, WindowGfx, BigFontGfx, KanjiGfx, TimerFontGfx
 .if ULTIMATE
 .import InitEventFlags_ext, DungeonRateU
+.import PlayMovie_ext
 .import DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .import DlgFlush_ext, DlgNmiUndo_ext, DlgInsertItem_ext, DlgInsertSpell_ext
 .import MapTitleEn_ext
@@ -93,6 +94,10 @@ inc_lang "text/job_desc_%s.inc"
         ldx     #0
         stx     $06
         jsl     InitSound_ext
+.if ::ULTIMATE
+        lda     #0                      ; movie 0: the PSX opening (MSU-1)
+        jsl     PlayMovie_ext
+.endif
         lda     #$f1                    ; cutscene $f1 (title/credits)
         jsr     ShowCutscene
         jsr     InitHardware
@@ -16317,6 +16322,29 @@ _c0a1c1:
 
 .proc ExecEvent
 
+.if ::ULTIMATE
+        longa
+        lda     $ce
+        cmp     #1749                   ; the ending (credits scenes, The End)
+        bne     :+
+        shorta
+        phx
+        phy
+        lda     #1                      ; movie 1: the PSX ending (MSU-1)
+        sei
+        jsl     PlayMovie_ext
+        jsr     ReloadSubMap            ; as after an event battle
+        lda     #$f0
+        sta     $43
+        stz     $45
+        jsr     FadeInMap
+        lda     #$81
+        sta     hNMITIMEN
+        cli
+        ply
+        plx
+:       shorta
+.endif
         stz     $d2
         stz     $16aa
         longa

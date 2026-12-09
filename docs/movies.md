@@ -20,3 +20,25 @@ Extraction (FF3 Ultimate's tools, to be ported in P7):
 
 Plan: the same MSU-1 player as FF3 Ultimate (opening before the title, ending
 before "The End"; Start skips; no MSU-1 means the game plays normally).
+
+## P7 as built (2026-12-09)
+
+- The disc actually used is the USA *v1.0* one (a different dump from the Rev 1
+  listed above): `/MOVIE/OPENING.STR` is at LBA 65799 and `/MOVIE/ENDING.STR`
+  at 82799 (Rev 1: 65794 / 82794). Take the LBAs from `tools/psx_ls.py`.
+- Tools (ported from FF3 Ultimate): `tools/psx_ls.py`, `tools/psx_extract.py`,
+  `tools/movie_convert.py` (magic `FF5MOVIE`). From the repository folder:
+
+      python3 -I tools/psx_extract.py disc.bin str/ 65799:34816000:OPENING.STR \
+          82799:50085888:ENDING.STR
+      python3 -I tools/movie_convert.py str/ out/ ff5-ult
+
+  Writes `ff5-ult.msu` (113.5 MB) and `ff5-ult-101.pcm`, `ff5-ult-102.pcm`
+  (needs ffmpeg, numpy, Pillow). Put them next to `rom/ff5-ult.sfc`.
+  Opening 1700 frames (113 s), ending 2445 frames (163 s), 15 fps.
+- Player: `src/ex/movie.asm` (the FF3 Ultimate player, FF5 hooks):
+  movie 0 at power-on, in `Start` before the title cutscene; movie 1 when
+  event 1749 (the ending: the credits scenes, then "The End") starts,
+  followed by the reload an event battle does (`ReloadSubMap`, `FadeInMap`).
+  Both only in the Ultimate build (`::ULTIMATE`); no MSU-1, or no .msu file:
+  nothing happens.

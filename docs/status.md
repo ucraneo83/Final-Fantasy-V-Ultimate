@@ -753,3 +753,5 @@ Plan: docs/plan.md.
   (build/gba/credits_label.inc, tools/gba_names.py). Left: the ability
   names of that scene are the short 8x8 names ("Summnl_B", "Equpbows");
   the Japanese build's scene was compared frame by frame.
+
+- P7 (2026-12-09): see docs/movies.md. Opening checked at power-on; ending forced from the world map (event 1749): the movie plays for its 163 s and the game resumes into the original credits scenes (staff roll shown twice). Audio and a real MSU-1 emulator not checked here (harness).

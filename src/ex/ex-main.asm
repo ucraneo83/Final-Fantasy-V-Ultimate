@@ -19,6 +19,7 @@
 .export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs, BtlGetName_ext
 .export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext
 .export DlgFontGfx, DlgFontWidth
+.export PlayMovie_ext
 .export OldPreviewName_ext, OldConfirmNames_ext, SaveSram_ext, LoadSram_ext, InitEventFlags_ext, GetJobData_ext, SetJobData_ext
 .export AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26, CondemnName9
@@ -482,6 +483,9 @@ DLG_DAKUTEN := $1c00
 
 ; proportional menu text
 .include "vwf_menu.asm"
+
+; PSX movies through MSU-1 (opening before the title, ending before The End)
+.include "movie.asm"
 
 ; ---------------------------------------------------------------------------
 
