@@ -13879,7 +13879,11 @@ _c0ea6c:
 
 ; c0/ea74: "Ｌざ　　ー　　　／　　　"
 _c0ea74:
-.if LANG_EN
+.if ULTIMATE
+; "Lv": L ($d7) and the FF5U "v" (MenuCharV, name_grid.inc), not the
+; Japanese small v ($35, one of the menus' VWF pool tiles)
+        .byte   $d7,MenuCharV,$ff,$ff,$c5,$ff,$ff,$ff,$ce,$ff,$ff,$ff,$00
+.elseif LANG_EN
         .byte   $6b,$75,$ff,$ff,$c5,$ff,$ff,$ff,$ce,$ff,$ff,$ff,$00
 .else
         .byte   $d7,$35,$ff,$ff,$c5,$ff,$ff,$ff,$ce,$ff,$ff,$ff,$00

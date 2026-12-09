@@ -285,6 +285,8 @@ def main():
     grid = ["; name entry letters (tools/gba_names.py)"]
     for r in rows:
         grid.append("        .byte   " + ",".join(f"${cc[ch]:02x}" for ch in r))
+    # the FF5U code of "v" for the menus' job level label ("Lv", _c0ea74)
+    grid.append(f"MenuCharV = ${cc['v']:02x}")
     open(os.path.join(out, "name_grid.inc"), "w").write("\n".join(grid) + "\n")
 
 
