@@ -14,6 +14,30 @@ project's field menus (`src/ex/vwf_menu.asm`).
   `BattleCmdName` (5), character names (6). `_c12dea` draws one character.
 - The buffers go to the BG3 tilemap ($4800, 64 x 64) by the battle NMI.
 
+## Battle small text in detail (survey, src/btlgfx/btlgfx-main.asm)
+- Strings are built at $dbf6 and drawn by `_c12dac` with the parameters of
+  `_c14641(n)` (table `_d8314e`): width $20 (32 cells a buffer row), two
+  buffer rows per line (escape $01 moves down two). Window buffers in bank
+  $7e (32 cells x 2 bytes a row): main $bcb1 (10 rows), command overlay
+  $bf31 (10), equip $c431 (6), list $c5b1 (12), status overlay $cab1 (10).
+- Fields: monster names `_c13fa8` (escape $0b, 8 cells, count digit after
+  a space), character names `_c140a0` (6 cells), commands `_c142f3`
+  (5 bytes of BattleCmdName copied into the string, no escape), Control's
+  attack list `_c1427f` (names copied inline), equip `_c143ce`, two-column
+  ability list `_c1445a` ($0f, 9 cells), three-column magic list `_c144d1`
+  (6 cells), item list `_c1455e` ($0e, icon + 8).
+- To vram: `_c14622(n)` puts one transfer descriptor (`_d83216`) in $bc66,
+  sent by the nmi (`_c14a68`), one per frame: 0 $bcb1 -> $4a80, 1 $bf31 ->
+  $5140, 2 $c431 -> $5080, 3 $c5b1 -> $4c00, 7 $cab1 -> $5680 (BG3 map
+  rows of 32 cells). $bf31 starts as a copy of $bcb1 and the per-frame
+  updater `_c1381d` copies the HP ($bd1b -> $bf9b) and monster names
+  ($bcf5 -> $bf75) into it.
+- Scrolling lists rewrite one line into $cd77 with their own character
+  writer (`_c15f67`/`_c15f6b`) and send it to a 5-line ring at $4c20-$4d20
+  (`_c14a4f`).
+- Colours: flags $00 normal, $04 greyed (palette 1), $08 the active
+  character's name, $20 priority.
+
 ## Room for proportional text (measured, VDUMP)
 - BG3: tiles 0-255 only (2bpp at $4000-$47FF; $4800 is its map). All 256
   hold graphics: frames $00-$0F, the big-text work area $10-$4F (attack
