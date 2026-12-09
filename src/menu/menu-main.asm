@@ -25,6 +25,7 @@ inc_lang "text/ability_desc_%s.inc"
 .import SaveSram_ext, LoadSram_ext, GetJobData_ext, SetJobData_ext, JobName26
 .import AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU, JobCursorU
 .import JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, KeyItemNameU
+.import MonsterName
 .import UltJobAbilityPtrs, UltJobAbilityCount
 .endif
 .import ExecSound_ext, _c10009
@@ -5853,10 +5854,17 @@ _c954:  phb
         pla
         asl3
         clc
+.if ULTIMATE
+        adc #near MonsterName   ; moved (text-main.asm), Ultimate names
+        tay
+        ldx #$56c8
+        lda #make_word 8, ^MonsterName
+.else
         adc #$5c00      ; D0/5C00 (monster names)
         tay
         ldx #$56c8      ; copy 8 bytes to 7E/56C8
         lda #$d008
+.endif
         jsr _c2e59d
         bra @ca34
 @ca18:  lda #near _c3b185

@@ -672,3 +672,16 @@ Plan: docs/plan.md.
   icon in place of the job), Items, Rare, Job unchanged.
 - Status screen: the Japanese table bug above crashed it too (pc $000002
   before ff77a6f/f25472b); now it opens but its windows are garbled. Open.
+- Status screen (2026-12-09): garbled (labels as other words, black
+  boxes). The menu VWF gave it the name-entry pool of 128 tiles: VwfInit
+  compared the menu state $43 with 5, the name-change *command*; the state
+  that command shows is $0D, and 5 is the Status screen. With 128 tiles the
+  screen ran short, the sweep found nothing to free and the pool started
+  over under labels still on screen. MENU_NAME is now $0D. Also the
+  captured monster's name (_c2c9bf area) read the raw D0/5C00 table; in
+  Ultimate MonsterName is elsewhere (monster_name_ult_ex): now the label.
+  Tested with the side-quests save: every label in place, "Stingray" under
+  Captured Monsters. Still Japanese layout: "Learned" touches "Ability",
+  the colon of "Current EXP:" sits at the end of the row (P6 layout). The
+  other raw D1 addresses in the menu (_c2a247: item and spell names) still
+  match: those tables did not move.

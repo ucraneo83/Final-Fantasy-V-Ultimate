@@ -52,7 +52,7 @@ VWF_POOL        = 278
 VWF_POOL_SMALL  = 128                   ; name entry: no letter tiles
 VWF_CHR         = $7000                 ; menu bg chr base (vram words)
 VWF_NMI_MAX     = 128                   ; tiles per frame (2 KB)
-MENU_NAME       = 5                     ; menu command $05: name change
+MENU_NAME       = $0d                   ; menu state ($43) of name change (command $05 shows $0d; 5 is status)
 VWF_COLUMN      = $1e                   ; english strings: $1e n = column n
 
 ; run record
@@ -117,7 +117,7 @@ V_WAIT          = VWF_VAR + 56
         stz     V_QTAIL
         lda     #VWF_POOL
         sta     V_POOLN
-        lda     $0143                   ; menu command ($43, menu dp $0100)
+        lda     $0143                   ; menu state ($43, menu dp $0100)
         and     #$00ff
         cmp     #MENU_NAME
         bne     :+
