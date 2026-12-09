@@ -527,7 +527,9 @@ JobCursorU:
 .export MainMenuScriptU, MainCursorU, AchTitleScriptU
 MainMenuScriptU:
         .byte   $01,$00,$00
-        .byte   $06,$02,$00,$17,$01,$09,$14     ; one window, rows 1-20
+        .byte   $06,$02,$00,$17,$01,$09,$15     ; one window, rows 1-21: the
+                                                ; time window top border
+                                                ; closes it (none below Save)
         .byte   $04,$05,$00,$18,$03,$00         ; Job
         .byte   $04,$06,$00,$18,$05,$00         ; Ability
         .byte   $04,$07,$00,$18,$07,$80         ; Item
@@ -541,7 +543,7 @@ MainMenuScriptU:
         .byte   $06,$0e,$00,$17,$15,$09,$05     ; (one tile wider, as the
         .byte   $04,$0d,$00,$18,$16,$80         ; commands: right edges
         .byte   $04,$0e,$00,$19,$18,$80         ; lined up)
-        .byte   $06,$0e,$00,$16,$1a,$0a,$05
+        .byte   $06,$0e,$00,$17,$1a,$09,$05     ; gil: lined up with time
         .byte   $04,$0f,$00,$1d,$1d,$00         ; Gil (by the right edge)
         .byte   $00
 

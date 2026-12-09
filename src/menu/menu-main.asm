@@ -2235,7 +2235,11 @@ _ae6f:  jsr _c2b2bd
         ldx #near _c0f394
         jsr _c2d04c
         jsr _c2d4db
+.if ULTIMATE
+        ldx #$66f0      ; gil: one column right (the gil window lines up
+.else                   ; with the time window, MainMenuScriptU)
         ldx #$66ee
+.endif
         jsr _c2d658
         ldx #$6630
         ldy #$094a
@@ -6685,7 +6689,11 @@ _cfdc:  jsr _c2d230
         ldx #near _c0f394
         jsr _c2d04c
         jsr _c2d4db
+.if ULTIMATE
+        ldx #$66f0      ; gil: one column right (the gil window lines up
+.else                   ; with the time window, MainMenuScriptU)
         ldx #$66ee
+.endif
         jsr _c2d658
         ldx #$6630
         ldy #$094a
@@ -15615,7 +15623,11 @@ _c3ac86:
         .byte   $7f,$00,$bf
         .byte   $20,$00,$bf
         .byte   $1c,$00,$b7
+.if ULTIMATE
+        .byte   $1c,$00,$b7     ; gil window at tile 23, as the time window
+.else
         .byte   $1c,$00,$af
+.endif
         .byte   $01,$00,$00
         .byte   $00
 

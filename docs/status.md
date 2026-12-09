@@ -969,3 +969,8 @@ Not done:
 - The Play time and Gil windows are one tile wider too, so the three
   right edges line up (user: the bottom right corner was not aligned); Gil
   moved one tile right, by the edge as before.
+- User: no border below Save, only the time and gil windows; time and
+  gil lined up on the left too. The command window now reaches the time
+  window (whose top border closes it); the gil window starts at tile 23 as
+  the time window, its amount one column right ($66f0), and the panel mask
+  (_c3ac86, the panel hidden right of x 175 on the gil lines) moved to 183.
