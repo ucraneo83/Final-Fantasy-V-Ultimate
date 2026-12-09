@@ -157,6 +157,12 @@ $(ULT_NAME_DATS) $(GBA_BUILD)/names_en.asm $(GBA_BUILD)/name_grid.inc &: $(GBA_R
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) src/text $(GBA_BUILD)
 
+# Advance's battle backgrounds reduced to the SNES battle screen (P5b)
+$(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/battle_bg_u.dat $(GBA_BUILD)/battle_bg_u.inc
+$(GBA_BUILD)/battle_bg_u.dat $(GBA_BUILD)/battle_bg_u.inc &: $(GBA_ROM) tools/gba_battle_bg.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_battle_bg.py $(GBA_ROM) $(GBA_BUILD)
+
 # the field's yes/no window in English (tools/gba_yesno.py)
 $(OBJ_DIR)/gfx-ult.o: $(GBA_BUILD)/window_ult.4bpp
 $(GBA_BUILD)/window_ult.4bpp: $(GBA_ROM) src/gfx/window_jp.4bpp tools/gba_yesno.py tools/gba_font.py tools/ff5u_charmap.py

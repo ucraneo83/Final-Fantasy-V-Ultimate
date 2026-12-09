@@ -7322,9 +7322,19 @@ _c1335d:
         tax
         stx     $bca6       ; pointer to battle bg properties (+$d4ba21)
         shorta0
+.if ULTIMATE
+        jsl     BattleBGU_ext           ; advance's art (tiles, palettes,
+        bcc     :+                      ; tilemap in $7f7000)
+        jsr     UltBGTilemap            ; back attack, tilemap to vram
+        bra     :++
+:
+.endif
         jsr     _c133cc       ; load battle bg tile layout
         jsr     _c13725       ; load battle bg graphics
         jsr     _c136a5       ; load battle bg palette
+.if ULTIMATE
+:
+.endif
         ldx     $bca6
         lda     f:BattleBGProp+7,x   ; palette animation
         sta     $f8bd
@@ -7502,6 +7512,9 @@ _c133cc:
         inx2
         cpx     #$0500
         bne     @34ca
+.if ULTIMATE
+UltBGTilemap:
+.endif
         jsr     _c13599       ; flip battle bg horizontally
         lda     $dbe4
         beq     @3522
@@ -35105,6 +35118,12 @@ _c1fd22:
 
 ; [  ]
 
+.if ULTIMATE
+UltVramQ:
+        jsr     _c1fd27
+        rtl
+.endif
+
 _c1fd27:
 @fd27:  inc     $d110
         phx
@@ -37570,3 +37589,111 @@ AttackAnimFramesPtrs:
 ; d9/be48: attack animation frame data (1397 items, variable size)
 AttackAnimFrames:
         .incbin "attack_anim_frames.dat"
+
+.if ULTIMATE
+; ===========================================================================
+
+.segment "btl_ex"
+
+; [ load advance's battle background (P5b, tools/gba_battle_bg.py) ]
+; in: $bca6 = background * 8; out: carry set if loaded: tilemap words in
+; $7f7000, palettes 1-2 (and their copies), tiles 0-127 at vram $0800,
+; 128-167 at $1800 and 168-207 at $1c00 (rows 0-19 of bg2's lower tilemap
+; screens; from about row 22 they show under the battle field)
+.a8
+.i16
+BattleBGU_ext:
+        longa
+        lda     $bca6
+        lsr3
+        sta     $70
+        asl
+        clc
+        adc     $70
+        tax
+        lda     f:BattleBGUPtrs,x
+        sta     $72
+        lda     f:BattleBGUPtrs+1,x
+        sta     $73
+        ora     $72
+        bne     :+
+        shorta0
+        clc
+        rtl
+:       ldx     #0                      ; tilemap
+        ldy     #$2000
+:       lda     [$72],y
+        sta     $7f7000,x
+        iny2
+        inx2
+        cpx     #$0500
+        bne     :-
+        ldx     #0                      ; palettes 1 and 2
+:       lda     [$72],y
+        sta     $7e7e29,x
+        sta     $7ef540,x
+        iny2
+        inx2
+        cpx     #$0040
+        bne     :-
+        shorta0
+        ldx     #$1000                  ; tiles 0-127
+        stx     $70
+        ldx     $72
+        ldy     #$0800
+        jsr     BattleBGUVram
+        longa
+        lda     $72
+        clc
+        adc     #$1000
+        tax
+        shorta0
+        ldy     #$0500                  ; tiles 128-167
+        sty     $70
+        ldy     #$1800
+        phx
+        jsr     BattleBGUVram
+        longa
+        pla
+        clc
+        adc     #$0500
+        tax
+        shorta0
+        ldy     #$0500                  ; tiles 168-207
+        sty     $70
+        ldy     #$1c00
+        jsr     BattleBGUVram
+        longa                           ; tiles 0-63 also in the buffer the
+        ldy     #0                      ; 8-tiles-a-frame transfer copies
+:       lda     [$72],y                 ; to $0800 (_c1133d)
+        tyx
+        sta     $7e8809,x
+        iny2
+        cpy     #$0800
+        bne     :-
+        shorta0
+        sec
+        rtl
+
+; a <- bank, x = source, y = vram, $70 = size: as _c13725 (queued while
+; the screen is on)
+BattleBGUVram:
+        lda     $fefa
+        bne     :+
+        lda     $dbe4
+        bne     :+
+        lda     $74
+        jsl     _d0de1a
+        rts
+:       lda     $74
+        jsl     UltVramQ
+        rts
+
+; ===========================================================================
+
+.segment "battle_bg_ult"
+
+BattleBGU:
+        .incbin "battle_bg_u.dat"
+        .include "battle_bg_u.inc"
+.endif

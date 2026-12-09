@@ -476,3 +476,25 @@ Plan: docs/plan.md.
   without them it does not.
 - Not yet tested: the Dark Arts fortune teller; reaching the new areas
   through Advance's own story events from a real save.
+
+## P5b: battle backgrounds (in progress, 2026-12-09)
+- `tools/gba_battle_bg.py` reduces Advance's repainted backgrounds (34, the
+  SNES's order) to what the SNES battle screen gives a background: BG
+  palettes 1 and 2 (monsters use 4-7, one per monster type; 3 is the
+  target flash; 0 the text) and 208 tiles: VRAM $0800-$0FFF and rows 0-19
+  of BG2's two unused lower tilemap screens ($1800-$1A7F, $1C00-$1E7F;
+  from about row 22 they are shown under the battle field, where the menu
+  windows' top edge is, $1F80-$1FFF). Two palettes of 15 colours (k-means,
+  each tile to the palette that fits it), tiles reduced by k-medoids with
+  the four flips; rows 17-19 repeat row 16. Records in banks FA-FE.
+- The loader (`BattleBGU_ext`, bank E0) writes the tilemap words into the
+  SNES's buffer, palettes 1-2, the tiles to VRAM, and tiles 0-63 into the
+  buffer the 8-tiles-a-frame transfer copies to $0800; then the SNES's own
+  back-attack mirroring and tilemap upload run.
+- Kept as SNES art for now: backgrounds with tile or palette animation (4,
+  7, 11, 18, 20, 22, 23, 26) and Neo Exdeath's (31).
+- Tested: random battles on backgrounds 0, 8, 12 and 27 (grassland,
+  temple, castle, ruins): whole pictures, the menu windows' edges intact.
+  An earlier try (BG2 tilemap made 64 x 32) hid the windows' top edge.
+- FF4 Ultimate did the same reduction (its G4: 160 tiles, two palettes);
+  this one adds flips and real-tile medoids.
