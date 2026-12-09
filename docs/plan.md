@@ -91,3 +91,23 @@ opens, battle hooks only where the saved data cannot tell.
   Shinryu), lupine attack learned, legendary weapons, all pianos, all
   chests, escaping the final battle, the Cloister of the Dead.
 - Model · effort: Opus · high.
+
+## P6: Bestiary (design, 2026-12-09)
+
+Advance (captured: Config -> Bestiary): header "Bestiary", "Monsters slain
+n%", a numbered list (9 rows a page, "???" until slain, L/R turn pages,
+"A Select / B Cancel"); the detail (GBA texts 4511-4529+): name, picture,
+Number Slain, HP, MP, Strength, Defense, Evasion, Magic, Magic Defense, Gil,
+EXP, Steal, Drops, elemental attributes (immune / weak).
+
+- Storage as FF3 Ultimate (its ex/save_ex.asm): SRAM 16 KB; the second
+  8 KB page ($31:6000-$7fff) holds a 1 KB live block used by the game
+  (long addressing) and a 1 KB copy per save slot (4 slots: $31:6400,
+  $6800, $6C00, $7000), copied on load and save; old saves (no magic
+  value) start empty. Kill counts: u16 per bestiary entry (323 entries,
+  646 bytes); the rest of the block: achievement bits (12 bytes) and room.
+- Battle hook: when a monster dies, +1 on its entry (monster id -> entry
+  from Advance's table).
+- Screens: Advance's list and detail, from the Config row (Bestiary as the
+  last row, as Advance).
+- Model · effort: Opus · high.
