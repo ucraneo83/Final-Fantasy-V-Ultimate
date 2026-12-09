@@ -213,13 +213,18 @@ def main():
     lines.append("JobName26:")
     for i in range(26):
         lines.append("        .byte   " + ",".join(f"${b:02x}" for b in job26[8 * i:8 * i + 8]))
-    # map titles: SNES title index i (map property byte 2) -> GBA 5811 + i
+    # map titles: SNES title index i (map property byte 2) -> GBA 5811 + i;
+    # 164-197 are Advance's new areas (maps 512-546, P5.2). One line of 192
+    # pixels: the longest ("Sealed Temple - Underground Passage", 199) lose
+    # the spaces around the dash
     lines.append("MapTitleEnPtrs:")
-    lines += [f"        .addr   MapTitleEn_{i}" for i in range(164)]
-    for i in range(164):
+    lines += [f"        .addr   MapTitleEn_{i}" for i in range(198)]
+    for i in range(198):
         t = gba_text.decode(g, ptrs[5811 + i], dec)
         t = re.sub(r"\{08E\}", "", t)
         t = re.sub(r"\{[0-9A-F]{3}\}", "", t).strip()
+        if len(t) > 34:
+            t = t.replace(" - ", "-")
         lines.append(f"MapTitleEn_{i}:")
         lines.append("        .byte   " + ",".join(f"${b:02x}" for b in enc(t) + b"\x00"))
 

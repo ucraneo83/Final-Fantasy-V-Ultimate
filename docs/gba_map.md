@@ -365,7 +365,31 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
   table 0x7086AC (549 u32 pointers; 380 entries of type $70, about the
   SNES's 323 tilemaps plus Advance's new ones; the opening's Tycoon layers
   are entries 37-39 at 0x2A0CDC, 0x2A0FDC, 0x2A10CC).
-- Next: decompress the $70 entries by running 0x08000E30 in the harness
-  (scratchpad script: set r0 = source, r1 = an EWRAM buffer, lr = a trap
-  address, pc = 0x08000E30 per entry, save the output at the trap), map
-  the entries to layer ids, then convert Advance's new layers to SNES-LZ.
+- Decompressor (ported to `tools/gba_lz.py`, identical output to the
+  routine run in the emulator on all 380 layers): bit stream read MSB
+  first from little-endian u32 words; header byte H. H bits 3-4: literals
+  as two canonical Huffman symbols of 4 bits (1), one of 8 bits (2) or raw
+  bytes; H bits 0-2: LZ variant (0/5-7: 2-bit op, 2 distance classes; 1:
+  flag bit, 4 classes, length 4 bits + 3; 2: flag bit, 7 classes, class 7
+  = long run or literal run with a 4-bit varint; 3: the same on 16-bit
+  words, 3 classes; 4: literals only); distance classes are 4-bit widths
+  with running bases; H bits 5-7: delta filter (nibbles, bytes, halfwords,
+  low/high bytes).
+- Layers: layer id L is resource entry L + 27. Ids 1-323 are the SNES's
+  (315 identical; the 8 SNES slots holding a 1-byte placeholder, ids 30,
+  53, 118, 119, 145, 173, 185, 301, are filled by Advance), 324-380 new.
+- Per-map tables, all 547 maps, SNES record layouts kept:
+  exits 0x13CA84 (u16 first record per map, 548 entries) + 0x13CECC
+  (12 bytes: x, y, u16 map, flags, ?, ?, dest x, dest y, 3 pad; SNES byte
+  3 = map bits 8-9 | flags); event triggers 0x3BCE0C and NPCs 0x3B6514
+  (u16 byte offsets from the table start, 4- and 7-byte SNES records);
+  chests 0x141BB8 (u16 first chest, one per map, no total) + 0x142000;
+  random battles: groups per map 0x13ABB4 (u16), rates 0x13B0B8 (2 bits),
+  battle groups 0x140FB8 (Advance's 256-283 for the new maps).
+- Advance's additions are numbered right after the SNES's: new event
+  conditions from 704 ($2C0), new NPC scripts from 928 ($3A0), chests
+  252-336, map titles 164-197 (GBA strings 5811 + i).
+- Advance also edits a few SNES maps: event triggers added on maps 4, 206
+  and 319, NPCs changed or added on 35 maps (P5.4, how the new areas are
+  reached).
+

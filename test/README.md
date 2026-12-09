@@ -19,7 +19,8 @@ screenshot is the exact frame), a pad in port 1.
 General driver, settings from the environment (see the top of the file):
 `OUT`, `END`, `SHOTS`, `STEP`, `SEQ` (`frame:button+button,...`), `HOLD`,
 `POKE`, `MEM`, `DUMP`, `WATCH`, `WRITES` (SNES writes with the writer's pc),
-`GTRACE` (GBA: r0-r3 and lr at code addresses).
+`GTRACE` (GBA: r0-r3 and lr at code addresses), `MAPHOOK` (SNES: load another
+map at the first sub-map load after a frame).
 
     OUT=out END=1200 SHOTS=900 /home/user/emu/harness/mesenh \
         /home/user/emu/home rom/ff5-ult.sfc test/probe.lua
@@ -39,3 +40,9 @@ Runs two ROMs with the same input and compares every screenshot:
   ROM run twice: identical (determinism check).
 - 2026-12-07, GBA: FF5 Advance boots headless with the real BIOS: health
   screen, title, New Game, the opening dialogue (reference for P1c/P1d).
+
+- 2026-12-09, P5.2: the opening (New Game, A every 90 frames to frame
+  18400, then up/right/up/left/up held 390 frames from 19000) reaches the
+  meteor site at frame 21200; from a state saved there, poking $0AD4-$0AD7
+  (map), $1088/$1089 (x, y) and $6E = 1 while walking loads any map.
+  States saved in a cutscene (the meteor scene) do not resume.

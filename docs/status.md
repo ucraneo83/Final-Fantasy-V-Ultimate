@@ -401,3 +401,30 @@ Plan: docs/plan.md.
   when the formation's high byte was 2 (never so in the SNES): skipped.
   Tested: formation $22C (Soul Eater, Skull Eater, Nutkin) through event
   battle 1.
+- Maps (P5.2, in progress): Advance's 35 new maps 512-546, generated at
+  build by `tools/gba_maps.py` into build/gba. Layers: Advance's own
+  compression ported to Python (`tools/gba_lz.py`, the same output as the
+  GBA routine run in the emulator on all 380 layers), re-packed as SNES-LZ;
+  the layer table has 380 entries in banks F4-F7 (65 new layers, 8 of them
+  filling empty SNES slots). Map properties for 547 maps (bank CE);
+  exits, event triggers and NPCs as 547-map tables in bank F3 (SNES maps
+  unchanged); chests: a u16 first chest per map and 337 chests, chest
+  flags by a 16-bit index (chests 256-336 in $09F4-$09FD, never used by
+  the SNES); random battles: Advance's groups 256-283, per-map groups and
+  rates (moved to F3, bank D0's other addresses unchanged); map titles
+  164-197 (Sealed Temple ... Lethe Court).
+- Not yet (P5.3): event triggers pointing past the SNES's 704 event
+  conditions are left out and NPC scripts past the SNES's 928 become
+  script 0, until Advance's event conditions, NPC scripts and events are
+  translated.
+- Tested (harness, from the meteor site): map 512 loads with its colours
+  and the player at the given spot; its door leads to 513 and back; chest
+  256 on map 515 gives an Ether and sets $09F4 bit 0. Maps 525, 529, 533,
+  536, 541 and 543 load (layers, NPCs, the placeholder-slot layers 118-119
+  and the last layers 379-380).
+- Fixed (P3b regression): the party ability check of Lure / Read Ahead
+  looped forever (8-bit sum over 4 x $50 bytes), so the first random
+  battle check on the world map or in a dungeon hung the game; it also
+  left X with a stray high byte. The opening now reaches the meteor site
+  again. Harness: MAPHOOK loads another map at the first map load after a
+  frame.

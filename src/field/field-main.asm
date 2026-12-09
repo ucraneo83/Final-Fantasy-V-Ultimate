@@ -26,9 +26,13 @@ inc_lang "text/job_desc_%s.inc"
 
 .include "field/event_cond.inc"
 .include "field/event_script.inc"
+.if ULTIMATE
+.include "field_trigger_u.inc"          ; maps 0-546 (tools/gba_maps.py)
+.else
 .include "field/event_trigger.inc"
 .include "field/entrance_trigger.inc"
 .include "field/npc_prop.inc"
+.endif
 .include "field/npc_script.inc"
 .include "field/world_tilemap.inc"
 
@@ -1729,6 +1733,16 @@ _0d73:  rts
 .proc CheckTreasure
         longa
         lda     $0ad4
+.if ::ULTIMATE
+        asl                             ; u16 first chest per map (547 maps)
+        tax
+        lda     f:MapTreasures,x
+        asl2
+        sta     $23
+        lda     f:MapTreasures+2,x
+        asl2
+        sta     $26
+.else
         tax
         lda     f:MapTreasures,x        ; first treasure on this map
         and     #$00ff
@@ -1738,6 +1752,7 @@ _0d73:  rts
         and     #$00ff
         asl2
         sta     $26
+.endif
         lda     $06
         shorta
         lda     $0adb
@@ -1770,6 +1785,9 @@ _0dd2:  rts
 _0dd3:  longa
         txa
         lsr2
+.if ::ULTIMATE
+        sta     f:UltChestIdx           ; chests 256-336 (Advance's maps)
+.endif
         shorta
         xba
         lda     #$00
@@ -10585,6 +10603,16 @@ _c05c2d:
 _c05cbd:
         longa
         lda     $0ad4
+.if ULTIMATE
+        asl                             ; u16 first chest per map (547 maps)
+        tax
+        lda     f:MapTreasures,x
+        asl2
+        sta     $23
+        lda     f:MapTreasures+2,x
+        asl2
+        sta     $26
+.else
         tax
         lda     f:MapTreasures,x   ; pointer to treasure properties
         and     #$00ff
@@ -10594,6 +10622,7 @@ _c05cbd:
         and     #$00ff
         asl2
         sta     $26
+.endif
         lda     $06
         shorta
 @5cdd:  ldx     $23
@@ -10602,6 +10631,9 @@ _c05cbd:
         longa
         txa
         lsr2
+.if ULTIMATE
+        sta     f:UltChestIdx           ; chests 256-336 (Advance's maps)
+.endif
         shorta
         xba
         lda     #$00
@@ -21629,7 +21661,11 @@ _c0ca08:
 ; [ get treasure flag ]
 
 _c0ca16:
+.if ULTIMATE
+        jsr     UltChestFlagIdx
+.else
         jsr     _c0ca49       ; get flag index
+.endif
         lda     $09d4,y
         and     f:BitOrTbl,x
         rts
@@ -21639,7 +21675,11 @@ _c0ca16:
 ; [ set treasure flag ]
 
 _c0ca21:
+.if ULTIMATE
+        jsr     UltChestFlagIdx
+.else
         jsr     _c0ca49       ; get flag index
+.endif
         lda     $09d4,y
         ora     f:BitOrTbl,x
         sta     $09d4,y
@@ -21672,6 +21712,16 @@ _c0ca3c:
 ; ---------------------------------------------------------------------------
 
 ; [ get flag index ]
+
+.if ULTIMATE
+; chest flags by the 16-bit chest index (Advance's chests 252-336 go on
+; into $09f4-$09fd, never used by the SNES)
+UltChestIdx := $7eff6c                  ; ULT_SAVE + $2c (not saved)
+
+UltChestFlagIdx:
+        longa
+        lda     f:UltChestIdx
+.endif
 
 _c0ca49:
 @ca49:  longa
@@ -22255,6 +22305,28 @@ EventScript:
 
 .segment "sub_tilemap"
 
+.if ULTIMATE
+
+; the SNES's 323 layers with Advance's 57 (ids 324-380) and the 8 empty
+; SNES slots filled by Advance (tools/gba_maps.py); banks f4-f7
+.scope SubTilemap
+        ARRAY_LENGTH = 380
+        Start = bank_start SubTilemap
+.endscope
+
+SubTilemapPtrs:
+        ptr_tbl SubTilemap
+        end_ptr SubTilemap
+
+SubTilemap:
+.repeat SubTilemap::ARRAY_LENGTH, i
+        array_item SubTilemap, {i} := *
+        .incbin .sprintf("sub_tilemap_u/sub_tilemap_%04x.dat.lz", i)
+.endrep
+SubTilemap::End:
+
+.else
+
 .scope SubTilemap
         ARRAY_LENGTH = 323
         Start = bank_start SubTilemap
@@ -22276,6 +22348,8 @@ SubTilemap:
 .endrep
 SubTilemap::End:
         end_fixed_block 0
+
+.endif
 
 ; ===========================================================================
 
@@ -22351,10 +22425,18 @@ NPCScript:
 ; ce/2400
 EventTriggerPtrs:
         ptr_tbl EventTrigger
+.if ULTIMATE
+        end_ptr EventTrigger
+.endif
 
 ; ce/2800
 EventTrigger:
+.if ULTIMATE
+        .incbin "event_trigger_u.dat"
+EventTrigger::End:
+.else
         .incbin "trigger/event_trigger.dat"
+.endif
 
 ; ===========================================================================
 
@@ -22363,12 +22445,20 @@ EventTrigger:
 ; ce/36c0
 EntranceTriggerPtrs:
         ptr_tbl EntranceTrigger
+.if ULTIMATE
+        end_ptr EntranceTrigger
+.endif
 
 ; ce/3ac0
 EntranceTrigger:
+.if ULTIMATE
+        .incbin "entrance_trigger_u.dat"
+EntranceTrigger::End:
+.else
         fixed_block $1f00
         .incbin "trigger/entrance_trigger.dat"
         end_fixed_block 0
+.endif
 
 ; ===========================================================================
 
@@ -22381,7 +22471,11 @@ NPCPropPtrs:
 
 ; ce/5dc2
 NPCProp:
+.if ULTIMATE
+        .incbin "npc_prop_u.dat"
+.else
         .incbin "trigger/npc_prop.dat"
+.endif
 NPCProp::End:
 
 ; ===========================================================================
@@ -22393,6 +22487,9 @@ MapProp:
 .repeat 512, i
         .incbin .sprintf("map_prop/map_prop_%04x.dat", i)
 .endrep
+.if ULTIMATE
+        .incbin "map_prop_new.dat"      ; advance's maps 512-546
+.endif
 
 ; ===========================================================================
 
@@ -22474,6 +22571,9 @@ WorldTileset:
 ; d0/6800
 RandBattleGrp:
         .incbin "rand_battle_grp.dat"
+.if ULTIMATE
+        .incbin "rand_battle_grp_new.dat"   ; advance's maps 512-546
+.endif
 
 ; ===========================================================================
 
@@ -22506,6 +22606,9 @@ WorldBattleGrp:
 ; d0/8000
 SubBattleGrp:
         .incbin "sub_battle_grp.dat"
+.if ULTIMATE
+        .incbin "sub_battle_grp_new.dat"   ; advance's maps 512-546
+.endif
 
 ; ===========================================================================
 
@@ -22522,6 +22625,9 @@ WorldBattleRate:
 ; d0/84c0
 SubBattleRate:
         .incbin "sub_battle_rate.dat"
+.if ULTIMATE
+        .incbin "sub_battle_rate_new.dat"   ; advance's maps 512-546
+.endif
 
 ; ===========================================================================
 
@@ -22529,7 +22635,11 @@ SubBattleRate:
 
 ; d1/3000
 MapTreasures:
+.if ULTIMATE
+        .incbin "map_treasures_u.dat"         ; maps 0-546 (tools/gba_maps.py)
+.else
         .incbin "map_treasures.dat"
+.endif
 
 ; ===========================================================================
 
@@ -22537,7 +22647,11 @@ MapTreasures:
 
 ; d1/3210
 TreasureProp:
+.if ULTIMATE
+        .incbin "treasure_prop_u.dat"         ; maps 0-546 (tools/gba_maps.py)
+.else
         .incbin "treasure_prop.dat"
+.endif
 
 ; ===========================================================================
 
@@ -23490,11 +23604,15 @@ ProphecyTextGfx:
 .a8
 .i16
 EncounterCheck_ext:
+        phx
         lda     $16a9                   ; threshold
         sta     $0e
         lda     $4f                     ; next random value, as _c0cc52 gives it
         inc
+        longa
+        and     #$00ff
         tax
+        shorta
         lda     f:RNGTbl,x
         sta     $0f                     ; random value of the tests
         lda     #$a3
@@ -23519,22 +23637,25 @@ EncounterCheck_ext:
         bne     @roll
 @sure:  lda     #$ff
         sta     $0e
-@roll:  phx                             ; _c0cc52
-        inc     $4f
+@roll:  inc     $4f                     ; _c0cc52
         bne     :+
         lda     $0b60
         clc
         adc     #$11
         sta     $0b60
 :       lda     $4f
+        longa
+        and     #$00ff
         tax
+        shorta
         lda     f:RNGTbl,x
         clc
         adc     $0b60
         plx
         cmp     $0e                     ; carry set: no battle
         rtl
-@none:  sec
+@none:  plx
+        sec
         rtl
 
 ; [ event command $c6: give job, b1 = bit number in the job bits ]
@@ -23578,10 +23699,12 @@ PartyHasAbility:
         cmp     f:$7e0519,x
         beq     @yes
         pha
-        txa                             ; next character ($50 bytes)
-        clc
-        adc     #$50
+        longa
+        txa                             ; next character ($50 bytes; 16-bit:
+        clc                             ; 4 x $50 is past $ff)
+        adc     #$0050
         tax
+        shorta
         pla
         cpx     #$0140
         bne     :-

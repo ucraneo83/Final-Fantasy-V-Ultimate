@@ -23,6 +23,9 @@
 -- VDUMP   1: at END also write vram.bin, wram.bin, cgram.bin and ppu.txt (SNES)
 -- RAMUSE  frame: access counters restart there; at END OUT/ramuse.txt lists
 --         the work RAM ranges (16+ bytes) never read or written since (SNES)
+-- MAPHOOK "hexaddr:frame:map:x:y" (SNES): the first time the map property
+--         loader (hexaddr, _c05af6) runs for a sub-map (index >= 5) after
+--         that frame, load map `map` (decimal) at x, y instead
 local function env(k, d) local v = os.getenv(k); if v == nil or v == "" then return d end; return v end
 
 local out = env("OUT", ".")
@@ -82,6 +85,25 @@ for _, e in ipairs(split(env("GTRACE", ""), ",")) do
     log(string.format("f%05d %s r0=%08X r1=%08X r2=%08X r3=%08X lr=%08X", frame, nm,
       r(0), r(1), r(2), r(3), r(14)))
   end, emu.callbackType.exec, tonumber(a, 16), tonumber(a, 16), emu.cpuType.gba)
+end
+
+do
+  local ma, mf, mm, mx, my = env("MAPHOOK", ""):match("(%x+):(%d+):(%d+):(%d+):(%d+)")
+  if ma then
+    local done = false
+    emu.addMemoryCallback(function()
+      if done or frame < tonumber(mf) then return end
+      local w = emu.memType.snesWorkRam
+      if emu.read(0x0ad4, w) + 256 * emu.read(0x0ad5, w) < 5 then return end
+      done = true
+      local m = tonumber(mm)
+      for _, a in ipairs({ 0x0ad4, 0x0ad6 }) do
+        emu.write(a, m % 256, w); emu.write(a + 1, m // 256, w)
+      end
+      emu.write(0x1088, tonumber(mx), w); emu.write(0x1089, tonumber(my), w)
+      log(string.format("f%05d maphook: map %d at %d,%d", frame, m, tonumber(mx), tonumber(my)))
+    end, emu.callbackType.exec, tonumber(ma, 16), tonumber(ma, 16), emu.cpuType.snes)
+  end
 end
 
 for _, e in ipairs(split(env("TRACE", ""), ",")) do

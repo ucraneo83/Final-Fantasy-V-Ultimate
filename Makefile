@@ -243,6 +243,14 @@ CMP_FILES = $(addsuffix .cmp, $(CMP_LIST))
 lz: $(LZ_FILES)
 cmp: $(CMP_FILES)
 
+# Advance's new maps 512-546 (P5.2): layers, map properties, per-map
+# triggers and chests for 547 maps, generated from the GBA ROM
+MAPS_NEW = $(foreach N,map_prop_new entrance_trigger_u event_trigger_u npc_prop_u map_treasures_u treasure_prop_u sub_battle_grp_new sub_battle_rate_new rand_battle_grp_new,$(GBA_BUILD)/$(N).dat) $(GBA_BUILD)/field_trigger_u.inc
+$(OBJ_DIR)/field-ult.o: $(MAPS_NEW)
+$(MAPS_NEW) &: $(GBA_ROM) tools/gba_maps.py tools/gba_lz.py tools/ff5_compress.py $(filter src/field/sub_tilemap/%,$(LZ_FILES))
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_maps.py $(GBA_ROM) $(GBA_BUILD)
+
 # list of modules
 MODULES = field btlgfx battle menu cutscene sound text gfx
 
