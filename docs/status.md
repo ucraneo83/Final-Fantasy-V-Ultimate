@@ -685,3 +685,23 @@ Plan: docs/plan.md.
   the colon of "Current EXP:" sits at the end of the row (P6 layout). The
   other raw D1 addresses in the menu (_c2a247: item and spell names) still
   match: those tables did not move.
+- Battle windows with a real save (2026-12-09, side-quests save, world
+  map, event battle 1 forced: FORCEBATTLE 20:01:C000AD:C0BE00, Butz's
+  commands poked at $0516-$0519):
+  - Two-column lists (Condemn, Predict): a run joined words over any single
+    blank, so the two names of a row (8-9 cells, one blank, the next column)
+    were one run; past 16 cells the rest stayed apart ("Rejuvntn Recupe
+    rtn"). A blank now joins only when both words fit BV_JOIN (9) cells,
+    and a digit between letters is part of the run ("Levl5Deth": the full
+    "Level 5 Death" then fits). Now: Rejuvenation / Recuperation,
+    Brimstone / Black Frost, First / Second / Third Rank, Level 5 Death.
+  - Dark Arts with none learned showed "Third Rank" in every slot: an
+    unlearned slot is $FF, now also Predict's attack $FF. The two-column
+    list blanks $FF except in Predict's list (SpellListEntry_ext, btl_ex:
+    bank C1 has no room). Also covers unlearned Blue Magic.
+  - Command names: battle read BattleCmdName (96 entries), so Combine
+    ($60) showed "Lenna" and Bladeblitz/Finisher ($61/$62) nothing; the
+    battle now reads the menus' CmdNameEx ($00-$62, bank D1).
+  - Seen fine: Catch shows Release when a monster is held, Mimic, Mix,
+    Blue. Not judged: Combine's item list all greyed (no GBA capture);
+    the monster window shows "WingR" while the command window is open.

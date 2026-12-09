@@ -81,6 +81,15 @@ inc_lang "text/battle_dlg_%s.inc"
 inc_lang "text/battle_msg_%s.inc"
 .import ItemName, JobName, MagicName, AttackName, StatusName
 .import BattleCmdName, PassiveAbilityName, SpecialAbilityName
+.if ULTIMATE
+; command names $00-$62: BattleCmdName holds 96 ($00-$5F), so Combine,
+; Bladeblitz and Finisher read past it (the character names); the menus'
+; CmdNameEx (bank D1, the same 5-byte layout) has all 99
+.import CmdNameEx
+BtlCmdName = CmdNameEx
+.else
+BtlCmdName = BattleCmdName
+.endif
 .import MonsterName, MonsterSpecialName
 
 .if LANG_EN
@@ -5560,7 +5569,7 @@ _c12a2f:
         lda     #$05
 .endif
         sta     $70
-@2a3a:  lda     f:BattleCmdName,x
+@2a3a:  lda     f:BtlCmdName,x
         cmp     #$ff
         beq     @2a4a
         jsr     _c12cf1
@@ -5966,7 +5975,7 @@ _c12bdb:
         lda     #$05
 .endif
         sta     $70
-@2c08:  lda     f:BattleCmdName,x
+@2c08:  lda     f:BtlCmdName,x
         jsr     _c12cf1
         inx
         dec     $70
@@ -7168,7 +7177,7 @@ _3236:  cmp     #$80
 .endif
         sta     $70
         stz     $72
-@3268:  lda     f:BattleCmdName,x
+@3268:  lda     f:BtlCmdName,x
         cmp     #$ff
         beq     @327a
         inc     $72
@@ -8533,7 +8542,7 @@ _c13c02:
         .import _e02f4e
         jml     _e02f4e
 .else
-        lda     f:BattleCmdName,x
+        lda     f:BtlCmdName,x
 .endif
         cmp     #$ff
         beq     @3c18
@@ -9647,7 +9656,7 @@ _c14336:
         lda     #$05
 .endif
         sta     $74
-@433c:  lda     f:BattleCmdName,x
+@433c:  lda     f:BtlCmdName,x
         sta     $dbf6,y
         inx
         iny
@@ -9843,13 +9852,13 @@ _c1445a:
 @44a4:  sta     $dbf7,y
 .if ULTIMATE
         cpx     $ffe4
-        bcc     :+
-        lda     #$05                    ; blank: 9 spaces
+        bcs     @blank
+        jsl     SpellListEntry_ext      ; the id, or carry set: not learned
+        bcc     @id
+@blank: lda     #$05                    ; blank: 9 spaces
         sta     $dbf8,y
         lda     #$09
-        bra     :++
-:       lda     SpellListID,x
-:       sta     $dbf9,y
+@id:    sta     $dbf9,y
         inx
 .else
         lda     SpellListID,x
@@ -37764,6 +37773,25 @@ BattleBGUVram:
 :       lda     $74
         jsl     UltVramQ
         rts
+
+; [ two-column battle lists: the entry's id (a8), or carry set for a blank ]
+; an unlearned slot (blue magic, dark arts) is $ff, which is now also
+; attack $ff, predict's third rank: blank everywhere but predict's list
+; (first slot $94)
+.a8
+.i16
+SpellListEntry_ext:
+        lda     SpellListID,x
+        cmp     #$ff
+        bne     @id
+        lda     $db
+        cmp     #$94
+        beq     @ff
+        sec
+        rtl
+@ff:    lda     #$ff
+@id:    clc
+        rtl
 
 .include "vwf_battle.asm"
 

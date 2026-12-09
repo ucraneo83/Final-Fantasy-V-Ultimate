@@ -47,6 +47,7 @@ BV_POOL         = 104
 BV_RUNS         = 64
 BV_RUNSZ        = 24
 BV_MAXT         = 16                    ; tiles (and characters) a run
+BV_JOIN         = 9                     ; a run joins words over a blank up to this
 BV_MAP          = $4800                 ; bg3 tilemap (vram words)
 BV_CHR          = $4000                 ; bg3 tiles (vram words)
 
@@ -892,10 +893,10 @@ ConvertRow:
         lda     a:BV_SRC,x
         and     #$ff00
         cmp     V_ATTR
-        bne     @end
+        jne     @end
         lda     a:BV_SRC,x
         jsr     IsLetterW
-        bcc     @space
+        bcc     @digit
         lda     a:BV_SRC,x
         jsr     IsPool
         bcc     :+
@@ -908,25 +909,84 @@ ConvertRow:
         inc     V_N
         inc     V_J
         bra     @collect
-@space: lda     a:BV_SRC,x                ; one blank between letters
+; a digit between two letters is part of a short name ("Levl5Deth", whose
+; full name then fits); digits after a blank (counts, hp) stay 8x8 cells
+@digit: lda     a:BV_SRC,x
         and     #$00ff
-        cmp     #$00ff
-        bne     @end
+        cmp     #$0053
+        bcc     @space
+        cmp     #$005d
+        bcs     @space
+        lda     V_N
+        beq     @space
         lda     V_J
         inc
         cmp     #32
-        bcs     @end
-        lda     V_N
-        inc
-        cmp     #BV_MAXT
-        bcs     @end
+        bcs     @space
         lda     a:BV_SRC+2,x
         and     #$ff00
         cmp     V_ATTR
-        bne     @end
+        bne     @space
         lda     a:BV_SRC+2,x
         jsr     IsLetterW
-        bcc     @end
+        bcc     @space
+        lda     a:BV_SRC,x
+        ldy     V_N
+        shorta
+        sta     BV_STR,y
+        longa
+        inc     V_N
+        inc     V_J
+        brl     @collect
+@space: lda     a:BV_SRC,x                ; one blank between letters
+        and     #$00ff
+        cmp     #$00ff
+        jne     @end
+        lda     V_J
+        inc
+        cmp     #32
+        jcs     @end
+        lda     V_N
+        inc
+        cmp     #BV_MAXT
+        jcs     @end
+        lda     a:BV_SRC+2,x
+        and     #$ff00
+        cmp     V_ATTR
+        jne     @end
+        lda     a:BV_SRC+2,x
+        jsr     IsLetterW
+        jcc     @end
+; join across the blank only within one name: the next word must fit with
+; this one in BV_JOIN cells (list columns are a name and one blank, so two
+; names side by side were one run, and past BV_MAXT the rest stayed apart)
+        phx
+        lda     V_N
+        inc
+        pha                             ; cells with the blank (1,s)
+:       inx2
+        lda     V_J
+        clc
+        adc     1,s
+        sec
+        sbc     V_N
+        cmp     #32
+        bcs     :+                      ; end of the row
+        lda     a:BV_SRC,x
+        and     #$ff00
+        cmp     V_ATTR
+        bne     :+
+        lda     a:BV_SRC,x
+        jsr     IsLetterW
+        bcc     :+
+        lda     1,s
+        inc
+        sta     1,s
+        bra     :-
+:       pla
+        plx
+        cmp     #BV_JOIN + 1
+        jcs     @end
         ldy     V_N
         shorta
         lda     #$ff

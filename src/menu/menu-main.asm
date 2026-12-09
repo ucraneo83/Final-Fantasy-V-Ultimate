@@ -16675,6 +16675,7 @@ _c3b9e0:
 ; d1/4400: names of commands $00-$62 and passives $80-$A6 for the menus
 ; (P3a; tools/gba_names.py, build/gba). The menu reads ability names in
 ; bank D1, so they stay in its free space.
+.export CmdNameEx
 CmdNameEx:
         .incbin "battle_cmd_name_ult_ex.dat"
 PassiveNameEx:
