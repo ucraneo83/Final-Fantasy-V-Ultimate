@@ -150,16 +150,18 @@ def main():
         if name == "special_ability_name":
             # Advance's records 105-179 (P4): its name table is shifted
             # against the records there: Combine shots ($6B-$9A) and Oath's
-            # demons ($9B-$9E) by 2, Predict outcomes ($A0-$A9) by 3,
-            # Condemn's names at $AA-$B1 as they are; none for the timers
-            # ($69-$6A, $9F)
+            # demons ($9B-$9E) by 2; Predict's outcomes ($61-$6A) are names
+            # $9D-$A6, Condemn's effects ($A0-$A7) names $AA-$B1 and
+            # Predict's ranks ($B0-$B2) attack names 166-168
             def special_new(r):
+                if 0x61 <= r <= 0x6A:
+                    return 5609 + r - 0x61 + 0x9D
                 if 0x6B <= r <= 0x9E:
                     return 5609 + r - 2
-                if 0xA0 <= r <= 0xA9:
-                    return 5609 + r - 3
-                if 0xAA <= r <= 0xB3:
-                    return 5609 + r
+                if 0xA0 <= r <= 0xA7:
+                    return 5609 + r + 0x0A
+                if 0xB0 <= r <= 0xB2:
+                    return 4666 + 166 + r - 0xB0
                 return None
             for r in range(len(names), 180):
                 k = special_new(r)
@@ -195,6 +197,16 @@ def main():
             body = ",".join(f"${b:02x}" for b in enc(s) + b"\x00")
             lines.append(f"{label}_{i}:")
             lines.append(f"        .byte   {body}")
+    # Condemn's list (battle school 10, IDs $A0-$A7): names of 9 bytes as
+    # the attack names, drawn instead of them for that school (P4)
+    lines.append("CondemnName9:")
+    for i in range(8):
+        en = gba_str(5609 + 0xAA + i)
+        short = shorten(en, 9)
+        body = enc(short)
+        if short != en:
+            pairs[body] = enc(en)
+        lines.append("        .byte   " + ",".join(f"${b:02x}" for b in body + b"\xff" * (9 - len(body))))
     lines.append("JobName26:")
     for i in range(26):
         lines.append("        .byte   " + ",".join(f"${b:02x}" for b in job26[8 * i:8 * i + 8]))

@@ -22,6 +22,8 @@
 .if ULTIMATE
 .import CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU, DarkArtsMonsters
 .import CannonIndex, CannonShots, FinisherRows, OathMonsters
+.import PredictOutcome, PredictRate, PredictHPPower, PredictHPStatus, PredictPower
+.import PredictMsg, CondemnTimer, CondemnAnim
 BattleCmdProp           := CmdPropU
 BattleCmdDelay          := CmdDelayU
 BattleCmdStatBonus      := CmdStatBonusU
@@ -3991,6 +3993,11 @@ CheckCommand:
         cmp #$4E	;after last magic command
 .if ::ULTIMATE
         bcc CostsMP
+        cmp #$5E        ; Advance's Predict costs MP (its rank's)
+        bne :+
+        jsl PredictMP_ext       ; (its outcome: the MP digit now)
+        bra CostsMP
+:
         cmp #$57        ; Advance's Dark Arts L1-L5 ($57-$5B) cost MP too
         bcc NotMagicCommand
         cmp #$5C
@@ -5104,9 +5111,14 @@ _222A:
 .proc TimerEffectCountdown
 
 _2235:
+.if ::ULTIMATE
+        jsl CountdownEnd_ext	;Advance's Condemn: its effect instead
+        .res 4, $ea
+.else
         ldx AttackerOffset
         lda CharStruct::Status1,X
         and #$02	;zombie
+.endif
         bne Ret
         lda TimerReadyChar::Countdown
         jsr KillCharacter
@@ -13240,8 +13252,13 @@ WaitLoop:
 :       stz TurnProcessed
         jsr UpdateTimers
         jsr FindEndedTimers
+.if ::ULTIMATE
+        jsl TimerEffects_ext	;(and Advance's Predict countdowns)
+        .res 2, $ea
+.else
         jsr ApplyTimerEffects
         jsr HandleReactions
+.endif
 NextLoop:
         jsr Random_0_99		;consumes a random number
         jmp MainBattleLoop
@@ -26927,8 +26944,8 @@ CmdTarget_ext:
 ; bank E0, return with jml BtlRts
 CmdTableEx:
         .addr   CmdOath                 ; $35 Oath
-        .addr   CmdNotYet               ; $36 Condemn
-        .addr   CmdNotYet               ; $37 Predict
+        .addr   CmdCondemn              ; $36 Condemn
+        .addr   CmdPredict              ; $37 Predict
         .addr   CmdOpenFire             ; $38 Open Fire
         .addr   CmdCombine               ; $39 Combine
         .addr   CmdBladeblitz           ; $3A Bladeblitz
@@ -26980,11 +26997,11 @@ AtkTypeTarget_ext:
 
 ; Advance's attack types $80-$8F (bank E0, return with jml BtlRts)
 AtkTypeEx:
-        .addr   AtkNotYet, AtkFinisher, AtkNotYet, AtkNotYet    ; $80-$83
+        .addr   AtkNotYet, AtkFinisher, AtkPredict, AtkCondemn  ; $80-$83
         .addr   AtkCannon                                       ; $84 cannon shot
-        .addr   AtkCombineShot, AtkNotYet, AtkDrainTouch        ; $85-$87
+        .addr   AtkCombineShot, AtkPredictOutcome, AtkDrainTouch ; $85-$87
         .addr   AtkDark88, AtkDark89, AtkDark8A, AtkDark8B      ; $88-$8B
-        .addr   AtkCurse, AtkDoomsday, AtkDemonRod, AtkNotYet   ; $8C-$8F
+        .addr   AtkCurse, AtkDoomsday, AtkDemonRod, AtkCondemnEnd ; $8C-$8F
 
 
 ; ===========================================================================
@@ -27006,6 +27023,24 @@ AtkTypeEx:
 ULT_SAVE        = $7eff40               ; Ultimate save block (docs/save.md)
 ULT_KILLER      = ULT_SAVE + $24        ; 8 bytes: who killed each monster
 ULT_SHOT        = $7effff               ; Open Fire's shot (0-15), Ultimate block + $BF
+; Oracle (not saved state, docs/save.md): Predict per party member (Advance
+; +0x1D490 timer, +0x1D47C outcome, +0x1D48C MP digit), HP digits of the 12
+; combatants (+0x1D480), Condemn's effect per combatant (+0x1D4A5, $FE none),
+; and the out-of-turn action's saved state
+PRED_TIMER      = ULT_SAVE + $63        ; 4 x u16
+PRED_KIND       = ULT_SAVE + $6B        ; 4: outcome 0-9, $FF none
+PRED_MPDIG      = ULT_SAVE + $6F        ; 4: MP digit at the command input
+PRED_HPDIG      = ULT_SAVE + $73        ; 12
+CONDEMN_FX      = ULT_SAVE + $7F        ; 12: effect 0-7, $FE none
+UTA_SAVE        = ULT_SAVE + $8B        ; 10: the actor's action bytes
+UTA_TIMER       = ULT_SAVE + $95        ; 2: ProcessingTimer
+UTA_ATTACKER    = ULT_SAVE + $97        ; 1: AttackerIndex
+UTA_SPELL       = ULT_SAVE + $98        ; special ability record
+UTA_TYPE        = ULT_SAVE + $99        ; attack type put in its place
+UTA_ANIM        = ULT_SAVE + $9A        ; animation (spell id, $FC $07)
+UTA_MT          = ULT_SAVE + $9B        ; monster targets
+UTA_PT          = ULT_SAVE + $9C        ; party targets
+UTA_ACTOR       = ULT_SAVE + $9D        ; who acts
 
 ; [ command $5F: Open Fire (routine $38), Advance 0x0584D4 ]
 .a8
@@ -27776,7 +27811,8 @@ DarkArtsList_ext:
         cpy #4
         beq :+
         jmp @char
-:       plp
+:       jsr OracleListInit              ; Condemn and Predict, slots $8C-$96
+        plp
         rtl
 
 ; [ victory: Dark Arts learned from monsters a Necromancer killed ]
@@ -27893,7 +27929,27 @@ SpellTargetting_ext:
         php
         phx
         longa
+        txa                             ; slot = X mod 152
+:       cmp #CharSpellsStride
+        bcc :+
+        sbc #CharSpellsStride
+        bra :-
+:       cmp #$008c                      ; condemn ($8c-$93): ids $a0-$a7 are
+        bcc @magic                      ; special abilities
+        cmp #$0094
+        bcs @magic
         lda CharSpells::ID,X
+        and #$00ff
+        asl
+        asl
+        asl
+        tax
+        shorta
+        lda f:SpecialPropU,X
+        plx
+        plp
+        rtl
+@magic: lda CharSpells::ID,X
         and #$00ff
         asl
         asl
@@ -28213,6 +28269,922 @@ AtkDemonRod:
         pla
         sta Param2
         jml BtlRts
+
+; ---------------------------------------------------------------------------
+; Oracle: Condemn and Predict, Advance 0x0583B0, 0x05B8DC, 0x0E1094,
+; 0x05858C (Condemn), 0x0F1212, 0x05820C, 0x05CE30, 0x07F31C, 0x058968,
+; 0x0590BC (Predict); docs/gba_map.md
+
+; A (8-bit) to X with the high byte of C cleared
+.macro tax8
+        xba
+        lda #0
+        xba
+        tax
+.endmacro
+
+PO_KIND         = ULT_SAVE + $9E        ; outcome being applied
+PO_CHANCE       = ULT_SAVE + $9F        ; its status chance %
+PO_M            = ULT_SAVE + $A0        ; its M
+PO_TMP          = ULT_SAVE + $A1
+UTA_PSEQ        = ULT_SAVE + $A2
+
+; [ battle start: Condemn and Predict in the battle spell lists and their
+;   battle state, Advance 0x0F2FBC ]
+; Condemn slots $8C-$93: special abilities $A0-$A7 (level 0, no MP);
+; Predict slots $94-$96: its ranks, attack names $FD-$FF (special abilities
+; $B0-$B2), MP of the rank's record
+OracleListInit:
+        ldy #0
+@char:  phy
+        tya
+        sta $24
+        lda #CharSpellsStride
+        sta $25
+        jsr DarkArtsMul
+        longa
+        lda $26
+        clc
+        adc #$008c
+        tax
+        shorta
+        lda #$a0
+@cond:  sta CharSpells::ID,X
+        stz CharSpells::Level,X
+        stz CharSpells::MP,X
+        stz CharSpells::Flags,X
+        inx
+        inc
+        cmp #$a8
+        bne @cond
+        lda #$fd                        ; x = slot $94
+@pred:  sta CharSpells::ID,X
+        stz CharSpells::Level,X
+        stz CharSpells::Flags,X
+        pha
+        sec
+        sbc #$fd-$b0                    ; record $B0-$B2
+        longa
+        and #$00ff
+        asl
+        asl
+        asl
+        phx
+        tax
+        shorta
+        lda f:SpecialPropU+3,X          ; MP (bit 7: not reflected)
+        and #$7f
+        plx
+        sta CharSpells::MP,X
+        pla
+        inx
+        inc
+        bne @pred
+        ply
+        iny
+        cpy #4
+        bne @char
+        ldx #11                         ; battle state
+:       lda #$fe
+        sta f:CONDEMN_FX,X
+        lda #0
+        sta f:PRED_HPDIG,X
+        dex
+        bpl :-
+        ldx #3
+:       lda #$ff
+        sta f:PRED_KIND,X
+        lda #0
+        sta f:PRED_TIMER,X
+        sta f:PRED_TIMER+4,X
+        dex
+        bpl :-
+        rts
+
+; [ command $5D: Condemn (routine $36), Advance 0x0583B0: the selected
+;   effect (special ability $A0-$A7) cast on the selected target ]
+CmdCondemn:
+        c2call GetTargets
+        ldx AttackerOffset
+        lda CharStruct::SelectedItem,X
+        sta TempSpell
+        stz TempAttachedSpell
+        stz TempSkipNaming
+        lda #$01
+        sta TempIsEffect
+        c2call CastSpell
+        lda #$82                        ; animation: the blue magic Doom's
+        jsr UltSetAnim
+        jml BtlRts
+
+; [ attack type $83: Condemn, Advance 0x05B8DC ]
+; misses a target already counting down or a zombie; Salientia (Param1 5)
+; misses a target immune to toad, Still Wing (7) one with immunity bit $10
+; of status 1 (as Advance), and both a Heavy one (0x05CBBC); timer Param2
+; minus CondemnTimer[the Oracle's job level, 0-4] (5 if not above it); the
+; countdown (status 4 $10, Param3) then the effect for the target
+AtkCondemn:
+        ldx TargetOffset
+        lda CharStruct::Status4,X
+        and #$10
+        jne @miss
+        lda CharStruct::Status1,X
+        and #$02
+        jne @miss
+        lda AttackerIndex               ; Oracle (job 23) level: Ultimate block
+        cmp #4
+        bcc :+
+        lda #0
+        bra @lvl
+:       asl3
+        clc
+        adc #2+1*2
+        tax8
+        lda f:ULT_SAVE+1,X              ; high byte: llll aaaa
+        lsr4
+        cmp #5
+        bcc @lvl
+        lda #4
+@lvl:   tax8
+        lda f:CondemnTimer,X
+        sta $0e
+        lda Param2
+        cmp $0e
+        beq @five
+        bcc @five
+        sec
+        sbc $0e
+        bra @time
+@five:  lda #5
+@time:  sta StatusDuration
+        ldx TargetOffset
+        lda Param1
+        cmp #5
+        bne @n5
+        lda CharStruct::StatusImmune1,X
+        and #$20
+        bne @miss
+        bra @heavy
+@n5:    cmp #7
+        bne @heavy
+        lda CharStruct::StatusImmune1,X
+        and #$10
+        bne @miss
+@heavy: lda CharStruct::CreatureType,X
+        and #$20
+        bne @miss
+        c2call ApplyStatus4
+        lda AtkMissed
+        bne @ret
+        lda wTargetIndex
+        tax8
+        lda Param1
+        sta f:CONDEMN_FX,X
+@ret:   jml BtlRts
+@miss:  inc AtkMissed
+        jml BtlRts
+
+; [ TimerEffectCountdown: Z set to kill the target as the SNES (not a
+;   zombie, no effect of Advance's Condemn); else Condemn's effect runs on
+;   it (Advance 0x0E1094, 0x05858C) ]
+CountdownEnd_ext:
+        lda TimerReadyChar::Countdown
+        tax8
+        lda f:CONDEMN_FX,X
+        cmp #$fe
+        beq @doom
+        sta f:PO_TMP                    ; effect
+        lda #$fe
+        sta f:CONDEMN_FX,X
+        lda TimerReadyChar::Countdown
+        sta f:UTA_ACTOR
+        jsr UltTargetBits               ; the target itself
+        lda f:PO_TMP
+        clc
+        adc #$a0                        ; its record (name, Param1 = effect)
+        sta f:UTA_SPELL
+        lda #$8f
+        sta f:UTA_TYPE
+        lda f:PO_TMP
+        tax8
+        lda f:CondemnAnim,X
+        sta f:UTA_ANIM
+        jsr UltTimerAction
+        lda #$02                        ; no death
+        rtl
+@doom:  ldx AttackerOffset
+        lda CharStruct::Status1,X
+        and #$02
+        rtl
+
+; [ attack type $8F (Ultimate): Condemn's effect when the countdown ends,
+;   Advance 0x05858C; Param1 = effect 0-7 ]
+; 0 Rejuvenation: heal 180 + 0..5, M 20; 1 Recuperation: status removal;
+; 2-4 Brimstone, Black Frost, Judgment: fire, ice, lightning damage 200 +
+; 0..6, M 10; 5 Salientia: toad toggled (not Heavy, not a zombie); 6 Doom:
+; dead (not Heavy); 7 Still Wing: stop for 90 (as the SNES stop: not immune,
+; not charmed), not Heavy
+AtkCondemnEnd:
+        lda Param2
+        pha
+        lda Param3
+        pha
+        lda Param1
+        bne @e1
+        lda #5
+        jsr UltRandA
+        clc
+        adc #180
+        sta Param2
+        lda #20
+        jsr UltHeal
+        jmp @done
+@e1:    cmp #1
+        bne @e2
+        jsr UltRecuperate
+        jmp @done
+@e2:    cmp #5
+        bcs @e5
+        tax8
+        lda f:@elem-2,X
+        sta AtkElement
+        lda #6
+        jsr UltRandA
+        clc
+        adc #200
+        sta Param2
+        lda #10
+        jsr UltDamage
+        jmp @done
+@e5:    ldx TargetOffset
+        cmp #5
+        bne @e6
+        lda CharStruct::CreatureType,X
+        and #$20
+        bne @done
+        lda CharStruct::Status1,X
+        bit #$20
+        beq :+
+        and #$df                        ; toad: removed
+        sta CharStruct::Status1,X
+        bra @done
+:       bit #$02
+        bne @done
+        ora #$20
+        sta CharStruct::Status1,X
+        bra @done
+@e6:    cmp #6
+        bne @e7
+        lda CharStruct::CreatureType,X
+        and #$20
+        bne @done
+        lda CharStruct::Status1,X
+        ora #$80
+        sta CharStruct::Status1,X
+        bra @done
+@e7:    lda CharStruct::CreatureType,X
+        and #$20
+        bne @done
+        lda #90
+        sta StatusDuration
+        lda #$10
+        sta Param3
+        lda AtkMissed
+        pha
+        c2call ApplyStatus3
+        pla
+        sta AtkMissed
+@done:  pla
+        sta Param3
+        pla
+        sta Param2
+        jml BtlRts
+@elem:  .byte   $01,$02,$04             ; effects 2-4
+
+; [ menu input of command $5E (Predict): the last digit of the character's
+;   MP is the outcome, Advance 0x0F1212 (Y = AttackerOffset) ]
+PredictMP_ext:
+        php
+        longa
+        tya
+        asl                             ; offset / $80 = character 0-3
+        xba
+        and #$0003
+        pha
+        lda CharStruct::CurMP,Y
+        jsr UltMod10
+        plx
+        shorta
+        sta f:PRED_MPDIG,X
+        plp
+        rtl
+
+; [ command $5E: Predict (routine $37), Advance 0x05820C ]
+; message $6F if a prediction is pending; else each combatant's HP digit is
+; kept, the outcome is the MP digit taken at the input, and the rank
+; (special ability $B0-$B2, attack type $82) is cast on the Oracle
+CmdPredict:
+        lda AttackerIndex
+        asl
+        tax8
+        lda f:PRED_TIMER,X
+        ora f:PRED_TIMER+1,X
+        beq @go
+        lda MessageBoxOffset
+        tax8
+        lda #$6f                        ; "A prediction has already been made!"
+        sta MessageBoxes,X
+        jml GFXCmdMessage
+@go:    ldy #0
+@hp:    tya
+        jsr UltCharOffset
+        ldx AttackerOffset
+        longa
+        lda CharStruct::CurHP,X
+        jsr UltMod10
+        shorta
+        tyx
+        sta f:PRED_HPDIG,X
+        iny
+        cpy #12
+        bne @hp
+        lda AttackerIndex
+        jsr UltCharOffset               ; (back to the Oracle)
+        lda AttackerIndex
+        tax8
+        lda f:PRED_MPDIG,X
+        sta f:PRED_KIND,X
+        lda AttackerIndex
+        jsr UltTargetBits
+        lda f:UTA_MT
+        sta MonsterTargets
+        lda f:UTA_PT
+        sta PartyTargets
+        ldx AttackerOffset
+        lda CharStruct::SelectedItem,X  ; $FD-$FF
+        sec
+        sbc #$fd-$b0
+        sta TempSpell
+        stz TempAttachedSpell
+        stz TempSkipNaming
+        lda #$01
+        sta TempIsEffect
+        c2call CastSpell
+        lda #$13                        ; animation: Libra's
+        jsr UltSetAnim
+        jml BtlRts
+
+; [ attack type $82: Predict's rank, Advance 0x05CE30: the countdown
+;   (Param2) for the Oracle, or none if the Oracle is dead, stone or a
+;   zombie ]
+AtkPredict:
+        lda AttackerIndex
+        asl
+        tax8
+        ldy TargetOffset
+        lda CharStruct::Status1,Y
+        and #$c2
+        beq :+
+        lda AttackerIndex
+        tax8
+        lda #$ff
+        sta f:PRED_KIND,X
+        jml BtlRts
+:       lda Param2
+        sta f:PRED_TIMER,X
+        lda #0
+        sta f:PRED_TIMER+1,X
+        jml BtlRts
+
+; [ battle main loop: the timers' effects, then Predict's countdowns, then
+;   the reactions (Advance 0x07F31C) ]
+; each tick: messages "Countdown to ... 5" at 125 left, 4 at 100, 3 at 75,
+; 2 at 50, 1 at 25; at 0 the outcome
+TimerEffects_ext:
+        c2call ApplyTimerEffects
+        ldy #0
+@char:  tya
+        asl
+        tax8
+        longa
+        lda f:PRED_TIMER,X
+        beq @next
+        dec
+        sta f:PRED_TIMER,X
+        shorta
+        beq @end
+        ldx #5
+:       cmp f:@stage-1,X
+        beq @msg
+        dex
+        bne :-
+        bra @next
+@msg:   txa                             ; (5 - stage) * 10 + outcome
+        eor #$ff
+        sec
+        adc #5
+        sta $24
+        lda #10
+        sta $25
+        phy
+        c2call Multiply_8bit
+        ply
+        tyx
+        lda f:PRED_KIND,X
+        cmp #10
+        bcs @next
+        clc
+        adc $26
+        tax8
+        lda f:PredictMsg,X
+        phy
+        jsr UltMessage
+        ply
+        bra @next
+@end:   phy
+        jsr PredictEnd
+        ply
+        tyx
+        lda #$ff
+        sta f:PRED_KIND,X
+@next:  shorta
+        iny
+        cpy #4
+        bne @char
+        c2call HandleReactions
+        rtl
+@stage: .byte   25,50,75,100,125
+
+; [ Predict's outcome (Advance 0x058968): Y = the Oracle; an out-of-turn
+;   action of special ability $61 + outcome (attack type $86) on the
+;   outcome's targets: 0 the enemies, 6 7 9 the party, the others both ]
+PredictEnd:
+        tyx
+        lda f:PRED_KIND,X
+        cmp #10
+        bcs @ret
+        sta f:PO_TMP
+        tya
+        sta f:UTA_ACTOR
+        lda #0
+        sta f:UTA_MT
+        sta f:UTA_PT
+        lda f:PO_TMP
+        tax8
+        lda f:@side,X
+        and #$01
+        beq :+
+        jsr UltMonsterBits
+:       lda f:PO_TMP
+        tax8
+        lda f:@side,X
+        and #$02
+        beq :+
+        lda #$f0
+        sta f:UTA_PT
+:       lda f:PO_TMP
+        clc
+        adc #$61
+        sta f:UTA_SPELL
+        lda #$86
+        sta f:UTA_TYPE
+        lda f:PO_TMP
+        tax8
+        lda f:@anim,X
+        sta f:UTA_ANIM
+        jsr UltTimerAction
+@ret:   rts
+; 1: enemies, 2: party
+@side:  .byte   1,3,3,3,3,3,2,2,3,2
+; SNES spell animations for Advance's own: Holy, Aqua Breath, Firaga,
+; Meteor, Gravity, Holy, White Wind, Regen, Aeroga, Bio
+@anim:  .byte   $22,$84,$30,$45,$3c,$22,$9e,$38,$91,$2f
+
+; [ attack type $86 (Ultimate): Predict's outcome on a target, Advance
+;   0x0590BC ]
+; M = rate * 30 / 100 * HPPower[the target's HP digit] / 100 (rate =
+; PredictRate[outcome], 100 - it for the party); status chance
+; HPStatus[digit] %; power Param2 (PredictPower), element Param3
+AtkPredictOutcome:
+        lda Param2
+        pha
+        lda Param3
+        pha
+        lda AttackerIndex
+        tax8
+        lda f:PRED_KIND,X
+        cmp #10
+        bcc :+
+        jmp @done
+:       sta f:PO_KIND                   ; outcome
+        tax8
+        lda wTargetIndex
+        cmp #4
+        lda f:PredictRate,X
+        bcs :+
+        eor #$ff                        ; party: 100 - rate
+        sec
+        adc #100
+:       sta $24
+        lda #30
+        sta $25
+        c2call Multiply_8bit
+        longa
+        lda $26
+        jsr UltDiv100
+        shorta
+        sta $24
+        lda wTargetIndex
+        tax8
+        lda f:PRED_HPDIG,X
+        tax8
+        lda f:PredictHPPower,X
+        sta $25
+        lda f:PredictHPStatus,X
+        sta f:PO_CHANCE                 ; status chance %
+        c2call Multiply_8bit
+        longa
+        lda $26
+        jsr UltDiv100
+        shorta
+        bne :+
+        inc                             ; M at least 1
+:       sta f:PO_M                      ; M
+        lda #90
+        sta StatusDuration
+        lda Param3
+        sta AtkElement
+        lda f:PO_KIND
+        asl
+        tax8
+        lda wTargetIndex
+        cmp #4                          ; C: monster
+        jmp (.loword(@case),X)
+@case:  .addr   @c0,@c1,@c2,@c3,@c4,@c5,@c6,@c7,@c8,@c9
+@c0:    bcs @dmg                        ; Cleansing: enemies
+        jmp @done
+@c4:    bra @dmg                        ; Rockslide
+@c5:    bcs @dmg                        ; Divine Judgment: party healed
+        lda #120
+        sta Param2
+        lda #20
+        jsr UltHeal
+        jmp @done
+@dmg:   lda f:PO_M
+        jsr UltDamage
+        jmp @done
+@c1:    lda f:PO_M                         ; Deluge: toad
+        jsr UltDamage
+        jsr @roll
+        bcc @d1
+        ldx #0
+        jsr @stat
+        c2call ApplyStatus1
+        jsr @unstat
+@d1:    jmp @done
+@c9:    bcc @c1                         ; Pestilence: party, poison
+        jmp @done
+@c2:    lda f:PO_M                         ; Eruption: sap
+        jsr UltDamage
+        jsr @roll
+        bcc @d1
+        ldx #3
+        jsr @stat
+        c2call ApplyStatus4
+        jsr @unstat
+        jmp @done
+@c3:    lda f:PO_M                         ; Starfall: death (not Heavy)
+        jsr UltDamage
+        jsr @roll
+        bcc @d1
+        ldx TargetOffset
+        lda CharStruct::CreatureType,X
+        and #$20
+        bne @d1
+        lda CharStruct::Status1,X
+        ora #$80
+        sta CharStruct::Status1,X
+        jmp @done
+@c6:    bcs @d1                         ; Healing Wind: party, dispel
+        lda f:PO_M
+        jsr UltHeal
+        jsr UltRecuperate
+        jmp @done
+@c7:    bcs @d1                         ; Blessing: party, regen
+        lda f:PO_M
+        jsr UltHeal
+        jsr @roll
+        bcc @d1
+        ldx #2
+        jsr @stat
+        c2call ApplyStatus3
+        jsr @unstat
+        jmp @done
+@c8:    lda f:PO_M                         ; Hurricane: mute
+        jsr UltDamage
+        jsr @roll
+        bcs :+
+        jmp @done
+:
+        ldx #1
+        jsr @stat
+        c2call ApplyStatus2
+        jsr @unstat
+@done:  pla
+        sta Param3
+        pla
+        sta Param2
+        jml BtlRts
+; C set if the status lands (random 0-99 >= 100 - chance)
+@roll:  c2call Random_0_99
+        clc
+        adc f:PO_CHANCE
+        bcs :+
+        cmp #100
+:       rts
+; Param3 = status byte X of the outcome's record; AtkMissed kept aside
+@stat:  txa
+        sta f:PO_TMP
+        lda f:PO_KIND
+        asl3
+        clc
+        adc f:PO_TMP
+        tax8
+        lda f:PredictOutcome,X
+        sta Param3
+        lda AtkMissed
+        sta f:PO_TMP
+        rts
+@unstat:
+        lda f:PO_TMP
+        sta AtkMissed
+        rts
+
+; ---------------------------------------------------------------------------
+; Oracle helpers
+
+; [ A = random 0..A ]
+UltRandA:
+        ldx #0
+        c2call Random_X_A
+        rts
+
+; [ heal: Attack = Param2 + 0..Param2/8, M = A, no defense (undead: damage),
+;   Advance 0x0594B8 ]
+UltHeal:
+        pha
+        c2call NormalMagicDamage
+        pla
+        sta M
+        stz M+1
+        stz Defense
+        stz Defense+1
+        c2call CureTarget
+        rts
+
+; [ magic damage, Advance 0x0595B8: Attack = Param2 + 0..Param2/8, M = A,
+;   the target's magic defense; shell, toad, element AtkElement ]
+UltDamage:
+        pha
+        c2call NormalMagicDamage
+        pla
+        sta M
+        stz M+1
+        c2call TargetStatusModMag
+        c2call ElementDamageModMag
+        lda AtkMissed
+        bne @null
+        c2call CalcFinalDamage
+@null:  lda MagicNull
+        beq @ret
+        stz AtkMissed
+@ret:   rts
+
+; [ Recuperation, Advance 0x059864: status 3 cleared; poison, toad, mini,
+;   stone, darkness; old, sleep, berserk, paralyze, mute, charm ]
+UltRecuperate:
+        lda Param3
+        pha
+        lda AtkMissed
+        pha
+        lda #$ff
+        sta Param3
+        c2call RemoveStatus3
+        lda #$fc
+        sta Param3
+        c2call RemoveStatus2
+        lda #$75
+        sta Param3
+        c2call RemoveStatus1
+        pla
+        sta AtkMissed
+        pla
+        sta Param3
+        rts
+
+; [ A = A mod 10 (16-bit A in, 8-bit result in A, 16-bit A on return) ]
+.a16
+UltMod10:
+        sta f:$004204
+        shorta
+        lda #10
+        sta f:$004206
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        longa
+        lda f:$004216
+        rts
+
+; [ A = A / 100 (16-bit) ]
+UltDiv100:
+        sta f:$004204
+        shorta
+        lda #100
+        sta f:$004206
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        longa
+        lda f:$004214
+        rts
+.a8
+
+; [ UTA_MT / UTA_PT = the combatant A (0-11) alone ]
+UltTargetBits:
+        pha
+        lda #0
+        sta f:UTA_MT
+        sta f:UTA_PT
+        pla
+        cmp #4
+        bcs :+
+        tax8
+        lda f:UltBitTbl,X
+        sta f:UTA_PT
+        rts
+:       sec
+        sbc #4
+        tax8
+        lda f:UltBitTbl,X
+        sta f:UTA_MT
+        rts
+UltBitTbl:
+        .byte   $80,$40,$20,$10,$08,$04,$02,$01
+
+; [ AttackerOffset for the combatant A (0-11), whatever the high byte of C ]
+UltCharOffset:
+        xba
+        lda #0
+        xba
+        c2call CalculateCharOffset
+        rts
+
+; [ UTA_MT = the monsters present ]
+UltMonsterBits:
+        ldx #0
+        lda #0
+        sta $0e
+:       lda ActiveParticipants+4,X
+        beq :+
+        lda $0e
+        ora f:UltBitTbl,X
+        sta $0e
+:       inx
+        cpx #8
+        bne :--
+        lda $0e
+        sta f:UTA_MT
+        rts
+
+; [ the last special ability animation queued ($FC $02) becomes a spell
+;   animation without the caster ($FC $07, A), as Advance's own ]
+UltSetAnim:
+        pha
+        ldx #0
+        ldy #$ffff
+@l:     lda GFXQueue::Flag,X
+        cmp #$ff
+        beq @e
+        lda GFXQueue::Cmd,X
+        cmp #$fc
+        bne :+
+        lda GFXQueue::Type,X
+        cmp #$02
+        bne :+
+        txy
+:       inx
+        inx
+        inx
+        inx
+        inx
+        cpx #$0200
+        bcc @l
+@e:     pla
+        cpy #$ffff
+        beq :+
+        tyx
+        sta GFXQueue::Data1,X
+        lda #$07
+        sta GFXQueue::Type,X
+:       rts
+
+; [ a battle message outside a turn (A), as the SNES flee message ]
+UltMessage:
+        pha
+        c2call WipeDisplayStructures
+        tdc
+        c2call GFXCmdMessageClearAnim
+        pla
+        sta MessageBoxes
+        lda #$0a                        ; C1: execute graphics script
+        c2call CallC1
+        rts
+
+; [ an action outside a turn (Condemn's effect, Predict's outcome), as
+;   ProcessTurn: UTA_ACTOR acts with special ability UTA_SPELL, its attack
+;   type replaced by UTA_TYPE, animation UTA_ANIM, on UTA_MT / UTA_PT; the
+;   actor's queued action and the timer loop are kept ]
+UltTimerAction:
+        longa
+        lda ProcessingTimer
+        sta f:UTA_TIMER
+        shorta
+        lda AttackerIndex
+        sta f:UTA_ATTACKER
+        lda f:UTA_ACTOR
+        sta AttackerIndex
+        jsr UltCharOffset
+        ldx AttackerOffset
+        ldy #0
+:       lda CharStruct::ActionFlag,X
+        phx
+        tyx
+        sta f:UTA_SAVE,X
+        plx
+        stz CharStruct::ActionFlag,X    ; (no MP, no command)
+        inx
+        iny
+        cpy #10
+        bne :-
+        ldx AttackerOffset
+        c2call CopyStatsWithBonuses
+        c2call WipeDisplayStructures
+        c2call WipeActionData
+        lda f:UTA_MT
+        sta MonsterTargets
+        lda f:UTA_PT
+        sta PartyTargets
+        lda f:UTA_SPELL
+        sta TempSpell
+        stz TempAttachedSpell
+        stz TempSkipNaming
+        lda #$01
+        sta TempIsEffect
+        lda ProcSequence
+        sta f:UTA_PSEQ
+        c2call CastSpell
+        lda f:UTA_PSEQ
+        tax8
+        lda f:UTA_TYPE
+        sta AtkType,X
+        lda f:UTA_ANIM
+        jsr UltSetAnim
+        c2call ProcessCommands
+        lda #$0a                        ; C1: execute graphics script
+        c2call CallC1
+        lda AttackerIndex
+        jsr UltCharOffset
+        ldx AttackerOffset
+        ldy #0
+:       phx
+        tyx
+        lda f:UTA_SAVE,X
+        plx
+        sta CharStruct::ActionFlag,X
+        inx
+        iny
+        cpy #10
+        bne :-
+        lda f:UTA_ATTACKER
+        sta AttackerIndex
+        jsr UltCharOffset
+        longa
+        lda f:UTA_TIMER
+        sta ProcessingTimer
+        shorta
+        rts
+
 
 ; not ported yet: do nothing, as attack type $7F
 CmdNotYet:

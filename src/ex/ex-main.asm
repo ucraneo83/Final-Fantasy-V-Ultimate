@@ -21,10 +21,12 @@
 .export DlgFontGfx, DlgFontWidth
 .export SaveSram_ext, LoadSram_ext, InitEventFlags_ext, GetJobData_ext, SetJobData_ext
 .export AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU
-.export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26
+.export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26, CondemnName9
 .export UltJobAbilityPtrs, UltJobAbilityCount
 .export CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU, DarkArtsMonsters
 .export CannonIndex, CannonShots, CmdMenuU, FinisherRows, OathMonsters, DungeonRateU
+.export PredictOutcome, PredictRate, PredictHPPower, PredictHPStatus, PredictPower
+.export PredictMsg, CondemnTimer, CondemnAnim
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
 .export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext

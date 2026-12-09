@@ -51,7 +51,7 @@ SpellListFlags = $2f3c
 
 .if ULTIMATE
 .import BtlGetName_ext, DlgFontGfx, DlgFontWidth, JobName26, CmdMenuU
-.import SpellTargetting_ext, SchoolPropU, ItemModeFlags_ext
+.import SpellTargetting_ext, SchoolPropU, ItemModeFlags_ext, CondemnName9
 SchoolProp := SchoolPropU
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
 BTLNAME_ITEM    = 0                     ; kinds of BtlGetName_ext (ex-main.asm)
@@ -6608,6 +6608,12 @@ _c12fa3:
         lda     ($b8)
         cmp     #$57
         bcc     _2fc9
+.if ULTIMATE
+        ldx     $ffa1                   ; drawing condemn's list ($a0-$a7)
+        beq     :+
+        jmp     _c1CondemnName
+:
+.endif
         sec
         sbc     #$57
         sta     $7e
@@ -6633,6 +6639,24 @@ _c12fa3:
         dec     $70
         bne     @2fbc
         rts
+.if ULTIMATE
+; [ condemn's effect names (school 10): CondemnName9[id - $a0], 9 bytes ]
+_c1CondemnName:
+        sec
+        sbc     #$a0
+        sta     $7e
+        lda     #$09
+        sta     $70
+        sta     $80
+        jsr     _c1feba       ; +$82 = $7e * $80
+        ldx     $82
+:       lda     f:CondemnName9,x
+        jsr     _c12dea       ; draw small text character
+        inx
+        dec     $70
+        bne     :-
+        rts
+.endif
 _2fc9:  sta     $7e
         lda     #$06
         sta     $70
@@ -8190,6 +8214,8 @@ _c13a96:
         .addr   _c160bb,_c13ccd,_c13cd0,_c13cc7,_c13cca,_c1382e
 .if ULTIMATE
         .addr   _c13DarkArts                    ; $1e: dark arts
+        .addr   _c13Predict                     ; $1f: predict
+        .addr   _c13Condemn                     ; $20: condemn
 .endif
 
 ; 08: item
@@ -8602,6 +8628,18 @@ _c13cd3:
 _c13DarkArts:
         lda     #$09
         jmp     _c14451                 ; two columns, attack names (as blue magic)
+
+; [ battle menu $1f: predict (Advance's school 11, slots $94-$96: the three
+;   ranks, attack names 166-168 as IDs $fd-$ff) ]
+_c13Predict:
+        lda     #$0b
+        jmp     _c14451
+
+; [ battle menu $20: condemn (Advance's school 10, slots $8c-$93: IDs $a0-$a7,
+;   Advance's special abilities, drawn with their own names, CondemnName9) ]
+_c13Condemn:
+        lda     #$0a
+        jmp     _c14451
 .endif
 
 ; [ battle menu $0a: white magic ]
@@ -9687,6 +9725,13 @@ _c1445a:
         sta     $70
         stz     $71
         longa
+.if ULTIMATE
+        lda     $dc                     ; end of the school (last slot + 1):
+        and     #$00ff                  ; entries past it are blank (predict:
+        sec                             ; 3 ranks, 4 rows shown)
+        adc     f:_ceff8d,x
+        sta     $ffe4
+.endif
         lda     f:_ceff8d,x
         clc
         adc     $70
@@ -9708,16 +9753,38 @@ _c1445a:
         bra     @44a4
 @44a2:  lda     #$04
 @44a4:  sta     $dbf7,y
+.if ULTIMATE
+        cpx     $ffe4
+        bcc     :+
+        lda     #$05                    ; blank: 9 spaces
+        sta     $dbf8,y
+        lda     #$09
+        bra     :++
+:       lda     SpellListID,x
+:       sta     $dbf9,y
+        inx
+.else
         lda     SpellListID,x
         sta     $dbf9,y
         inx
         cpx     #SpellListSlots
         beq     @44b7
+.endif
         dec     $74
         bne     @448d
 @44b7:  lda     #$05
         jsr     _c14641
+.if ULTIMATE
+        lda     $db                     ; first slot $8c: condemn's names
+        cmp     #$8c
+        bne     :+
+        sta     $ffa1
+:       jsr     _c12dac
+        stz     $ffa1
+        stz     $ffa2
+.else
         jsr     _c12dac
+.endif
         lda     #$03
         jsr     _c14622
         stz     $cd38
@@ -11949,7 +12016,15 @@ _c154f1:
         .repeat 16
         .addr   _c14676
         .endrep
-        .addr   _c1DarkArtsMenu,_c14676,_c1CombineMenu,_c14676
+        .addr   _c1DarkArtsMenu,_c1PredictMenu,_c1CombineMenu,_c1CondemnMenu
+
+; [ battle command menus $21: predict (list state $1f), $23: condemn ($20) ]
+_c1PredictMenu:
+        lda     #$1f
+        jmp     _c146e9                 ; two columns, as blue magic
+_c1CondemnMenu:
+        lda     #$20
+        jmp     _c146e9                 ; two columns, as blue magic
 
 ; [ battle command menu $22: combine (the mix menu, Combine's items) ]
 _c1CombineMenu:
@@ -11967,7 +12042,7 @@ _c1CombineMenu:
 ; [ battle command menu $20: dark arts (list state $1e) ]
 _c1DarkArtsMenu:
         lda     #$1e
-        jmp     _c146fd
+        jmp     _c146e9                 ; two columns, as blue magic
 .endif
 
 ; ---------------------------------------------------------------------------

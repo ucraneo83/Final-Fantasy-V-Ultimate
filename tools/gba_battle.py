@@ -9,8 +9,9 @@ byte 0; docs/gba_map.md):
   CmdDelayU        99       command time delay
   CmdStatBonusU    99 x 4   command stat bonuses
   CmdMapU          99       command -> command routine index ($35-$3B new)
-  SpecialPropU    170 x 8   special ability attack properties (SNES 105;
-                            Advance's Oath, Condemn, Predict, Combine...)
+  SpecialPropU    180 x 8   special ability attack properties (SNES 105;
+                            Advance's Oath, Condemn, Predict, Combine...;
+                            Predict's outcomes $61-$6A get attack type $86)
   CmdMenuU         99       battle menu of each command
   CannonIndex      16       Open Fire: random 0-15 -> shot
   CannonShots     4 x 12    Open Fire shots
@@ -19,6 +20,11 @@ byte 0; docs/gba_map.md):
   DungeonRateU    4 x 2     dungeon encounter rate values (SNES _c0cb09)
   DarkArtsMonsters n x 3   monster (u16) whose kill by a Necromancer
                            teaches Dark Arts spell (u8)
+  PredictOutcome  10 x 8    Predict outcome: status 1-4, element, case
+  PredictRate/HPPower/HPStatus/Power  10 each  Predict's percentage tables
+  PredictMsg      50        countdown messages (stage 5..1 x outcome)
+  CondemnTimer     5        Condemn timer reduction by Oracle job level
+  CondemnAnim      8        Condemn effect animation (SNES spell ids)
 
 Usage: python3 -I gba_battle.py <gba> <out.asm>
 """
@@ -43,12 +49,17 @@ def main():
     rows("CmdDelayU", [g[0x147CB0:0x147CB0 + 99]])
     rows("CmdStatBonusU", [g[0x155FAC + 4 * i:0x155FAC + 4 * i + 4] for i in range(99)])
     rows("CmdMapU", [g[0x14591E:0x14591E + 99]])
-    rows("SpecialPropU", attack8(0x1498DC, 170))
+    sp = attack8(0x1498DC, 180)
+    # Predict's outcomes ($61-$6A, Param2 power, Param3 element) are type
+    # $82 in Advance, as its rank records ($B0-$B2, Param2 countdown):
+    # Ultimate gives the outcomes attack type $86 (unused by Advance)
+    sp = [r[:4] + b"\x86" + r[5:] if 0x61 <= i <= 0x6A else r for i, r in enumerate(sp)]
+    rows("SpecialPropU", sp)
     # Cannoneer's Open Fire (attack type $84): shot index by random 0-15,
     # shots of 12 bytes (status 1-4, power, message, kill flag)
     # battle menu for each command (99): Advance's own menus $20-$23 (Dark
-    # Arts, Predict, Combine, Condemn); $21 and $23 are "none" until ported
-    rows("CmdMenuU", [bytes(b if b < 0x21 or b == 0x22 else 0 for b in g[0x132E08:0x132E08 + 99])])
+    # Arts, Predict, Combine, Condemn)
+    rows("CmdMenuU", [g[0x132E08:0x132E08 + 99]])
     rows("CannonIndex", [g[0x12CE84:0x12CE84 + 16]])
     rows("CannonShots", [g[0x12CE54 + 12 * k:0x12CE54 + 12 * k + 12] for k in range(4)])
     # Gladiator's Finisher: outcome (0 fails, 1 fights, 2 Finisher) by
@@ -71,6 +82,20 @@ def main():
         lines.append(f"        .word   ${m:04x}")
         lines.append(f"        .byte   {n}")
     lines.append("        .word   $ffff                   ; end")
+    # Oracle (Advance 0x05820C, 0x058968, 0x0590BC, 0x05B8DC, 0x05858C):
+    # Predict's outcome records (0x12CC50: status 1-4, element, case), its
+    # percentages by case (0x12CCA0) and by the target's HP digit (0x12CCB4
+    # power, 0x12CCC8 status), base power by outcome (0x12CCF0), countdown
+    # messages (0x12CD0C: GBA text ids, battle message = id - 2546, stage 5
+    # first, 10 outcomes each); Condemn's timer reduction by Oracle job
+    # level (0x12CE34) and effect animations (0x12CE39)
+    rows("PredictOutcome", [g[0x12CC50 + 8 * k:0x12CC58 + 8 * k] for k in range(10)])
+    for lab, a in (("PredictRate", 0x12CCA0), ("PredictHPPower", 0x12CCB4),
+                   ("PredictHPStatus", 0x12CCC8), ("PredictPower", 0x12CCF0)):
+        rows(lab, [bytes(g[a + 2 * k] for k in range(10))])
+    rows("PredictMsg", [bytes((g[0x12CD0C + 2 * k] | g[0x12CD0D + 2 * k] << 8) - 2546 for k in range(50))])
+    rows("CondemnTimer", [g[0x12CE34:0x12CE39]])
+    rows("CondemnAnim", [g[0x12CE39:0x12CE41]])
     # dungeon encounter rate values by rate index (Advance lowered 2 and 3)
     rows("DungeonRateU", [g[0x13C1EC:0x13C1F4]])
     open(sys.argv[2], "w").write("\n".join(lines) + "\n")

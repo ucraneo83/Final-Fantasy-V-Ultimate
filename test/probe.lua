@@ -67,8 +67,10 @@ for _, e in ipairs(split(env("TRACE", ""), ",")) do
     if traced >= 400 then return end
     traced = traced + 1
     local st = emu.getState()
-    log(string.format("f%05d %s A=%04X X=%04X Y=%04X P=%02X DB=%02X", frame, nm,
-      st["cpu.a"], st["cpu.x"], st["cpu.y"], st["cpu.ps"], st["cpu.dbr"]))
+    local sp = st["cpu.sp"]
+    local function rd(o) return emu.read(sp + o, emu.memType.snesMemory) end
+    log(string.format("f%05d %s A=%04X X=%04X Y=%04X P=%02X DB=%02X S+1=%02X%02X%02X", frame, nm,
+      st["cpu.a"], st["cpu.x"], st["cpu.y"], st["cpu.ps"], st["cpu.dbr"], rd(3), rd(2), rd(1)))
   end, emu.callbackType.exec, tonumber(a, 16), tonumber(a, 16), emu.cpuType.snes)
 end
 
