@@ -471,5 +471,8 @@ Plan: docs/plan.md.
 - Seen: Advance's lines are wider than the SNES box (208 px); where one
   wraps, Advance's own line break follows and leaves a short line ("...
   looking to / buy / ammunition"). For the dialogue polish (P8).
-- Not yet tested: the $02xx flag conditions with a flag set; the Dark Arts
-  fortune teller.
+- Tested: flags $0200-$0202 poked on, the floor trigger at (36,15) of map
+  543 (conditions $F3 12, $F4 00-02) runs its event (the party is moved);
+  without them it does not.
+- Not yet tested: the Dark Arts fortune teller; reaching the new areas
+  through Advance's own story events from a real save.
