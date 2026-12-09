@@ -755,3 +755,35 @@ Plan: docs/plan.md.
   the Japanese build's scene was compared frame by frame.
 
 - P7 (2026-12-09): see docs/movies.md. Opening checked at power-on; ending forced from the world map (event 1749): the movie plays for its 163 s and the game resumes into the original credits scenes (staff roll shown twice). Audio and a real MSU-1 emulator not checked here (harness).
+
+## P8: regression (2026-12-09, local PC)
+
+Done:
+- `make check`: the Japanese build matches C1BC267D after every change of
+  this session (run before each commit).
+- Data tables against both ROMs: `build/gba/tables_report.txt` (76 records
+  from Advance) lists only the intended differences: Advance's monster,
+  weapon, armor, item and attack changes (new entries 111-120, 242-244...).
+  No unexpected record.
+- Event sweep: `build/gba/events_report.txt`: 2201 events, 816 conditions,
+  1152 NPC scripts, 140 new dialogue lines; one command dropped (the $F2
+  test of condition 742, see above), nothing else unknown.
+- Raw bank C2 addresses: no table in the source still holds a Japanese
+  code address (the scan that found the Job screen crash).
+- New Game (no save): the title, the prologue, the world map on Boko, the
+  meteor area and the first forced battle (Wing Raptor on the ship) run
+  with the movies absent (`test/make_states.sh`).
+- Old SNES save (side quests, slot 4): the load list, the confirm window,
+  the field menu (Job, Config, Status, Items, Rare), a forced battle with
+  every new command, and the ending's character scenes.
+- Movies: the opening at power-on and the ending at event 1749 (video
+  only; no audio in the harness).
+
+Not done:
+- A map-by-map load sweep: poking the map index from the harness does not
+  load a new map unattended (the poke only works while walking); it needs a
+  proper warp helper.
+- The full play-through (the user's).
+- Known open items: the $F2 meaning (the Sealed Temple door skips the
+  hordes), Advance's own Config layout and field-menu layouts (P6 extras),
+  the audio of the movies, the real-hardware behaviour of MSU-1.
