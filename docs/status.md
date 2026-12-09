@@ -498,3 +498,37 @@ Plan: docs/plan.md.
   An earlier try (BG2 tilemap made 64 x 32) hid the windows' top edge.
 - FF4 Ultimate did the same reduction (its G4: 160 tiles, two palettes);
   this one adds flips and real-tile medoids.
+
+## P5c: battle menus with full names (B1-B2 done, 2026-12-09)
+- `src/btlgfx/vwf_battle.asm` (bank E0, btl_ex): every battle window
+  transfer goes through a shadow of the whole BG3 tilemap in bank $7F
+  (the cells as sent, $7F0000, and converted, $7F2000). Runs of letters
+  are drawn in the field menus' GBA font with their full names (the same
+  VwfLongTbl) where they fit the run's cells and the blanks after it (a
+  name may use the blank before a count, keeping 3 pixels free). The pool
+  is the 8x8 font's 104 letter codes $60-$CA; runs are cached by text, so
+  the same name anywhere shares its tiles.
+- Hooks (Ultimate only): `_c14622` (transfer request), `_c14a68` (the
+  battle nmi's sender), the two list scroll lines (`inc $cd74`), the first
+  draw of the main window in `_c13cff`, the reset before the battle's font
+  loads, `_c137ef` (every frame).
+- The battle nmi reaches its sender late (lines 239-255), so it sends only
+  what fits the rest of vblank (counted from the scanline): new tiles first
+  (one dma), then rows; what does not fit waits.
+- Conversion runs on the main thread: the nmi's own requests (menus) are
+  queued, and the nmi sends nothing while the main thread converts, so the
+  battle nmi never runs late (0 skipped frames in a 1100-frame item test,
+  as before; holding the nmi off cost 130). Cells that change between
+  non-letters (HP digits, the ATB gauge) go straight to the converted rows.
+- Pool short: runs no converted row shows are freed; then rows off screen
+  (from the BG3 scroll HDMA table) are dropped, sent with their text blank,
+  and drawn again when they show (the item list and the main window).
+- Tested (forced event battles from the meteor state, inventory and spell
+  lists poked): monster names (Ice Commander, Flying Killer, Sergeant, Cur
+  Nakk 3, Manticore), commands (Attack, Items, Black, White), the item list
+  with 23 items scrolled down and closed (Phoenix Down, Maiden's Kiss,
+  Ancient Sword; the greyed Turtle Shell keeps its colour), a three-column
+  spell list (Blizzara, Thundara). `make check` matches.
+- Seen, older than this (same on the previous build): the MP box of the
+  spell list (BG2) reads "G- o MP" (its label tiles are kana codes); spell
+  lists stay empty unless the battle lists are poked. Left for B3.

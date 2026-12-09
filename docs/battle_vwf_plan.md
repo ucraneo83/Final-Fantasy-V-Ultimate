@@ -60,3 +60,17 @@ project's field menus (`src/ex/vwf_menu.asm`).
 | B2 lists | Item, magic, ability lists (rows drawn into a buffer and scrolled): tiles owned by the list row, freed when it is redrawn | Item and magic lists, scrolling | Opus · high |
 | B3 checks | Every battle window: Mix, Combine, Dark Arts, Predict, Condemn lists, row/defend, equip in battle, Catch/Release, Mimic | Captures of each | Opus · high |
 | B4 polish | Monster counts beside names (Advance shows them), text colours (greyed spells) | Captures | Opus · medium |
+
+## B1-B2 as built (`src/btlgfx/vwf_battle.asm`)
+Not at the string drawer as planned: the windows are copied between
+buffers ($bf31 is $bcb1 plus the command window, the updater copies names
+and HP) and lists scroll through their own writer, so the conversion is at
+the transfer instead: a shadow of the BG3 tilemap (sent cells and converted
+cells, bank $7F), converted row by row when a request comes, sent by the
+nmi from the converted copy. Details and tests in docs/status.md (P5c).
+- Runs: letters of one colour (single blanks inside), `m h p` included;
+  runs of fixed capitals only stay 8x8 (the "hp" label). Up to 16 cells.
+- Remaining for B3: the MP box (BG2, kana label), Mix/Combine, Dark Arts,
+  Predict, Condemn, row/defend, equip in battle, Catch/Release, Mimic; the
+  windows drawn outside `_c14622` (`_c117d7`, the $7FC000 copy) if any shows
+  letters.

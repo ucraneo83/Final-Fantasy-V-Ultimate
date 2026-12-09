@@ -12,6 +12,7 @@
 -- DUMP    "addr:len,..." (hex) memory dumped to log.txt at END
 -- WATCH   "addr,..." (hex, MEM) values logged whenever they change
 -- WRITES  "addr,..." (hex, SNES bus) each write logged with the writer's pc
+-- VWRITES "addr,..." (hex, SNES vram byte address) each write, with the line
 -- PRGPOKE "romoffset=hexbytes,..." written to the ROM at the first frame
 -- SAVE    "frame:file" writes a savestate at that frame
 -- LOAD    "file" loads a savestate at the first frame (frames count from 1 again)
@@ -74,11 +75,25 @@ for _, e in ipairs(split(env("WRITES", ""), ",")) do
   end, emu.callbackType.write, wa, wa, emu.cpuType.snes)
 end
 
+-- VWRITES "addr,..." (hex, SNES vram byte address): writes logged with the
+--         frame, scanline and pc (first 300)
+local vw = 0
+for _, e in ipairs(split(env("VWRITES", ""), ",")) do
+  local wa = tonumber(e, 16)
+  emu.addMemoryCallback(function(addr, value)
+    if vw >= 300 then return end
+    vw = vw + 1
+    local st = emu.getState()
+    log(string.format("f%05d vwrite %05X=%02X line=%d pc=%02X%04X", frame, addr, value,
+      st["ppu.scanline"] or -1, st["cpu.k"], st["cpu.pc"]))
+  end, emu.callbackType.write, wa, wa, emu.cpuType.snes, emu.memType.snesVideoRam)
+end
+
 -- GTRACE "name=hexaddr,..." (GBA): logs r0-r3 and lr when the cpu runs there
 for _, e in ipairs(split(env("GTRACE", ""), ",")) do
   local nm, a = e:match("([^=]+)=(%x+)")
   emu.addMemoryCallback(function()
-    if traced >= 400 then return end
+    if traced >= tonumber(env("TRACEMAX", "400")) then return end
     traced = traced + 1
     local st = emu.getState()
     local function r(n) return st["cpu.r" .. n] or st[string.format("cpu.r[%d]", n)] or -1 end
@@ -109,13 +124,14 @@ end
 for _, e in ipairs(split(env("TRACE", ""), ",")) do
   local nm, a = e:match("([^=]+)=(%x+)")
   emu.addMemoryCallback(function()
-    if traced >= 400 then return end
+    if traced >= tonumber(env("TRACEMAX", "400")) then return end
     traced = traced + 1
     local st = emu.getState()
     local sp = st["cpu.sp"]
     local function rd(o) return emu.read(sp + o, emu.memType.snesMemory) end
-    log(string.format("f%05d %s A=%04X X=%04X Y=%04X P=%02X DB=%02X S+1=%02X%02X%02X", frame, nm,
-      st["cpu.a"], st["cpu.x"], st["cpu.y"], st["cpu.ps"], st["cpu.dbr"], rd(3), rd(2), rd(1)))
+    log(string.format("f%05d %s A=%04X X=%04X Y=%04X P=%02X DB=%02X S+1=%02X%02X%02X line=%s", frame, nm,
+      st["cpu.a"], st["cpu.x"], st["cpu.y"], st["cpu.ps"], st["cpu.dbr"], rd(3), rd(2), rd(1),
+      tostring(st["ppu.scanline"])))
   end, emu.callbackType.exec, tonumber(a, 16), tonumber(a, 16), emu.cpuType.snes)
 end
 

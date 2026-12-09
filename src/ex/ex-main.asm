@@ -28,6 +28,7 @@
 .export PredictOutcome, PredictRate, PredictHPPower, PredictHPStatus, PredictPower
 .export PredictMsg, CondemnTimer, CondemnAnim
 .export VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
+.export VwfFont, VwfLongTbl, VwfLongCount
 .export MenuTextEnPtrs, DlgInsertItem_ext, DlgInsertSpell_ext
 .export DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 

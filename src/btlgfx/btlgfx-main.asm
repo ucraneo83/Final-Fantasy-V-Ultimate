@@ -31,6 +31,7 @@
 .import MonsterGfx, MonsterGfxProp, MonsterPal
 .if ULTIMATE
 .import MonsterGfxU
+.import VwfFont, VwfLongTbl, VwfLongCount
 .endif
 .import SmallFontGfx, BigFontGfx, KanjiGfx
 .if !ULTIMATE
@@ -1032,6 +1033,9 @@ _c104c9:
         ldy     #$6000
         lda     #$7f
         jsr     _c1fdca       ; copy data to vram
+.if ULTIMATE
+        jsl     BvReset_ext     ; proportional battle text (vwf_battle.asm)
+.endif
         jsr     _c1242a
         jsr     _c12454
         jsr     _c1335a       ; load battle bg
@@ -7914,6 +7918,9 @@ _c137b6:
 ; [  ]
 
 _c137ef:
+.if ULTIMATE
+        jsl     BvIdle_ext      ; rows back on screen drawn again
+.endif
         lda     $bc65
         ora     $cd38
         ora     $cd39
@@ -8813,6 +8820,9 @@ _c13cff:
         cpx     #$0004
         bne     @3d40
         jsr     _c140a0
+.if ULTIMATE
+        jsl     BvInit_ext      ; drawn proportionally and sent
+.else
         lda     $dbd3
         bne     @3d7c
         ldx     #$0280
@@ -8821,6 +8831,7 @@ _c13cff:
         ldx     #$bcb1
         lda     #$7e
         jsr     _c1fdca       ; copy data to vram
+.endif
 @3d7c:  ldx     #$0100
         stx     $70
         ldy     #$1f80
@@ -10051,7 +10062,11 @@ _c14622:
         inx
         cpy     #$0006
         bne     @462f
+.if ULTIMATE
+        jsl     BvRequest_ext   ; converted into the bg3 shadow
+.else
         inc     $bc65
+.endif
         rts
 
 ; ---------------------------------------------------------------------------
@@ -10722,6 +10737,10 @@ _c14a4f:
 ; ---------------------------------------------------------------------------
 
 _c14a68:
+.if ULTIMATE
+        jsl     BvNmiSend_ext   ; pool tiles, then the converted rows
+        rts
+.endif
         lda     $dbd3
         bne     @4a85
         lda     $bc65
@@ -12520,7 +12539,11 @@ _c157b1:
         sta     $cd75
         lda     f:_cefff5+1,x
         sta     $cd76
+.if ULTIMATE
+        jsl     BvLine_ext
+.else
         inc     $cd74
+.endif
         ply
         rts
 
@@ -13298,7 +13321,11 @@ _c15e04:
         sta     $cd75
         lda     f:_cefff5+1,x
         sta     $cd76
+.if ULTIMATE
+        jsl     BvLine_ext
+.else
         inc     $cd74
+.endif
         plx
         rts
 
@@ -37688,6 +37715,8 @@ BattleBGUVram:
 :       lda     $74
         jsl     UltVramQ
         rts
+
+.include "vwf_battle.asm"
 
 ; ===========================================================================
 
