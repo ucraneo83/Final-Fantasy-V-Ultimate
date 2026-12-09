@@ -700,6 +700,8 @@ OldSave:
         sta     $0990,x
 :       dex
         bpl     @name
+        longa
+        jsr     RenameOld5
 @done:  plp
         rts
 .a8
@@ -756,6 +758,8 @@ OldPreviewName_ext:
 :       dex
         bpl     @n
 @out:   longa
+        ldx     #$01f0                  ; the name shown (menu dp $f0)
+        jsr     RenameOld
         plx
         plp
         rtl
@@ -784,10 +788,58 @@ OldConfirmNames_ext:
 :       dex
         bpl     @n
 @out:   longa
+        jsr     RenameOld5
         ply
         plx
         plp
         rtl
+
+; [ the five names at $0990: RenameOld ]
+.a16
+RenameOld5:
+        ldx     #$0990
+:       jsr     RenameOld
+        txa
+        clc
+        adc     #6
+        tax
+        cpx     #$0990 + 5 * 6
+        bne     :-
+        rts
+
+; [ the 2005 English patch's default names, Butz and Cara, become Advance's
+;   Bartz and Krile (any save: they are only those defaults letter for
+;   letter); x = a name (6 bytes, bank $7e), kept ]
+.a16
+RenameOld:
+        lda     f:$7e0004,x
+        cmp     #$ffff                  ; four letters
+        bne     @done
+        lda     f:$7e0000,x
+        cmp     #$6bd4                  ; "Bu"
+        bne     @cara
+        lda     f:$7e0002,x
+        cmp     #$7f61                  ; "tz"
+        bne     @done
+        lda     #$62d4                  ; "Ba"
+        sta     f:$7e0000,x
+        lda     #$6166                  ; "rt"
+        sta     f:$7e0002,x
+        lda     #$ff7f                  ; "z"
+        sta     f:$7e0004,x
+        rts
+@cara:  cmp     #$62de                  ; "Ca"
+        bne     @done
+        lda     f:$7e0002,x
+        cmp     #$6266                  ; "ra"
+        bne     @done
+        lda     #$667a                  ; "Kr"
+        sta     f:$7e0000,x
+        lda     #$6867                  ; "il"
+        sta     f:$7e0002,x
+        lda     #$ff60                  ; "e"
+        sta     f:$7e0004,x
+@done:  rts
 
 ; ===========================================================================
 ; job level / abp per character and job (P3a). Jobs 0-21: $0843 + character

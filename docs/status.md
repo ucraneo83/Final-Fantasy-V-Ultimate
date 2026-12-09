@@ -1003,3 +1003,11 @@ Not done:
 - Not tested: the real ending (no state there): the battle's nmi may set
   the brightness itself during the fade; the file loading at the last
   battle's place.
+
+## Old saves: Bartz and Krile (2026-12-09)
+
+- User: the English names are Bartz and Krile. Saves of the 2005 English
+  patch keep its defaults, Butz and Cara; a name that is exactly one of
+  them becomes Advance's (ex-main.asm RenameOld) in the load screen, on
+  loading and in the start question. Tested (side-quests save): Bartz and
+  Krile in the load screen, the question and the main menu.
