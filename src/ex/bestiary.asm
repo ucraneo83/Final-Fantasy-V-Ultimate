@@ -72,6 +72,8 @@ B_DIG           = BEST_VAR + 20         ; the digit of BestDiv10
 Bestiary_ext:
         php
         longai
+        lda     #1                      ; Config's name/help: not now
+        sta     f:CFG_EX                ; (config_u.asm)
         lda     #0
         sta     f:B_MODE
         sta     f:B_PAGE
@@ -94,6 +96,9 @@ Bestiary_ext:
         lda     #$f0                    ; hide the hand
         sta     f:$7e0201
         jsl     BestOamC2
+        longa
+        lda     #0
+        sta     f:CFG_EX
         plp
         jml     BestReturnC2
 

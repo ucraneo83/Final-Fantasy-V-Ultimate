@@ -570,7 +570,7 @@ MainCursorU:
 
 ; the achievements' title window (ex/achieve.asm), over Config's
 AchTitleScriptU:
-        .byte   $06,$0e,$00,$0f,$01,$0f,$04
+        .byte   $06,$0e,$00,$01,$01,$1e,$04     ; as wide as Config's list
         .byte   $00
 .else
         .incbin "stale_c3a06f.dat"

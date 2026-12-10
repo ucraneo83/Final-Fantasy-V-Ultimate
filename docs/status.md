@@ -1036,3 +1036,30 @@ Not done:
   block marked cleared): the list, A on the third (the song byte $1D05: $3F
   the world map, $02 Opening Theme, $3F again after B), the page turned, B
   back to Config.
+
+## P6: GBA menu look, part 1: Config (2026-12-09)
+
+- Advance's Config (captures ~/ff5-ref/gba_config.png and the Window Color
+  screens): the selected row's name in a window above the list, beside
+  "Config"; Battle Mode's options Wait then Active; Window Color in one row
+  ("R n G n B n"), whose A opens the three gauges (up/down a colour, right
+  more, left less, B back to Config); the row's help (Advance's texts,
+  tools/gba_config_u.py) below the list, one or two lines.
+- Here (ex/config_u.asm): the menu's frame routine calls CfgFrame_ext; in
+  Config it draws the name, help and colour row when the cursor's row
+  changes or the screen was drawn again, and asks for the bg3 transfer as
+  _c2a698 does, without waiting. The Bestiary, Music Player, Achievements
+  and gauge screens set CFG_EX while they use the Config window. The list
+  window is as wide as the two above it; the help is in its last two rows
+  (Advance has a window of its own: the SNES screen keeps the 12 px rows,
+  and the bg has no rows left for one more window without a new scroll
+  table). Window Color's left/right do nothing (step 0); the list draws no
+  gauges (two calls of _c2f810 removed); the gauge screen draws them
+  (_c0f0bd: its rows 1, 3, 5) and applies the colour as the SNES does
+  (_c2f71c, _c2d447, _c2faf0). The achievements' and music player's title
+  window is as wide as Config's list.
+- Tested (side-quests save): the name and help follow the cursor (Battle
+  Mode, Command Settings, Window Color, Reequip's two lines); Wait first;
+  the colour row; the gauge screen: R 0 to 3 with right x3, G picked with
+  down, its value kept at 0 with left, B back with "R 3 G 0 B 16"; the
+  Bestiary and Achievements screens with the new windows.

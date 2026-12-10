@@ -832,6 +832,8 @@ AchEscape_ext:
 Achieve_ext:
         php
         longai
+        lda     #1                      ; Config's name/help: not now
+        sta     f:CFG_EX
         jsr     AchOpen                 ; fade out, the Config screen's frame
         jsl     AchEval_ext
         lda     #0
@@ -849,6 +851,9 @@ Achieve_ext:
         lda     #$f0                    ; hide the hand
         sta     f:$7e0201
         jsl     BestOamC2
+        longa
+        lda     #0
+        sta     f:CFG_EX
         plp
         shorta                          ; back to the main menu
         c2call  _c2b2bd

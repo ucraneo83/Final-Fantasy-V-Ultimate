@@ -1233,7 +1233,12 @@ _a79c:  lda $55
         beq @a7f5
         cmp #$22
         beq @a7ed
-@a7dc:  jsr _c2f810
+@a7dc:
+.if ULTIMATE
+        nop3                    ; no gauges in the list (the gauge screen draws them)
+.else
+        jsr _c2f810
+.endif
         jsr _c2f71c     ; update config settings
         jsr _c2d447     ; update window color
         jsr _c2a698
@@ -4446,6 +4451,9 @@ _c2c046:
 :       cmp #$0a                ; the Music Player row (ex/music.asm)
         bne :+
         jml Music_ext
+:       cmp #$0b                ; Window Color: the gauges (ex/config_u.asm)
+        bne :+
+        jml WinColor_ext
 :
 .endif
         lda #$00
@@ -4983,7 +4991,11 @@ _c34a:  jsr _c2f63d
         sta $7e2c94
         cmp #$000a
         bne @c353
+.if ULTIMATE
+        nop3                    ; no gauges in the list
+.else
         jsr _c2f810
+.endif
         shorta
         stz $53
         jsr _c2d210
@@ -12918,7 +12930,8 @@ _faf0:  phb
 ; [ the bestiary's calls into the menu bank (ex/bestiary.asm) ]
 .export BestWaitC2, BestTfrC2, BestOamC2, BestReturnC2
 .import Bestiary_ext
-.export _c2a030, _c2e0c0, _c2a4f0
+.export _c2a030, _c2e0c0, _c2a4f0, _c0f402, _c2f810, _c2f71c, _c2d447, _c2faf0
+.import CfgFrame_ext, WinColor_ext
 .import Music_ext
 .import ClearSaveShow_ext
 .export CallC2, _c2b2bd, _c2c16a, _c2a16e, _c2a0f6, _c2a106, _c0e60e
@@ -13106,6 +13119,9 @@ _fc2e:  rti
 _c2fc2f:
 _fc2f:  phb
         shorta
+.if ULTIMATE
+        jsl CfgFrame_ext        ; Config: name, help, colours (ex/config_u.asm)
+.endif
         lda #$7e
         pha
         plb
@@ -14475,7 +14491,8 @@ _c0f069:
 ; c0/f076
 _c0f076:
 .if ULTIMATE
-        .byte   2,6,6,2,2,2,2,2,1,1,32,32,32,6,6,6   ; 8, 9: Bestiary, Music Player
+        .byte   2,6,6,2,2,2,2,2,1,1,0,32,32,6,6,6    ; 8, 9: Bestiary, Music; 10: Window
+                                                ; Color: its gauge screen sets it
 .else
         .byte   2,6,6,2,2,2,2,2,2,2,32,32,32,6,6,6
 .endif
@@ -14497,7 +14514,7 @@ _c0f0a5:
 ; c0/f0bd
 _c0f0bd:
 .if ULTIMATE
-        .word   $55a4,$5624,$56a4       ; two rows up (window color moved)
+        .word   $5214,$5314,$5414       ; the gauge screen's rows 1, 3, 5 (config_u)
 .else
         .word   $56a4,$5724,$57a4
 .endif
@@ -14510,7 +14527,12 @@ _c0f0c3:
 
 ; c0/f0f2
 _c0f0f2:
-        .word   $519e,$51ac,$521e,$5222,$5226,$522a,$522e,$5232
+.if ULTIMATE
+        .word   $51ac,$519e             ; Battle Mode: Wait, then Active (Advance)
+.else
+        .word   $519e,$51ac
+.endif
+        .word   $521e,$5222,$5226,$522a,$522e,$5232
         .word   $529e,$52a2,$52a6,$52aa,$52ae,$52b2,$531e,$532c
         .word   $539e,$53ac,$541e,$542c,$549e,$54ac,$551e,$552c
         .word   $559e,$55ac,$561e,$562c,$42d8,$42ea,$4358,$436a
@@ -14523,7 +14545,9 @@ _c0f0f2:
 
 ; c0/f18e
 _c0f18e:
-.if LANG_EN || ULTIMATE                 ; english widths
+.if ULTIMATE                            ; english widths; Wait first
+        .byte   $06,$04,$01,$06,$06,$06,$06,$06,$06,$06,$01,$01,$01,$04,$04,$04
+.elseif LANG_EN
         .byte   $06,$01,$01,$06,$06,$06,$06,$06,$06,$06,$01,$01,$01,$04,$04,$04
         .byte   $04,$04,$04,$04,$08,$08,$08,$08,$01,$01,$01,$01,$01,$01,$01,$01
         .byte   $01,$01,$01,$01,$01,$01,$01,$01,$04,$04,$04,$04,$04,$04,$04
@@ -15502,11 +15526,11 @@ _c3aa38:
         .byte   $20,$06,$68,$5e,$04,$06,$0e,$0d
         .byte   $20,$07,$68,$6a,$05,$07,$0e,$0d
         .byte   $20,$08,$68,$76,$06,$0a,$0e,$0d
-        .byte   $20,$09,$68,$a6,$0c,$09,$0e,$0d ; Bestiary: up B, down Music
-        .byte   $20,$0a,$68,$b2,$08,$09,$0e,$0d ; Music Player: up Bestiary
-        .byte   $20,$0b,$68,$82,$07,$0b,$0e,$0d
-        .byte   $20,$0c,$68,$8e,$0a,$0c,$0e,$0d
-        .byte   $20,$0d,$68,$9a,$0b,$08,$0e,$0d ; B: down to the Bestiary
+        .byte   $20,$09,$68,$8e,$0a,$09,$0e,$0d ; Bestiary (row 9)
+        .byte   $20,$0a,$68,$9a,$08,$09,$0e,$0d ; Music Player (row 10)
+        .byte   $20,$0b,$68,$82,$07,$08,$0e,$0d ; Window Color (row 8, one row)
+        .byte   $20,$0c,$68,$82,$0b,$0b,$0e,$0d ; (G, B: not reached)
+        .byte   $20,$0d,$68,$82,$0c,$0c,$0e,$0d
 .else
         .byte   $20,$01,$68,$22,$00,$01,$0e,$0d
         .byte   $20,$02,$68,$32,$00,$02,$0e,$0d
@@ -16518,6 +16542,30 @@ _c3b636:
 
 ; c3/b66e
 _c3b66e:
+.if ULTIMATE
+; Advance's layout (P6): the row's name above the list (config_u.asm draws
+; it), "Config", the list as wide as both, Window Color in one row,
+; Bestiary, Music Player; the help in the list's last two rows
+        .byte   $01,$00,$00
+        .byte   $06,$02,$00,$01,$04,$1e,$1c     ; the list (30 wide)
+        .byte   $06,$0e,$00,$01,$01,$16,$04     ; the row's name
+        .byte   $06,$0e,$00,$17,$01,$08,$04     ; "Config"
+        .byte   $04,$0b,$00,$18,$03,$00
+        .byte   $04,$5c,$00,$04,$06,$00         ; Battle Mode: Wait, Active
+        .byte   $04,$5e,$00,$04,$08,$00         ; Battle Speed
+        .byte   $04,$61,$00,$0f,$08,$80
+        .byte   $04,$5f,$00,$04,$0a,$00         ; Battle Message
+        .byte   $04,$61,$00,$0f,$0a,$80
+        .byte   $04,$62,$00,$04,$0c,$00         ; Command Settings
+        .byte   $04,$63,$00,$04,$0e,$00         ; ATB Gauge
+        .byte   $04,$64,$00,$04,$10,$00         ; Reequip
+        .byte   $04,$66,$00,$04,$12,$00         ; Cursor Position
+        .byte   $04,$68,$00,$04,$14,$00         ; Auto-Dash
+        .byte   $04,$6c,$00,$04,$16,$00         ; Window Color
+        .byte   $04,$69,$00,$04,$18,$00         ; Bestiary
+        .byte   $04,$8b,$00,$04,$1a,$00         ; Music Player (label 139)
+        .byte   $00
+.else
         .byte   $01,$00,$00
         .byte   $06,$02,$00,$02,$04,$1b,$1c
         .byte   $06,$0e,$00,$17,$01,$07,$04
@@ -16602,6 +16650,8 @@ _c3b66e:
         .byte   $04,$70,$00,$11,$1e,$80
 .endif
         .byte   $00
+
+.endif
 
 ; c3/b710
 _c3b710:

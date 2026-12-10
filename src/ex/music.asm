@@ -46,7 +46,9 @@ Music_ext:
         c2call  _c2e0c0                 ; buzz: no cleared game yet
         jml     _c2a4f0
 .a16
-@open:  lda     f:$7e1d05               ; the song playing
+@open:  lda     #1                      ; Config's name/help: not now
+        sta     f:CFG_EX
+        lda     f:$7e1d05               ; the song playing
         and     #$00ff
         sta     f:MUS_PREV
         lda     #0
@@ -79,7 +81,9 @@ Music_ext:
         cmp     #$0080
         bcs     :+
         jsr     MusPlaySong
-:       plp
+:       lda     #0
+        sta     f:CFG_EX
+        plp
         jml     BestReturnC2
 
 ; [ carry set: a save file (or the game played) cleared the game ]

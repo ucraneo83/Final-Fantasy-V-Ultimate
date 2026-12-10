@@ -502,6 +502,10 @@ DLG_DAKUTEN := $1c00
 .include "music_u.inc"
 .include "music.asm"
 
+; Config as Advance's (P6, the GBA menu look; tools/gba_config_u.py)
+.include "config_u.inc"
+.include "config_u.asm"
+
 ; ---------------------------------------------------------------------------
 
 
