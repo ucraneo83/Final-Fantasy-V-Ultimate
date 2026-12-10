@@ -44,7 +44,7 @@ inc_lang "text/job_desc_%s.inc"
 
 .import _c10003, _c10006
 .import ExecBattle_ext
-.import AchFieldFrame_ext, ClearSnap_ext, ClearBoot_ext
+.import AchFieldFrame_ext, ClearSnap_ext, ClearBoot_ext, BattleWrap_ext
 .import ExecMenu_ext, _c2a008
 .import ShowCutscene_ext, Decomp_ext
 .import InitSound_ext, ExecSound_ext
@@ -19813,7 +19813,11 @@ EventCmd_e8:
         lda     #$80
         sta     hINIDISP
         sei
+.if ::ULTIMATE
+        jsl     BattleWrap_ext          ; keeps $7f:0000-$54ff (ex-main.asm)
+.else
         jsl     ExecBattle_ext
+.endif
         jsr     _c044e3       ; init map bank
         lda     #$81
         sta     hNMITIMEN
@@ -19914,7 +19918,11 @@ _c0bde6:
         lda     #$80
         sta     hINIDISP
         sei
+.if ::ULTIMATE
+        jsl     BattleWrap_ext          ; keeps $7f:0000-$54ff (ex-main.asm)
+.else
         jsl     ExecBattle_ext
+.endif
         jsr     _c044e3       ; init map bank
         lda     $09c4
         and     #$01
@@ -22317,7 +22325,11 @@ _ccf0:  ldx     $06
         lda     #$80
         sta     hINIDISP
         sei
+.if ::ULTIMATE
+        jsl     BattleWrap_ext          ; keeps $7f:0000-$54ff (ex-main.asm)
+.else
         jsl     ExecBattle_ext
+.endif
         jsr     _c044e3
         lda     $09c4
         and     #1
@@ -22425,7 +22437,8 @@ RNGTbl:
         .byte   $0b                     ; rom size: 16 Mbit
 .endif
 .if ULTIMATE
-        .byte   $04                     ; sram size: 128 kbit (extended save block)
+        .byte   $06                     ; sram size: 512 kbit (extended save block;
+                                        ; banks $32-$34: the field's $7f data in battle)
 .else
         .byte   $03                     ; sram size: 64 kbit
 .endif

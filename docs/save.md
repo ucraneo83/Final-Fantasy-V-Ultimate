@@ -63,3 +63,9 @@ addressing; $31:6400 + slot x $400: each slot's copy (load/save copy it).
 | $31:7B02 | 2 | menu mode for the cleared game's save screen (cleared at power on) |
 | $31:7B04 | 2 | "The End": fade state, buttons last frame |
 | $31:7B06 | 2 | scratch |
+
+### SRAM banks $32-$34 (2026-12-10)
+
+SRAM is 64 KB. While a battle runs, banks $32-$34 ($6000-$7FFF each, the last
+$6000-$74FF) hold the field's $7F:0000-$54FF (map layouts), which the battle's
+proportional windows use (BattleWrap_ext, ex-main.asm). Not part of any save.

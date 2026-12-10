@@ -17,11 +17,12 @@
 -- PRGPOKE "romoffset=hexbytes,..." written to the ROM at the first frame
 -- SAVE    "frame:file" writes a savestate at that frame
 -- LOAD    "file" loads a savestate at the first frame (frames count from 1 again)
+-- BADPC   "lo-hi": log the first instruction run in that range, then stop
 -- TRACE   "name=hexaddr,..." logs A X Y P and the stack top at those cpu
 --         addresses (SNES), first 400 hits
 -- FORCECALL  "frame:a:loop:routine;..." (hex): at that frame, when the loop
 --         (24-bit) runs, jsl the routine (24-bit) with a = a; rtl to the loop
--- FORCEBATTLE "frame:index:loop:routine;..." (hex addresses): at that frame, when
+-- FORCEBATTLE "frame:index:loop:routine[:x];..." (x: optional X, hex) (hex addresses): at that frame, when
 --         the field main loop (loop) runs, call the event battle routine
 --         (routine, _c0bde6) with A = event battle index; it returns to the loop
 -- VDUMP   1: at END also write vram.bin, wram.bin, cgram.bin and ppu.txt (SNES)
@@ -146,6 +147,7 @@ end
 
 for fb in string.gmatch(env("FORCEBATTLE", ""), "[^;]+") do
   local fbf, fbi, fbl, fbr = fb:match("(%d+):(%x+):(%x+):(%x+)")
+  local fbx = fb:match("^%d+:%x+:%x+:%x+:(%x+)$")   -- optional: x (hex)
   if fbf then
     fbf, fbi, fbl, fbr = tonumber(fbf), tonumber(fbi, 16), tonumber(fbl, 16), tonumber(fbr, 16)
     local armed = false
@@ -157,8 +159,10 @@ for fb in string.gmatch(env("FORCEBATTLE", ""), "[^;]+") do
       local ret = (fbl - 1) & 0xFFFF          -- rts adds one: back to the loop top
       emu.write(sp, ret >> 8, emu.memType.snesMemory)
       emu.write(sp - 1, ret & 0xFF, emu.memType.snesMemory)
-      emu.setState({["cpu.sp"] = sp - 2, ["cpu.pc"] = fbr & 0xFFFF,
-                    ["cpu.a"] = (st["cpu.a"] & 0xFF00) | fbi})
+      local ns = {["cpu.sp"] = sp - 2, ["cpu.pc"] = fbr & 0xFFFF,
+                  ["cpu.a"] = (st["cpu.a"] & 0xFF00) | fbi}
+      if fbx then ns["cpu.x"] = tonumber(fbx, 16) end
+      emu.setState(ns)
       log(string.format("f%05d called %06X a=%02X", frame, fbr, fbi))
     end, emu.callbackType.exec, fbl, fbl, emu.cpuType.snes)
   end
@@ -185,6 +189,26 @@ for fc in string.gmatch(env("FORCECALL", ""), "[^;]+") do
       log(string.format("f%05d called long %06X a=%02X", frame, fcr, fca))
     end, emu.callbackType.exec, fcl & 0xFFFFFF, fcl & 0xFFFFFF, emu.cpuType.snes)
   end
+end
+
+-- BADPC "lo-hi" (hex, 24-bit): the first instruction run in that range is
+-- logged with the registers and 8 stack bytes, then the run stops
+if env("BADPC", "") ~= "" then
+  local lo, hi = env("BADPC", ""):match("(%x+)-(%x+)")
+  lo, hi = tonumber(lo, 16), tonumber(hi, 16)
+  local done = false
+  emu.addMemoryCallback(function(addr)
+    if done then return end
+    done = true
+    local st = emu.getState()
+    local sp = st["cpu.sp"]
+    local stk = {}
+    for k = 1, 8 do stk[#stk + 1] = string.format("%02X", emu.read(sp + k, emu.memType.snesMemory)) end
+    log(string.format("f%05d BADPC %06X a=%04X x=%04X y=%04X p=%02X db=%02X d=%04X sp=%04X stack %s",
+      frame, addr, st["cpu.a"], st["cpu.x"], st["cpu.y"], st["cpu.ps"], st["cpu.dbr"],
+      st["cpu.d"] or 0, sp, table.concat(stk, " ")))
+    emu.stop(0)
+  end, emu.callbackType.exec, lo, hi, emu.cpuType.snes)
 end
 
 local function shot(name)

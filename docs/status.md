@@ -1063,3 +1063,28 @@ Not done:
   the colour row; the gauge screen: R 0 to 3 with right x3, G picked with
   down, its value kept at 0 with left, B back with "R 3 G 0 B 16"; the
   Bestiary and Achievements screens with the new windows.
+
+## Play-test fix: the field garbled after a battle (2026-12-10)
+
+- User (new game on the phone): after the first goblin battle the forest
+  came back garbled, Lenna drawn as a monster. Reproduced: the side-quests
+  save, a random battle in the forest canyon (map 59): the map came back as
+  rows of letter tiles (previous build F274C370); an event battle forced in
+  the opening's forest (FORCEBATTLE, then NMI on, ReloadSubMap, FadeInMap as
+  EventCmd_bd does): the forest in vertical strips, as the user's picture.
+- Cause: the battle's proportional windows (btlgfx/vwf_battle.asm, P5c) use
+  $7f:0000-$54ff, measured unused by the battle; but the field keeps its
+  map layouts there across a battle (ReloadSubMap does not load them again).
+  The world map is rebuilt, so battles there were fine.
+- Fix: the field's three battle calls go through BattleWrap_ext
+  (ex-main.asm), which keeps $7f:0000-$54ff in SRAM banks $32-$34 while the
+  battle runs (three mvn each way). No RAM is free in both the field and
+  the battle for 21.75 KB (test/ramuse.lua: the battle leaves only about 7
+  KB of bank $7f). SRAM is now 64 KB (header $06); saves stay where they
+  were (banks $30-$31), old .srm files load.
+- Tested: the new build, a state warped into map 59 (map_sweep), walking
+  until random battles: the forest intact after each.
+- Harness: FORCEBATTLE takes an optional X; BADPC "lo-hi" logs the first
+  instruction run in a range and stops.
+- Seen while testing, to check: in the side-quests save a battle whose
+  summon (Shiva) was followed by a black screen for 2000+ frames.

@@ -491,6 +491,65 @@ DLG_DAKUTEN := $1c00
 ; Advance's bestiary (P6)
 .include "bestiary.asm"
 
+; [ field: a battle (ExecBattle_ext), the field's $7f:0000-$54ff kept ]
+; The battle's proportional windows (btlgfx/vwf_battle.asm) use $7f:0000-$54ff,
+; where the field keeps its map layouts; after an event battle the field
+; (ReloadSubMap) does not load them again, so the map came back garbled.
+; Kept in SRAM banks $32-$34 ($6000-$7fff each) while the battle runs.
+.export BattleWrap_ext
+.import ExecBattle_ext
+BattleWrap_ext:
+        php
+        phb
+        longai
+        pha
+        phx
+        phy
+        ldx     #$0000
+        ldy     #$6000
+        lda     #$1fff
+        mvn     #$7f, #$32
+        ldx     #$2000
+        ldy     #$6000
+        lda     #$1fff
+        mvn     #$7f, #$33
+        ldx     #$4000
+        ldy     #$6000
+        lda     #$14ff
+        mvn     #$7f, #$34
+        ply
+        plx
+        pla
+        plb
+        plp
+        jsl     ExecBattle_ext
+        php
+        phb
+        longai
+        pha
+        phx
+        phy
+        ldx     #$6000
+        ldy     #$0000
+        lda     #$1fff
+        mvn     #$32, #$7f
+        ldx     #$6000
+        ldy     #$2000
+        lda     #$1fff
+        mvn     #$33, #$7f
+        ldx     #$6000
+        ldy     #$4000
+        lda     #$14ff
+        mvn     #$34, #$7f
+        ply
+        plx
+        pla
+        plb
+        plp
+        rtl
+.a8
+.i16
+
 ; achievements (P6): the old Steam list (tools/gen_achievements.py)
 .include "achieve_u.inc"
 .include "achieve.asm"
