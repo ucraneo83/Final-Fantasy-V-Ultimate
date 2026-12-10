@@ -8015,10 +8015,17 @@ _c04528:
 .else
         lda     #$cb                    ; question mark
 .endif
+.if ::ULTIMATE
+        sta     $0990                   ; "???" as Advance (FF5U "?" = $cb)
+        sta     $0991
+        sta     $0992
+        lda     #$ff
+.else
         sta     $0990
         lda     #$ff
         sta     $0991
         sta     $0992
+.endif
         sta     $0993
         sta     $0994
         sta     $0995

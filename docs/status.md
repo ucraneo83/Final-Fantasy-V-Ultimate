@@ -1088,3 +1088,15 @@ Not done:
   instruction run in a range and stops.
 - Seen while testing, to check: in the side-quests save a battle whose
   summon (Shiva) was followed by a black screen for 2000+ frames.
+
+## Play-test fixes: "???", name entry (2026-12-10)
+
+- Bartz before naming: "???" as Advance (user), not "?" (field _c04528).
+- Name entry (user: hiragana/katakana shown, letters not under the cursor):
+  the name and the letter grid are drawn in fixed 8x8 cells on this screen
+  (vwf_menu.asm IsLetter: state $0d, below row 4); the labels become
+  Advance's Default and End (texts 4433, 4467): Default writes Bartz's
+  default name (CharName) with the name cursor after it, End finishes as the
+  old third option; the second option has no label and is not reached
+  (the two sets were the same letters). Tested: Default (Bartz), B (Bart),
+  a letter typed at the end (BartC); the grid letters under the hand.

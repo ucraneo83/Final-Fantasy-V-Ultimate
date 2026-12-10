@@ -491,6 +491,24 @@ DLG_DAKUTEN := $1c00
 ; Advance's bestiary (P6)
 .include "bestiary.asm"
 
+; [ name screen: Default (jml from the menu bank, a8): Bartz's name as
+;   Advance's ($0990, CharName's first), then drawn as after a letter ]
+.export NameDefault_ext
+.import CharName, NameRedrawU
+.a8
+NameDefault_ext:
+        ldx     #0
+:       lda     f:CharName,x
+        sta     f:$7e0990,x
+        inx
+        cpx     #6
+        bne     :-
+        longa
+        lda     #5                      ; the name cursor after the last
+        sta     f:$7e2b92               ; letter (as typing it)
+        shorta
+        jml     NameRedrawU
+
 ; [ field: a battle (ExecBattle_ext), the field's $7f:0000-$54ff kept ]
 ; The battle's proportional windows (btlgfx/vwf_battle.asm) use $7f:0000-$54ff,
 ; where the field keeps its map layouts; after an event battle the field

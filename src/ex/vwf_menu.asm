@@ -294,7 +294,16 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
 .a16
 .proc IsLetter
         pha
-        lda     V_PROSE
+        lda     a:$0143                 ; menu state (menu dp $0100)
+        and     #$00ff
+        cmp     #MENU_NAME
+        bne     :+
+        lda     V_DST                   ; name entry: the name and the grid
+        cmp     #$5100                  ; (below row 4) in 8x8 cells, under
+        bcc     :+                      ; the cursor; the labels proportional
+        pla
+        bra     @no
+:       lda     V_PROSE
         beq     :+
         pla
         bra     @font

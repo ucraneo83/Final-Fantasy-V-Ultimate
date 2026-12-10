@@ -235,6 +235,9 @@ ItemDesc:
 .segment "char_name"
 
 ; d1/5500
+.if ULTIMATE
+.export CharName                        ; the name screen's Default (ex-main.asm)
+.endif
 CharName:
 .if ULTIMATE
         .incbin "char_name_ult.dat"         ; tools/gba_names.py (build/gba)

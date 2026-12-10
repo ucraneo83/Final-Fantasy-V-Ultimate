@@ -4109,6 +4109,12 @@ _c2bdb5:
 
 _c2bdc6:
         lda $55
+.if ULTIMATE
+        cmp #$02                ; Default: the default name (ex-main.asm)
+        bne :+
+        jml NameDefault_ext
+:
+.endif
         cmp #$03
         beq @bddb
         dec
@@ -4157,6 +4163,9 @@ _c2bdf6:
         jsr _c2a698
         .a8
 @be2b:  jmp _c2a4f0
+.if ULTIMATE
+NameRedrawU = @be14 + 3         ; past the sty: the name screen's Default
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -12930,6 +12939,8 @@ _faf0:  phb
 ; [ the bestiary's calls into the menu bank (ex/bestiary.asm) ]
 .export BestWaitC2, BestTfrC2, BestOamC2, BestReturnC2
 .import Bestiary_ext
+.export NameRedrawU
+.import NameDefault_ext
 .export _c2a030, _c2e0c0, _c2a4f0, _c0f402, _c2f810, _c2f71c, _c2d447, _c2faf0
 .import CfgFrame_ext, WinColor_ext
 .import Music_ext
@@ -15498,9 +15509,15 @@ _c3a9aa:
 ; c3/a9e4
 _c3a9e4:
         .word   $0040
+.if ULTIMATE
+        .byte   $18,$02,$40,$0e,$00,$03,$00,$02 ; Default: right to End
+        .byte   $18,$01,$70,$0e,$01,$03,$00,$02 ; (no label: not reached)
+        .byte   $18,$03,$c0,$0e,$02,$03,$00,$02 ; End: left to Default
+.else
         .byte   $18,$02,$40,$0e,$00,$03,$00,$01
         .byte   $18,$01,$70,$0e,$01,$03,$00,$02
         .byte   $18,$03,$c0,$0e,$02,$03,$01,$02
+.endif
         .byte   $19,$01,$40,$30,$04,$05,$06,$07
         .byte   $87,$01,$00,$00,$00,$00,$00,$00
         .byte   $87,$02,$00,$00,$00,$00,$00,$00
