@@ -9252,7 +9252,11 @@ _c1405b:
         clr_a
         sta     $dbf6,y
         jsr     _c12dac
-        lda     #$5e
+.if ::ULTIMATE
+        lda     #$d0                    ; the small "HP" label: the japanese
+.else                                   ; halves at the spare codes (FF5U has
+        lda     #$5e                    ; letters at $5e/$5f; ff5u_charmap.py)
+.endif
         sta     $bd1f
         inc
         sta     $bd21

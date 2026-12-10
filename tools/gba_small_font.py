@@ -50,6 +50,12 @@ def main():
         if c < 0x20 or (0xE3 <= c <= 0xF4) or (0xF6 <= c <= 0xFE):
             continue
         font[c * 16:(c + 1) * 16] = tile(rows, w)
+    # the battle's small "HP"/"MP" label halves (the Japanese font's $5D-$5F,
+    # where the FF5U codes put the letters m, h, p): kept at the spare codes
+    # LABEL_CODES for the battle's BG2 labels (gba_names.py BtlLabelTiles)
+    jp = open(sys.argv[2], "rb").read()
+    for src, dst in zip((0x5D, 0x5E, 0x5F), ff5u_charmap.LABEL_CODES):
+        font[dst * 16:(dst + 1) * 16] = jp[src * 16:(src + 1) * 16]
     open(sys.argv[3], "wb").write(font)
 
 

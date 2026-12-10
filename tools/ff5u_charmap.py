@@ -36,8 +36,11 @@ EM_DASH = 0xC7
 # letters go to $60-$C4 and the odd codes first: battle blanks the 8x8 font's
 # tiles $10-$4F and uses them as a work area (the Japanese dakuten kana there
 # are drawn as base kana + mark), so $20-$52 is only a last resort
-FREE = ([c for c in range(0x60, 0xC5)] + [0xC6, 0xC8, 0xCA, 0xCC, 0xD0, 0xD1] +
+FREE = ([c for c in range(0x60, 0xC5)] + [0xC6, 0xC8, 0xCA] +
         [c for c in range(0x20, 0x53)])
+# the Japanese small "HP"/"MP" label halves ($5D-$5F there; letters here), kept
+# for the battle's labels at these codes (gba_small_font.py, gba_names.py)
+LABEL_CODES = (0xCC, 0xD0, 0xD1)
 
 
 def ascii_map(g, font=FONT):

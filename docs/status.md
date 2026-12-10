@@ -1100,3 +1100,17 @@ Not done:
   old third option; the second option has no label and is not reached
   (the two sets were the same letters). Tested: Default (Bartz), B (Bart),
   a letter typed at the end (BartC); the grid letters under the hand.
+
+## Play-test fix: the battle HP label (2026-12-10)
+
+- User: the HP digits look clipped in battle. The party window's small HP
+  label is written as codes $5E/$5F (btlgfx _c1405b), the Japanese font's
+  small h/p halves; FF5U puts the letters m, h, p at $5D-$5F, so the label
+  showed letter fragments over the digits. The Japanese halves are kept at
+  the spare codes $CC, $D0, $D1 (ff5u_charmap.py LABEL_CODES,
+  gba_small_font.py), the label writes $D0/$D1, and the battle's BG2 label
+  list uses them too (gba_names.py). Tested: one member (HP 36) and four
+  (the side-quests save): a clean HP label as the Japanese game.
+- Still open: a black band at the top of the battle screen alternates 7/9
+  lines in Ultimate (7/8 in the Japanese game); not the battle VWF's nmi
+  uploads (a 6-line margin there changed nothing).

@@ -206,7 +206,7 @@ def main():
     # copied to BG2 at battle start): "Def." and "Row" (row/defend), icons,
     # digits, "/", "Uses" and "MP" (the spell list's MP box)
     lab = (enc("Def.") + b"\0" * 4 + enc("Row") + b"\xff" + b"\0" * 4 +
-           bytes(range(1, 9)) + b"\xff" + bytes(range(0x53, 0x60)) +
+           bytes(range(1, 9)) + b"\xff" + bytes(range(0x53, 0x5D)) + bytes(ff5u_charmap.LABEL_CODES) +
            enc("/Uses") + enc("MP") + b"\x51\x52\x00")
     assert len(lab) == 48, len(lab)
     # names in saves of the SNES game (the 2005 English patch's letters: A-Z
