@@ -1212,3 +1212,40 @@ the repo (~/ff5-regress/baseline), blessed after checking them by eye.
   (user report). Next to look at.
 - Story states: ng_lenna now confirms the name entry when the menu state
   $0143 is $0D (ONCE) and presses A every 44 frames.
+
+## R1d: the battle over its frame budget, the top black band (2026-12-15)
+
+Measured on the same random battle in both builds (the side-quests save in
+the forest), with traces of the scanline at each routine of the battle nmi
+and an instruction profile by routine.
+- **Key presses lost at battle messages**: the battle's "wait for a key"
+  loop ran on only 4 frames in 5 (the Japanese game's on every frame): a
+  press lands in a frame the loop skips and is lost. The Ultimate battle
+  ran about 3,400 instructions a frame more than the Japanese one; the
+  proportional battle text's idle routine (BvIdle_ext) scanned its 128 rows
+  for a changed one every frame (~770 instructions with nothing to do). It
+  now keeps a "a row may need converting" flag (V_MAYD), set by the two
+  places that mark a row, cleared when a scan finds none. Skipped frames in
+  key waits over a whole battle: 41 of 197 (20.8 %) -> 3 of 149 (2.1 %).
+- **The top black band 7/9 lines** (user report; the Japanese game: 7 on
+  every frame): the nmi turns the screen on after its transfers; the battle
+  text's row sender (SendRows in BvNmiSend_ext) scanned the row table from
+  row 0 before sending, up to 19 lines of cpu its byte budget did not count,
+  so on every other frame the transfers ended at line 263-265, past vblank.
+  It now starts at the first pending row (V_PFIRST, lowered wherever a row
+  becomes pending). The band is 7 lines on every frame (61 of 61), as the
+  Japanese game. The send budget also ends at line 254 now, 128 bytes a line
+  (the old 261 at 160 was not the cause, but left no room for the rest of
+  the nmi).
+- Regression suite: new case battle_timing (the band on 61 battle frames,
+  the key-wait loop over a whole battle: at most 5 % skipped). It fails on
+  the ROM before these fixes (band 7/9/11, 20.8 % skipped) and passes now.
+  All 16 cases pass (the opening's pictures re-blessed: the battle's timing
+  moved by a few frames, its self checks unchanged).
+- Shiva summon then a black screen (from an earlier harness run on the
+  side-quests save): that run pressed A every 45 frames, the pattern that
+  lost every press in a key wait; likely the same cause, not reproduced
+  yet: none of the user's saves has a character with Summon, and poking the
+  command alone gives an empty list in both builds (the battle takes the
+  spell levels from the equipped abilities). To check with a real summon in
+  R2/R5.

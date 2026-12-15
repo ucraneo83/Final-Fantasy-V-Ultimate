@@ -93,6 +93,12 @@ CASES = (
           shots=[1000, 1500, 2500, 3450, 4500, 7000], check="opening")]
     + battle_case("battle_forest", "w3_world", "w:59:36:48;", "down", 4400, 4400)
     + battle_case("battle_world", "w3_world", "", "down", 4400, 4400)
+    + [dict(name="battle_timing", state="w3_world", end=4000,
+            env=dict(FIELD="10:w:59:36:48;@220;p:16a9=ff", WIN="1",
+                     SEQ=seq("240:down", A44(330, 4000)),
+                     TRACE="k=@_c1fc8c", TRACEMAX="100000",
+                     SHOTS=",".join(str(f) for f in range(700, 761))),
+            shots=[], check="timing")]
     + menu_case("menu_main", 2, False, "")
     + menu_case("menu_job", 0, True, "down")
     + menu_case("menu_ability", 1, True, "down")
@@ -135,6 +141,15 @@ def run_case(rom, states, out, c):
         os.remove(os.path.join(d, f))
     env = dict(os.environ)
     env.update({k: v for k, v in c["env"].items() if v})
+    if "@" in env.get("TRACE", ""):
+        import re
+        dbg = os.path.splitext(rom)[0] + ".dbg"
+        def addr(m):
+            for line in open(dbg):
+                if f'name="{m.group(1)}"' in line and "type=imp" not in line:
+                    return re.search(r"val=0x([0-9A-F]+)", line).group(1)
+            raise SystemExit(f"no symbol {m.group(1)}")
+        env["TRACE"] = re.sub(r"@(\w+)", addr, env["TRACE"])
     env.update(OUT=d, END=str(c["end"]))
     if c["state"]:
         env["LOAD"] = os.path.join(states, c["state"] + ".mss")
@@ -212,6 +227,44 @@ def check_load(out, c):
     return fails
 
 
+def check_timing(out, c):
+    """The battle's top black band is 7 lines on every frame (it grew to 9
+    when the battle nmi ran past vblank), and the key-wait loop runs on
+    (nearly) every frame of a wait (it skipped one in five: lost presses)."""
+    import glob
+    import re
+    from PIL import Image
+    d = os.path.join(out, c["name"])
+    fails, bands = [], []
+    for f in sorted(glob.glob(os.path.join(d, "s_*.png"))):
+        im = Image.open(f).convert("RGB")
+        w, h = im.size
+        n = 0
+        for y in range(h):
+            if any(im.getpixel((x, y)) != (0, 0, 0) for x in range(0, w, 2)):
+                break
+            n += 1
+        bands.append(n)
+    if not bands:
+        return ["no battle screenshots"]
+    if set(bands) != {7}:
+        fails.append(f"top black band not 7 lines on every frame: "
+                     f"{dict((b, bands.count(b)) for b in sorted(set(bands)))}")
+    fr = sorted(set(int(m.group(1)) for m in (re.match(r"f(\d+) k ", l)
+                    for l in open(os.path.join(d, "log.txt"))) if m))
+    waits = skipped = 0
+    for a, b in zip(fr, fr[1:]):
+        if b - a <= 3:
+            waits += b - a
+            skipped += b - a - 1
+    if not waits:
+        fails.append("the key-wait loop never ran")
+    elif skipped / waits > 0.05:
+        fails.append(f"the key-wait loop skipped {skipped} of {waits} frames "
+                     f"({100 * skipped / waits:.1f}%: key presses are lost)")
+    return fails
+
+
 def check_opening(out, c):
     dm = dumps(os.path.join(out, c["name"]))
     fails = []
@@ -273,6 +326,8 @@ def main():
             fails += check_opening(out, c)
         elif c["check"] == "load":
             fails += check_load(out, c)
+        elif c["check"] == "timing":
+            fails += check_timing(out, c)
         for s in c["shots"]:
             p = os.path.join(d, f"s_{s:05d}.png")
             q = os.path.join(a.baseline, c["name"], f"s_{s:05d}.png")

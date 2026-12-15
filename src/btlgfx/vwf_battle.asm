@@ -41,6 +41,10 @@ BV_LONG         = $5240                 ; full name codes
 BV_ROWST        = $5300                 ; 128: row state
 BV_VIS          = $5380                 ; 128: row on screen
 BV_VAR          = $5400
+BV_ENDLINE      = 254                   ; sends end by this line: the battle nmi
+                                        ; still needs ~3 lines before it turns
+                                        ; the screen on (at 261 it ran to 265:
+                                        ; the top black band grew 7 -> 9 lines)
 
 BV_ROWB         = 18                    ; pixel bytes a row (144 px)
 BV_POOL         = 104
@@ -113,6 +117,8 @@ V_LIVE          = BV_VAR + 74           ; BV_MAGIC once a battle has reset
 V_C0            = BV_VAR + 76
 V_RI            = BV_VAR + 78
 V_IDLEN         = BV_VAR + 80
+V_MAYD          = BV_VAR + 94           ; a row may be ROW_DIRTY (BvIdle_ext scans)
+V_PFIRST        = BV_VAR + 96           ; no ROW_PEND row below it (SendRows starts there)
 
 BV_MAGIC        = $5642
 
@@ -154,6 +160,9 @@ Reset:
         dex2
         bpl     :-
         stz     V_NDIRTY
+        stz     V_MAYD
+        lda     #128
+        sta     V_PFIRST
         stz     V_THI
         lda     #$ffff
         sta     V_TLO
@@ -299,13 +308,17 @@ BvIdle_ext:
         lda     #1
         sta     $7ebc65
         longa
-:       ldx     #0
+:       lda     V_MAYD                  ; (128 rows scanned every frame cost
+        and     #$00ff                  ; the battle a frame in five)
+        beq     @done
+        ldx     #0
 @find:  lda     BV_ROWST,x
         and     #ROW_DIRTY
         bne     @some
         inx
         cpx     #128
         bne     @find
+        stz     V_MAYD
         bra     @done
 @some:  lda     #1
         sta     V_BUSY
@@ -370,18 +383,14 @@ BvNmiSend_ext:
         longa
         cmp     #225
         bcc     :+
-        cmp     #261
+        cmp     #BV_ENDLINE
         bcc     :++
-:       lda     #261                    ; not in vblank: nothing
+:       lda     #BV_ENDLINE             ; not in vblank: nothing
 :       eor     #$ffff
         sec
-        adc     #261                    ; lines left
-        asl5
-        sta     V_BUDGET
-        asl2
-        clc
-        adc     V_BUDGET                ; 160 bytes a line
-        sta     V_BUDGET
+        adc     #BV_ENDLINE             ; lines left
+        asl7                            ; 128 bytes a line (dma 170 less the
+        sta     V_BUDGET                ; setup of each transfer)
         lda     V_RAW
         beq     @tiles
         lda     V_RAWSIZE
@@ -676,7 +685,9 @@ SendTiles:
 
 .a16
 SendRows:
-        ldx     #0
+        ldx     V_PFIRST                ; (a scan from row 0 cost up to 19
+        cpx     #128                    ; lines of the nmi: the screen came
+        jcs     @all                    ; on late, a top band of 9 lines)
 @loop:  lda     BV_ROWST,x
         and     #ROW_PEND
         beq     @next
@@ -731,7 +742,11 @@ SendRows:
         cpx     #128
         jne     @loop
 @all:   stz     V_ANYPEND
-@left:  rts
+        lda     #128
+        sta     V_PFIRST
+        rts
+@left:  stx     V_PFIRST                ; out of time at this pending row
+        rts
 
 ; ---------------------------------------------------------------------------
 
@@ -790,13 +805,18 @@ ConvertRegion:
         lda     BV_ROWST,x
         ora     #ROW_DIRTY
         sta     BV_ROWST,x
+        lda     #1
+        sta     V_MAYD
 :       lda     BV_ROWST,x
         ora     #ROW_PEND
         sta     BV_ROWST,x
         longa
         lda     #1
         sta     V_ANYPEND
-        inc     V_ROW
+        cpx     V_PFIRST
+        bcs     @pf1
+        stx     V_PFIRST
+@pf1:   inc     V_ROW
         lda     V_ROW
         sec
         sbc     V_R0
@@ -836,6 +856,10 @@ ConvertRow:
         longa
         lda     #1
         sta     V_ANYPEND
+        cpx     V_PFIRST
+        bcs     @pf2
+        stx     V_PFIRST
+@pf2:
         lda     V_ROW
         asl6
         sta     V_ROWO
@@ -1556,10 +1580,15 @@ Evict:
         and     #<~ROW_TILES
         ora     #ROW_DIRTY | ROW_PEND   ; sent with its text blank, so it
         sta     BV_ROWST,x              ; never shows tiles drawn since
+        lda     #1
+        sta     V_MAYD
         longa
         lda     #1
         sta     V_ANYPEND
-        phx
+        cpx     V_PFIRST
+        bcs     @pf3
+        stx     V_PFIRST
+@pf3:   phx
         txa
         asl6
         tax
