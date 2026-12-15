@@ -52,6 +52,10 @@
 --         gets one byte per work RAM byte (1 = written since start, 2 = read
 --         only): what a battle (ExecBattle_ext to its return) touches;
 --         OUT/start.wram: work RAM at start
+-- ONCE    "addr=val:delay:btn+btn:delay:btn...;..." (hex work RAM byte):
+--         the first time the byte equals val, those presses follow, each
+--         delay frames after the condition (input that waits for a screen:
+--         the name entry is menu state $0143 = $0D)
 -- MAPHOOK "hexaddr:frame:map:x:y" (SNES): the first time the map property
 --         loader (hexaddr, _c05af6) runs for a sub-map (index >= 5) after
 --         that frame, load map `map` (decimal) at x, y instead
@@ -77,6 +81,17 @@ local presses = {}
 for _, e in ipairs(split(env("SEQ", ""), ",")) do
   local f, b = e:match("(%d+):(.+)")
   presses[#presses + 1] = { f = tonumber(f), btn = split(b, "+") }
+end
+
+local onces = {}
+for e in string.gmatch(env("ONCE", ""), "[^;]+") do
+  local a, v, rest = e:match("^(%x+)=(%x+):(.+)$")
+  if a then
+    local o = { a = tonumber(a, 16), v = tonumber(v, 16), steps = {}, done = false }
+    local t = split(rest, ":")
+    for i = 1, #t - 1, 2 do o.steps[#o.steps + 1] = { d = tonumber(t[i]), btn = split(t[i + 1], "+") } end
+    onces[#onces + 1] = o
+  end
 end
 
 local pokes = {}
@@ -429,6 +444,15 @@ emu.addEventCallback(function()
   end
   for _, p in ipairs(pokes) do
     if p.f == frame then emu.write(p.a, p.v, mem) end
+  end
+  for _, o in ipairs(onces) do
+    if not o.done and emu.read(o.a, emu.memType.snesWorkRam) == o.v then
+      o.done = true
+      log(string.format("f%05d once %04X=%02X", frame, o.a, o.v))
+      for _, st in ipairs(o.steps) do
+        presses[#presses + 1] = { f = frame + st.d, btn = st.btn }
+      end
+    end
   end
   for _, w in ipairs(watch) do
     local v = emu.read(w.a, w.m or mem)

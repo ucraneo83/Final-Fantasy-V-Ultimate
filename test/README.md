@@ -94,6 +94,11 @@ New probe.lua settings:
   are written there.
 - `WIN=frame`: from that frame on every battle nmi drops each monster's HP
   to 1; with A pressed, any battle ends at the first hit.
+- `ONCE="addr=val:delay:btn:..."`: presses that wait for a screen (the
+  first time a work RAM byte equals a value).
+- Investigation: `VSNAP` (vram, cgram, wram, ppu and a screenshot at a
+  frame), `WMAP` (work RAM written between two code addresses),
+  `RESTORE`/`RESTOREFILE`, `TRACEFROM`, `WFROM`/`WTO`, `VWFROM`.
 
 `test/story_states.sh <rom> <dir> [names]` makes the checkpoint states and
 logs each one's map, position and party (`<dir>/<name>.txt`, `.png`):
@@ -114,3 +119,37 @@ flags, battles, map loads, calls, jobs, songs). `grep` it for a line of
 the scene, then warp next to the trigger and step on it, so the game's own
 conditions and NPCs are in place (running a scene's event from another
 point of the story skips its NPC setup and can hang).
+
+## Regression suite (R1b, 2026-12-15)
+
+    test/regress.py rom/ff5-ult.sfc OUT [--states DIR] [--bless] [--cases a,b] [-j N]
+
+Makes the checkpoint states for the ROM (test/story_states.sh, ~10 min;
+`--states` reuses ones made for the same build), then runs every case on
+the real game path and writes OUT/report.txt (exit 1 on any failure):
+
+| Case | What runs | Self check |
+|---|---|---|
+| opening | ng_meteor: Boko left, the goblins' trigger, the battle, name entry (End), Lenna joins | "Bartz" at $0990, Lenna in slot 2 |
+| battle_forest | the side-quests save in the forest (map 59): $16A9 = $FF, one step: a random battle, won | the field's VRAM after the battle equals a run with the same step and no battle ($0000-$8FFF map and window tiles, $B000-$DFFF sprites); $09C1-$09C6 unchanged |
+| battle_world | the same on the World 3 map | the screen equals the no-battle run's, except pixels that also change between its own frames (the world map is mode 7: its VRAM map streams, so VRAM differs by design) |
+| menu_* | the field menu and each entry (Job, Ability, Item, Magic, Equip, Status, Config, Achievements, Save) with one more key inside | - |
+| save, load | gil set to 123456, saved in slot 4 from the menu; then a boot with that battery file loads slot 4 | $0500-$0AFF as saved (play time and the random seed aside), the gil marker |
+
+Every screenshot is also compared pixel for pixel with the baseline
+(`~/ff5-regress/baseline`, outside the repo: pictures of the game are never
+committed); a change writes OUT/diff_<case>_<frame>.png (baseline left,
+this run right). Look at the changes, then `--bless` makes this run the
+baseline. save and load run last, one after the other (every run writes
+the emulator's shared battery file on exit).
+
+Input that waits for a screen uses `ONCE` (probe.lua): the name entry is
+menu state $0143 = $0D. A presses are 44 frames apart: the battle's
+"wait for a key" loop skips every fifth frame, and presses 45 frames apart
+all fell on it.
+
+Found by the first run (df6b09f): the field garbled after random battles
+(a code label used as RAM $10C8 wrote the map properties) and the settings
+$09C1-$09C6 zeroed by battles with empty monster slots. The battle check
+was run on the ROM before that fix: it fails there (491 bytes of map tiles,
+5035 of sprites). A whole run, states included, takes about 6 minutes.

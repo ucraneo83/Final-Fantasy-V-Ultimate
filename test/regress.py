@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""R1b regression suite: one command, real game paths, from the R1a states.
+
+Usage (repo root, after `make ff5-ult`):
+  test/regress.py rom/ff5-ult.sfc OUT [--states DIR] [--bless] [--cases a,b]
+                  [--baseline DIR] [-j N]
+
+  --states DIR  reuse checkpoint states made for this ROM (test/story_states.sh);
+                default: make them in OUT/states first (~10 min)
+  --bless       copy this run's screenshots over the baseline (after checking
+                OUT/report.txt and OUT/diff_*.png by eye)
+  --baseline    default ~/ff5-regress/baseline (screenshots of the game: kept
+                outside the repo, never committed)
+
+Every case is one probe.lua run from a state with real input. Two kinds of
+checks:
+  - self checks, independent of any baseline (battle cases: after the battle
+    the field's VRAM equals a run that takes the same step without a battle,
+    and the settings bytes $09C1-$09C6 are unchanged; save/load: $0500-$0AFF
+    equal after loading);
+  - screenshots compared pixel for pixel with the baseline (any change is
+    listed with a side-by-side picture; a wanted change is blessed).
+Writes OUT/report.txt and exits 1 if anything failed or changed.
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STORY = os.path.join(HERE, "story.sh")
+
+A44 = lambda a, b: [f"{f}:a" for f in range(a, b, 44)]  # noqa: E731  (44: not a multiple of 5)
+
+
+def seq(*parts):
+    out = []
+    for p in parts:
+        out += p if isinstance(p, list) else [p]
+    return ",".join(out)
+
+
+# --- cases -----------------------------------------------------------------
+# state: a checkpoint name; env: probe.lua settings; shots: frames saved as
+# s_<frame>.png (compared); check: a function (outdir) -> list of failures
+
+def battle_case(name, state, field, step, end, after):
+    """A random battle at a spot, and the same step without one."""
+    return [
+        dict(name=name, state=state, end=end,
+             env=dict(FIELD=f"10:{field}@220;p:16a9=ff" if field else "220:p:16a9=ff",
+                      WIN="1", SEQ=seq(f"240:{step}", A44(330, after - 400)),
+                      VSNAP=f"{after}:after", DUMP="9c0:8"),
+             shots=[], check="battle", control=name + "_ctrl"),
+        dict(name=name + "_ctrl", state=state, end=820,
+             env=dict(FIELD=f"10:{field}" if field else "", SEQ=f"240:{step}",
+                      VSNAP="700:ctrl,730:ctrl2,760:ctrl3,790:ctrl4,820:ctrl5", DUMP="9c0:8"),
+             shots=[], check=None),
+    ]
+
+
+def menu_case(name, idx, pick, extra=""):
+    """Open the field menu (cursor on Item, index 2), go to entry idx, A
+    (and A again for a character pick), screenshots."""
+    moves, f = [], 80
+    d = idx - 2
+    for _ in range(abs(d)):
+        moves.append(f"{f}:{'down' if d > 0 else 'up'}")
+        f += 14
+    moves.append(f"{f}:a")
+    f += 40
+    if pick:
+        moves.append(f"{f}:a")
+        f += 40
+    shot1 = f + 80
+    more = [f"{shot1 + 10}:{extra}"] if extra else []
+    return [dict(name=name, state="w3_world", end=shot1 + 120,
+                 env=dict(SEQ=seq("30:x", moves, more)),
+                 shots=[shot1, shot1 + 110], check=None)]
+
+
+CASES = (
+    # the opening: Boko left, the goblins' trigger, the battle, name entry,
+    # Lenna joins (the route of story_states.sh ng_lenna, with pictures)
+    [dict(name="opening", state="ng_meteor", end=7000,
+          env=dict(FIELD="10:w:122:16:22;@220;w:122:26:21", WIN="1",
+                   SEQ=seq("100:up", "140:a", "180:a", "240:a", "300:a", "520:right",
+                           A44(600, 7000)),
+                   ONCE="0143=0d:60:right:75:a",       # name entry: End
+                   DUMP="990:6,550:1,ad6:4"),
+          shots=[1000, 1500, 2500, 3450, 4500, 7000], check="opening")]
+    + battle_case("battle_forest", "w3_world", "w:59:36:48;", "down", 4400, 4400)
+    + battle_case("battle_world", "w3_world", "", "down", 4400, 4400)
+    + menu_case("menu_main", 2, False, "")
+    + menu_case("menu_job", 0, True, "down")
+    + menu_case("menu_ability", 1, True, "down")
+    + menu_case("menu_item", 2, False, "down")
+    + menu_case("menu_magic", 3, True, "down")
+    + menu_case("menu_equip", 4, True, "down")
+    + menu_case("menu_status", 5, True, "right")
+    + menu_case("menu_config", 6, False, "down")
+    + menu_case("menu_achievements", 7, False, "down")
+    + menu_case("menu_save", 8, False, "down")
+)
+# menu_main: just the main menu (the A on Item is a second picture)
+CASES = [c for c in CASES if c["name"] != "menu_main"] + [
+    dict(name="menu_main", state="w3_world", end=200, env=dict(SEQ="30:x"),
+         shots=[150], check=None)]
+
+
+# save in slot 4 from the menu, then boot with that battery file and load it:
+# $0500-$0AFF must come back (play time aside). Run one after the other,
+# after the others: every run writes the emulator's shared battery file.
+SAVE_CASES = [
+    dict(name="save", state="w3_world", end=700,
+         env=dict(FIELD="10:p:947=40;p:948=e2;p:949=01",   # gil 123456: the marker
+                  SEQ=seq("30:x", [f"{80 + 14 * i}:down" for i in range(6)], "180:a",
+                          "260:a", "330:a", A44(420, 650)),
+                  DUMP="500:600"),
+         shots=[250, 400, 700], check=None),
+    dict(name="load", state=None, end=1700,
+         env=dict(SEQ="950:down,990:a,1150:a,1200:a", DUMP="500:600"),
+         shots=[1700], check="load"),
+]
+
+
+# --- running ---------------------------------------------------------------
+
+def run_case(rom, states, out, c):
+    d = os.path.join(out, c["name"])
+    os.makedirs(d, exist_ok=True)
+    for f in os.listdir(d):
+        os.remove(os.path.join(d, f))
+    env = dict(os.environ)
+    env.update({k: v for k, v in c["env"].items() if v})
+    env.update(OUT=d, END=str(c["end"]))
+    if c["state"]:
+        env["LOAD"] = os.path.join(states, c["state"] + ".mss")
+    if c["shots"]:
+        env["SHOTS"] = ",".join(str(s) for s in c["shots"])
+    subprocess.run([STORY, rom, "600"], env=env, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, timeout=900)
+    return c["name"]
+
+
+def dumps(d):
+    out = {}
+    p = os.path.join(d, "log.txt")
+    if os.path.exists(p):
+        for line in open(p):
+            if line.startswith("dump "):
+                a, v = line[5:].split(":", 1)
+                out[int(a, 16)] = bytes(int(x, 16) for x in v.split())
+    return out
+
+
+def check_battle(out, c):
+    fails = []
+    d, dc = os.path.join(out, c["name"]), os.path.join(out, c["control"])
+    try:
+        a = open(os.path.join(d, "after.vram"), "rb").read()
+        b = open(os.path.join(dc, "ctrl.vram"), "rb").read()
+    except OSError:
+        return ["no VRAM snapshot (the run did not reach the end)"]
+    mode7 = any(l.strip() == "ppu.bgMode = 7" for l in open(os.path.join(dc, "ctrl.ppu")))
+    if not mode7:       # (the world map streams its mode 7 map: VRAM differs by design)
+        for lo, hi, what in ((0x0000, 0x9000, "map and window tiles"),
+                             (0xB000, 0xE000, "party and NPC sprites")):
+            n = sum(1 for i in range(lo, hi) if a[i] != b[i])
+            if n:
+                fails.append(f"after the battle, {what} (VRAM ${lo:04X}-${hi - 1:04X}) "
+                             f"differ from the no-battle run in {n} bytes")
+    if not mode7:
+        return fails
+    # the world map (mode 7): the screen equals the no-battle run's, except
+    # pixels that also change between its own frames (the animated water);
+    # normal maps have the VRAM check (their cloud layers drift with time)
+    from PIL import Image, ImageChops
+    import glob
+    ctrls = [Image.open(f).convert("RGB") for f in
+             sorted(glob.glob(os.path.join(dc, "ctrl*_*.png")))]
+    after = Image.open(glob.glob(os.path.join(d, "after_*.png"))[0]).convert("RGB")
+    mask = Image.new("L", after.size, 0)
+    for c2 in ctrls[1:]:
+        mask = ImageChops.lighter(mask, ImageChops.difference(ctrls[0], c2).convert("L"))
+    diff = ImageChops.difference(ctrls[0], after).convert("L")
+    bad = sum(1 for p, m in zip(diff.tobytes(), mask.tobytes()) if p and not m)
+    if bad > 64:        # (a few pixels: the party's step pose)
+        fails.append(f"after the battle, {bad} pixels of the screen differ from the "
+                     f"no-battle run outside its animated parts")
+    da, db = dumps(d).get(0x9C0), dumps(dc).get(0x9C0)
+    if da and db and da[1:7] != db[1:7]:
+        fails.append(f"settings $09C1-$09C6 changed by the battle: {db[1:7].hex()} -> {da[1:7].hex()}")
+    return fails
+
+
+def check_load(out, c):
+    a = dumps(os.path.join(out, "save")).get(0x500)
+    b = dumps(os.path.join(out, "load")).get(0x500)
+    if not a or not b:
+        return ["no RAM dump of the save or the load run"]
+    diff = [0x500 + i for i in range(len(a)) if a[i] != b[i]
+            and not 0x94A <= 0x500 + i <= 0x94E          # play time
+            and 0x500 + i != 0xAF9]                       # random seed
+    fails = [f"after loading, {len(diff)} bytes of $0500-$0AFF differ from the "
+             f"saved game: " + " ".join(f"${x:04X}" for x in diff[:16])] if diff else []
+    if b[0x447:0x44A] != bytes([0x40, 0xe2, 0x01]):
+        fails.append(f"the loaded gil is not the marker 123456 (the save did not happen): "
+                     f"{b[0x447:0x44A].hex()}")
+    return fails
+
+
+def check_opening(out, c):
+    dm = dumps(os.path.join(out, c["name"]))
+    fails = []
+    if dm.get(0x990, b"")[:5] != bytes.fromhex("d46266617f"):
+        fails.append(f"Bartz's name is not \"Bartz\": {dm.get(0x990, b'').hex()}")
+    if dm.get(0x550, b"\0")[0] != 0x09:
+        fails.append("Lenna is not in slot 2")
+    return fails
+
+
+def same_png(p, q):
+    from PIL import Image, ImageChops
+    a, b = Image.open(p).convert("RGB"), Image.open(q).convert("RGB")
+    if a.size != b.size:
+        return False, None
+    bbox = ImageChops.difference(a, b).getbbox()
+    return bbox is None, (a, b)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("rom")
+    ap.add_argument("out")
+    ap.add_argument("--states")
+    ap.add_argument("--bless", action="store_true")
+    ap.add_argument("--cases")
+    ap.add_argument("--baseline", default=os.path.expanduser("~/ff5-regress/baseline"))
+    ap.add_argument("-j", type=int, default=4)
+    a = ap.parse_args()
+    rom, out = os.path.abspath(a.rom), os.path.abspath(a.out)
+    os.makedirs(out, exist_ok=True)
+    states = a.states or os.path.join(out, "states")
+    if not a.states:
+        subprocess.run([os.path.join(HERE, "story_states.sh"), rom, states], check=True)
+    want = set(a.cases.split(",")) if a.cases else None
+    cases = [c for c in CASES if want is None or c["name"] in want
+             or c["name"].removesuffix("_ctrl") in want]
+    with ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(lambda c: run_case(rom, states, out, c), cases))
+    if want is None or "save" in want or "load" in want:
+        sc = SAVE_CASES
+        run_case(rom, states, out, sc[0])
+        srm = os.path.join(os.environ.get("MESEN_HOME", os.path.expanduser("~/emu/home")),
+                           "Saves", os.path.splitext(os.path.basename(rom))[0] + ".srm")
+        shutil.copy(srm, os.path.join(out, "save", "saved.srm"))
+        sc[1]["env"]["SRM"] = os.path.join(out, "save", "saved.srm")
+        run_case(rom, states, out, sc[1])
+        cases = cases + sc
+    lines, bad = [], 0
+    from PIL import Image
+    for c in cases:
+        if c["name"].endswith("_ctrl"):
+            continue
+        d = os.path.join(out, c["name"])
+        fails = []
+        if c["check"] == "battle":
+            fails += check_battle(out, c)
+        elif c["check"] == "opening":
+            fails += check_opening(out, c)
+        elif c["check"] == "load":
+            fails += check_load(out, c)
+        for s in c["shots"]:
+            p = os.path.join(d, f"s_{s:05d}.png")
+            q = os.path.join(a.baseline, c["name"], f"s_{s:05d}.png")
+            if not os.path.exists(p):
+                fails.append(f"no screenshot at frame {s}")
+            elif a.bless:
+                os.makedirs(os.path.dirname(q), exist_ok=True)
+                shutil.copy(p, q)
+            elif not os.path.exists(q):
+                fails.append(f"frame {s}: no baseline (run with --bless after checking it)")
+            else:
+                ok, ims = same_png(p, q)
+                if not ok:
+                    fails.append(f"frame {s}: differs from the baseline (diff_{c['name']}_{s}.png)")
+                    if ims:
+                        w, h = ims[0].size
+                        sheet = Image.new("RGB", (w * 2, h))
+                        sheet.paste(ims[1], (0, 0))
+                        sheet.paste(ims[0], (w, 0))
+                        sheet.save(os.path.join(out, f"diff_{c['name']}_{s}.png"))
+        if fails:
+            bad += 1
+            lines.append(f"FAIL {c['name']}")
+            lines += [f"     {f}" for f in fails]
+        else:
+            lines.append(f"ok   {c['name']}")
+    report = "\n".join(lines) + f"\n{len([c for c in cases if not c['name'].endswith('_ctrl')]) - bad} passed, {bad} failed\n"
+    open(os.path.join(out, "report.txt"), "w").write(report)
+    sys.stdout.write(report)
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

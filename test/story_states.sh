@@ -61,11 +61,13 @@ if want ng_meteor; then
 fi
 if want ng_lenna; then
   # leave Boko at (16,21) (event 40), then step onto the goblins' trigger
-  # (27,21: event 44): the battle (WIN), the dialogue, the name entry (right
-  # to End, A: the default "Bartz"), Lenna joins, "Over there!"
-  SEQ=$(python3 -c "print(','.join(['100:up','140:a','180:a','240:a','300:a','520:right']+[f'{f}:a' for f in range(600,3400,45)]+['3500:right','3560:a']+[f'{f}:a' for f in range(3700,7000,45)]))")
+  # (27,21: event 44): the battle (WIN), the dialogue, the name entry (when
+  # the menu state $0143 is $0D: right to End, A: the default "Bartz"), Lenna
+  # joins, "Over there!". A every 44 frames (45 = 9 x 5 falls on the frame
+  # the battle's key wait skips)
+  SEQ=$(python3 -c "print(','.join(['100:up','140:a','180:a','240:a','300:a','520:right']+[f'{f}:a' for f in range(600,7000,44)]))")
   run ng_lenna 7000 LOAD="$DIR/ng_meteor.mss" FIELD="10:w:122:16:22;@220;w:122:26:21" \
-    WIN=1 SEQ="$SEQ"
+    WIN=1 SEQ="$SEQ" ONCE="0143=0d:60:right:75:a"
 fi
 if want w3_world; then
   run w3_world 1590 SRM="$SAVES/22 Side Quests.srm" SEQ="950:down,990:a,1150:a,1200:a"

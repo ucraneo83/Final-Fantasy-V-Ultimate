@@ -1189,3 +1189,26 @@ build on the same save.
 - Harness: WMAP (work RAM written between two code addresses, start.wram),
   RESTORE/RESTOREFILE, VSNAP (vram, cgram, wram, ppu, screenshot at a
   frame), TRACEFROM, WFROM/WTO, VWFROM; TRACE logs 6 more stack bytes.
+
+## R1b: the regression suite (2026-12-15)
+
+`test/regress.py` (test/README.md, "Regression suite"): one command makes the
+checkpoint states for the ROM and runs 15 cases on real game paths, about 6
+minutes: the opening (goblin battle, name entry, Lenna joins), random battles
+in the forest and on the world map with the field checked against a
+no-battle run, the field menu and its nine entries, a save in slot 4 and a
+boot that loads it. Screenshots are compared with a baseline kept outside
+the repo (~/ff5-regress/baseline), blessed after checking them by eye.
+- All 15 pass on this build (E3756338), twice in a row (deterministic).
+- The battle check fails on the ROM before df6b09f (map tiles and sprites
+  after the battle), so it would have caught the user's report.
+- Not covered yet (later cases): summons (R1d: the Shiva report), the
+  dungeon battle background art, shops, the movies, Advance's new areas
+  (R2), the ending (R5).
+- R1d finding: the Ultimate battle runs over its frame budget one frame in
+  five (its "wait for a key" loop runs on 4 of 5 frames; the Japanese
+  game's on every frame, same battle). Players lose key presses at battle
+  messages; likely the same cause as the top black band that flickers
+  (user report). Next to look at.
+- Story states: ng_lenna now confirms the name entry when the menu state
+  $0143 is $0D (ONCE) and presses A every 44 frames.
