@@ -73,3 +73,44 @@ on successive frames (the cleared game's "The End" check was driven so).
 
 `WATCHW="addr,..."`: as WATCH, but always work RAM, for runs whose MEM is
 save RAM (a POKE there): the music player test watched the song byte $1D05.
+
+## Story checkpoints (R1a, 2026-12-15)
+
+`test/story.sh <rom> [timeout]` runs probe.lua with this build's addresses
+read from the ROM's `.dbg` (FieldLoop, LoadMapNoFade, ExecEvent, NoEvent,
+ShowDlg, the battle nmi, _c0bde6), so no hex address has to be looked up.
+`SRM=<file>` puts a battery save in place first, `SRM=none` removes it (a New
+Game: with a save present the title goes to Load).
+
+New probe.lua settings:
+
+- `FIELD="frame:action;action;..."`: story warps, done at the field loop top
+  from that frame on: `f+0xx`/`f-1xx`/`f+2xx` set/clear an event flag (bank
+  digit, two hex digits), `p:addr=val` poke, `w:map:x:y` load a map,
+  `e:n` run event n as a trigger would, `d:n` show dialogue n on the current
+  map (portraits, wrapping), `@n` wait until frame n. Warps and events wait
+  for the loop: an action queued while an event runs starts after it.
+  The field runs with the direct page at $0B00: event and dialogue indexes
+  are written there.
+- `WIN=frame`: from that frame on every battle nmi drops each monster's HP
+  to 1; with A pressed, any battle ends at the first hit.
+
+`test/story_states.sh <rom> <dir> [names]` makes the checkpoint states and
+logs each one's map, position and party (`<dir>/<name>.txt`, `.png`):
+
+| State | How |
+|---|---|
+| ng_worldmap | New Game (no save), the prologue with A every 1.5 s |
+| ng_meteor | ridden into the meteor site (map 122) |
+| ng_lenna | Boko left at (16,21), the goblins' trigger (27,21): battle, name entry (End), Lenna joins |
+| w3_world | the user's SNES save, slot 4 (World 3, level 39) |
+| w3_lethe | w3_world + Advance's access flags, Lethe Court docks (542) |
+| w3_rift_end | w3_world on the Rift's last floor (509) below the final scene |
+
+Story events are found with `tools/story_events.py <gba rom> build/story/events.txt`:
+every event with where it starts (map trigger and position, NPC, caller,
+the flag tests) and what it does (dialogue with its English first words,
+flags, battles, map loads, calls, jobs, songs). `grep` it for a line of
+the scene, then warp next to the trigger and step on it, so the game's own
+conditions and NPCs are in place (running a scene's event from another
+point of the story skips its NPC setup and can hang).

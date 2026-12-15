@@ -80,13 +80,14 @@ was measured in the battle only). So test infrastructure comes first.
 | R1b Regression suite | One command: prologue to the first goblin battle and name entry; random battles in a town, a dungeon and the world map with the field checked after each; every menu screen; save/load; one summon of each kind; screenshots against goldens | < 30 min, all pass | Sonnet · medium |
 | R1c RAM audit | Every Ultimate RAM/SRAM area measured across field, battle, menu, events, movie and the transitions | Table in docs/save.md, no overlap with persistent data | Opus · high |
 | R1d Known bugs | Shiva summon then a black screen; battle top band 7/9 lines; intro music timing; Save prompt cut | Each reproduced, fixed, in the suite | Opus · high (Fable if a root cause resists two attempts) |
+| R2a Advance's edits to SNES events | Found in R1a (tools/event_diff.py): the import keeps the SNES script for events 0-1939, so Advance's changes there are lost. 79 of them differ in flags, switches, battles, maps, items, calls or jobs; some are translation artifacts (calls, y off by one), some real: 1547/1548 set $0217/$0218 (without them a New Game never reaches the sea floor, the Sealed Temple or the Cloister), 1548 turns on NPC switch $3C1, 1924 sets $0214 and changes its battle, 1896 and 1929-1935 are new. Review each, merge the real edits | A New Game's flags reach the new areas; tools/event_diff.py lists only reviewed differences | Opus · high |
 | R2 New content | Decode $F2 in Advance's ARM code; play the Sealed Temple, hordes, the Cloister's six stages, Enuo, Omega Mk.II, Neo Shinryu, the job grants and the fortune tellers from R1a states | Every new map, boss and reward reached by the real path | Fable · high ($F2), Opus · high (run) |
 | R3 Dialogue look | Portraits from FF3 Ultimate's code (art from the GBA ROM, every page, vehicles intact); letter shadow as Advance | Each speaker checked against Advance | Opus · high |
 | R4 Menus as Advance | Per screen: capture, implement, compare: Item, Magic/Ability, Equip, Status, Job, Shop, Save/Load, party select, battle windows (full names, Miss), Bestiary windows | Each screen matches its capture | Sonnet · medium (captures, compare), Opus · high (code) |
 | R5 Endgame | Final battle, ending, cleared save, achievements from battle (superbosses, Real Letter, escape) | Each from an R1a state | Opus · high |
 | R6 Release | Suite and sweeps on the release ROM, docs, Bovedia, the user's play-test | User sign-off | Sonnet · medium |
 
-Order: R1a, R1b, R1d, then R2 and R3, then R4 and R5, R6 last. Bank C2 is
+Order: R1a, R1b, R1d, then R2a, R2 and R3, then R4 and R5, R6 last. Bank C2 is
 full and bank C1 has 2 bytes: new menu code goes in the extension banks
 through the CallC2 gate (ex/achieve.asm), hooks of 4 bytes. Fable only for
 the $F2 decode and for bugs Opus fails to root-cause twice.

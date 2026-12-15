@@ -1114,3 +1114,36 @@ Not done:
 - Still open: a black band at the top of the battle screen alternates 7/9
   lines in Ultimate (7/8 in the Japanese game); not the battle VWF's nmi
   uploads (a 6-line margin there changed nothing).
+
+## R1a: story checkpoints (2026-12-15)
+
+Plan: the reworked steps R1-R6 (docs/plan.md, audit 2026-12-15).
+- Tools (test/README.md, "Story checkpoints"): `test/story.sh` (probe.lua
+  with this build's addresses from the .dbg, `SRM=` battery save),
+  probe.lua `FIELD` (flags, pokes, warps, events, dialogue, waits) and `WIN`
+  (monsters to 1 HP each battle nmi), `test/story_states.sh` (the states),
+  `tools/story_events.py` (every event: where it starts, its dialogue,
+  flags, battles, maps), `tools/event_diff.py` (Advance's versions of the
+  SNES events against ours).
+- States made and checked on this build (CRC 910558F4): ng_worldmap (map 0
+  at 157,150), ng_meteor (map 122 at 10,25, on Boko), ng_lenna (map 122 at
+  36,20: Boko left, the goblin battle, name entry with End = "Bartz",
+  Lenna in slot 2, "Over there!"), w3_world (the side-quests save, slot 4,
+  map 2), w3_lethe (Lethe Court docks, map 542, with Advance's access
+  flags), w3_rift_end (map 509 at 30,22). From w3_rift_end, walking up plays
+  the final scene (Exdeath, the Void swallowing the towns).
+- Seen on the way: after the first goblin battle the field is intact (the
+  4d5130f fix), unnamed Bartz shows "???" in battle.
+- Learned: the field runs with the direct page at $0B00; a scene's event
+  started from another point of the story runs without its NPCs (event 44
+  from the World 3 save never reached its battle): states are made by
+  warping next to the scene's trigger and stepping on it.
+- **Found: Advance's edits to the SNES events are not imported.**
+  gba_events.py keeps the SNES script for events 0-1939. tools/event_diff.py
+  lists 79 of them whose flags, switches, battles, maps, items, calls or
+  jobs differ in Advance. Real edits among them: 1547/1548 (the moogles)
+  set $0217/$0218, which the sea-floor and Kuzar triggers need, so a New
+  Game never reaches the Sealed Temple or the Cloister (P5.4 poked them);
+  1548 turns on NPC switch $3C1; 1924 sets $0214 and uses another battle;
+  1896 and 1929-1935 are new. Others look like translation artifacts
+  (calls missing, map y off by one). New plan step R2a.

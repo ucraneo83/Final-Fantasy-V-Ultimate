@@ -28,6 +28,21 @@
 -- VDUMP   1: at END also write vram.bin, wram.bin, cgram.bin and ppu.txt (SNES)
 -- RAMUSE  frame: access counters restart there; at END OUT/ramuse.txt lists
 --         the work RAM ranges (16+ bytes) never read or written since (SNES)
+-- FIELD   "frame:action;action;..." (SNES) story-warp actions, done in order at
+--         the field loop top (FIELDLOOP, hex) from that frame on; flags and
+--         pokes at once, each warp or event on its own pass of the loop:
+--           f+0xx / f-1xx  set / clear event flag (bank digit 0-2, 2 hex digits)
+--           p:addr=val     poke work RAM (hex)
+--           w:map:x:y      load the map (decimal) at x, y (LOADMAP, hex)
+--           e:n            run event n (decimal) as a trigger would
+--                          (EXECEVENT and NOEVENT, hex)
+--           @n             wait until frame n before the next action
+--           d:n            show dialogue n (decimal) on the current map
+--                          (SHOWDLG, hex): portraits, wrapping, names
+--         test/story.sh fills in the addresses from rom/ff5-ult.dbg
+-- WIN     "frame" (SNES): from that frame on, every battle nmi (BTLNMI, hex)
+--         drops each living monster's HP to 1, so any hit ends the battle
+--         (press A to fight); scripted runs then cannot stall on a battle
 -- MAPHOOK "hexaddr:frame:map:x:y" (SNES): the first time the map property
 --         loader (hexaddr, _c05af6) runs for a sub-map (index >= 5) after
 --         that frame, load map `map` (decimal) at x, y instead
@@ -129,6 +144,98 @@ do
       log(string.format("f%05d maphook: map %d at %d,%d", frame, m, tonumber(mx), tonumber(my)))
     end, emu.callbackType.exec, tonumber(ma, 16), tonumber(ma, 16), emu.cpuType.snes)
   end
+end
+
+do
+  local fs = env("FIELD", "")
+  local ff, acts = fs:match("^(%d+):(.+)$")
+  if ff then
+    ff = tonumber(ff)
+    local q = split(acts, ";")
+    local FL = tonumber(env("FIELDLOOP", "C000B7"), 16)
+    local w = emu.memType.snesWorkRam
+    local function push16(v)
+      local st = emu.getState()
+      local sp = st["cpu.sp"]
+      emu.write(sp, (v >> 8) & 0xFF, emu.memType.snesMemory)
+      emu.write(sp - 1, v & 0xFF, emu.memType.snesMemory)
+      emu.setState({["cpu.sp"] = sp - 2})
+    end
+    emu.addMemoryCallback(function()
+      if frame < ff then return end
+      while #q > 0 do
+        local at = q[1]:match("^@(%d+)$")
+        if at then
+          if frame < tonumber(at) then return end
+          table.remove(q, 1)
+          goto continue
+        end
+        local a = table.remove(q, 1)
+        local sg, bk, fl = a:match("^f([%+%-])(%d)(%x%x)$")
+        local pa, pv = a:match("^p:(%x+)=(%x+)$")
+        local wm, wx, wy = a:match("^w:(%d+):(%d+):(%d+)$")
+        local ev = a:match("^e:(%d+)$")
+        local dl = a:match("^d:(%d+)$")
+        if sg then
+          local n = tonumber(fl, 16)
+          local base = ({[0] = 0x0a14, [1] = 0x0a34, [2] = 0x0a0c})[tonumber(bk)]
+          local addr, bit = base + (n >> 3), 1 << (n & 7)
+          local v = emu.read(addr, w)
+          v = sg == "+" and (v | bit) or (v & ~bit & 0xFF)
+          emu.write(addr, v, w)
+          log(string.format("f%05d flag %s%s%s ($%04X=%02X)", frame, sg, bk, fl, addr, v))
+        elseif pa then
+          emu.write(tonumber(pa, 16), tonumber(pv, 16), w)
+          log(string.format("f%05d poke %s=%s", frame, pa, pv))
+        elseif wm then
+          local m, x, y = tonumber(wm), tonumber(wx), tonumber(wy)
+          for _, ad in ipairs({ 0x0ad4, 0x0ad6 }) do
+            emu.write(ad, m % 256, w); emu.write(ad + 1, m // 256, w)
+          end
+          emu.write(0x0ad8, x, w); emu.write(0x0ad9, y, w)
+          emu.write(0x1088, x, w); emu.write(0x1089, y, w)
+          push16((FL - 1) & 0xFFFF)
+          emu.setState({["cpu.pc"] = tonumber(env("LOADMAP"), 16) & 0xFFFF})
+          log(string.format("f%05d warp map %d at %d,%d", frame, m, x, y))
+          return
+        elseif ev then
+          local n = tonumber(ev)
+          local dp = emu.getState()["cpu.d"]      -- the field runs with d = $0b00
+          emu.write(dp + 0xce, n & 0xFF, w); emu.write(dp + 0xcf, n >> 8, w)
+          emu.write(dp + 0x57, 1, w)
+          push16((FL - 1) & 0xFFFF)
+          push16((tonumber(env("NOEVENT"), 16) - 1) & 0xFFFF)
+          emu.setState({["cpu.pc"] = tonumber(env("EXECEVENT"), 16) & 0xFFFF})
+          log(string.format("f%05d event %d", frame, n))
+          return
+        elseif dl then
+          local n = tonumber(dl)
+          local dp = emu.getState()["cpu.d"]
+          emu.write(dp + 0xaf, n & 0xFF, w); emu.write(dp + 0xb0, n >> 8, w)
+          push16((FL - 1) & 0xFFFF)
+          emu.setState({["cpu.pc"] = tonumber(env("SHOWDLG"), 16) & 0xFFFF})
+          log(string.format("f%05d dialogue %d", frame, n))
+          return
+        else
+          log("FIELD: bad action " .. a)
+        end
+        ::continue::
+      end
+    end, emu.callbackType.exec, FL, FL, emu.cpuType.snes)
+  end
+end
+
+if env("WIN", "") ~= "" then
+  local wf = tonumber(env("WIN"))
+  local w = emu.memType.snesWorkRam
+  emu.addMemoryCallback(function()
+    if frame < wf then return end
+    for m = 0, 7 do
+      local a = 0x2200 + 0x80 * m + 6               -- CharStruct4 + monster, CurHP
+      local hp = emu.read(a, w) + 256 * emu.read(a + 1, w)
+      if hp > 1 then emu.write(a, 1, w); emu.write(a + 1, 0, w) end
+    end
+  end, emu.callbackType.exec, tonumber(env("BTLNMI"), 16), tonumber(env("BTLNMI"), 16), emu.cpuType.snes)
 end
 
 for _, e in ipairs(split(env("TRACE", ""), ",")) do
