@@ -48,19 +48,48 @@ regression runs).
 | P3c Job graphics ✓ | Battle sprites and palettes, field sprites and menu portraits of the four jobs for all five characters, from the GBA ROM at build | Every character in every new job in field, menu and battle | Opus · high |
 | P3d Getting the jobs ✓ | Event command $C6 for jobs 24-25 (Ultimate save block); Advance's job-granting events themselves are in its new content (Cloister of the Dead, Sealed Temple) and come with P5, with its event-script format | $C6 grants every job 0-25 | Opus · high |
 | P4 New items, spells, monsters ✓ | Advance's new equipment and items, the Necromancer's Dark Arts, the new monsters (stats, AI, graphics); battle spell lists past 130 entries for Advance's list menus $1F-$21 (Dark Arts, Condemn, Predict), Condemn and Predict with the Oracle's countdown (attack types $82, $83), Combine (menu $22, attack type $85, items above $FF) | All in menus, shops, battle; monster AI checked against the GBA | Opus · high |
-| P5 New content | Sealed Temple, Cloister of the Dead and its boss rematches, Omega Mk.II, Neo Shinryu, Enuo; maps, events (Advance's script format, docs/gba_map.md), dialogue, formations, chests; the events that give Cannoneer, Gladiator, Oracle and Necromancer | Debug walkthrough of every new map and boss | Opus · high |
+| P5 New content (data ✓, play: R2) | Sealed Temple, Cloister of the Dead and its boss rematches, Omega Mk.II, Neo Shinryu, Enuo; maps, events (Advance's script format, docs/gba_map.md), dialogue, formations, chests; the events that give Cannoneer, Gladiator, Oracle and Necromancer | Debug walkthrough of every new map and boss | Opus · high |
 | P5.1 Formations ✓ | Advance's formations $200-$245 and monster positions | Each new formation loads in battle | Opus · high |
 | P5.2 Maps ✓ | Advance's 35 new maps (512-546): layers (Advance's compression ported, `tools/gba_lz.py`), map properties, exits, event triggers, NPCs, chests (337, 16-bit flags), random battles, titles, for 547 maps (`tools/gba_maps.py`) | Maps load and are walkable, exits both ways, chests 254 and 256, a Sealed Temple random battle | Opus · high |
 | P5.3 Event scripts ✓ | Advance's event language translated at build (`tools/gba_events.py`, checked against the SNES events: 1696 of 1940 identical); events 1940-2200, conditions 704-815, NPC scripts 928-1151, 140 new dialogue lines, a third flag bank $02xx, the yes/no-question, Dark Arts and job-grant commands | New events run: a warp tile (map 521), a job grant (Cannoneer, its two lines), flag-guarded triggers | Opus · high |
 | P5.4 Access and rewards (data ✓) | Advance's edits to SNES maps (world map 4, Gohn, Sealed Castle, three inns), its changed conditions, its NPC switches; the ammo merchant; English yes/no window. Left: a playthrough into the Sealed Temple and the Cloister of the Dead from a save (flags set by its story events), the one $F2 condition, the Dark Arts fortune teller | The merchant sells; flag-guarded triggers fire; a save reaches each new area | Opus · high |
 | P5b Battle backgrounds (32 of 34 ✓) | Advance's repainted backgrounds reduced to the SNES battle screen (`tools/gba_battle_bg.py`): 2 palettes, 208 tiles in VRAM $0800-$0FFF and rows 0-19 of BG2's lower tilemap screens; Advance's are still pictures, so the SNES's animation is off with them; the airship deck (18) and Neo Exdeath (31) stay SNES art | Every background in battle; menu window edges intact | Opus · high |
 | P5c Battle menus, full names ✓ | Proportional battle windows with full names (docs/battle_vwf_plan.md: a shadow of the BG3 tilemap converted at each transfer, the 8x8 letter tiles as the pool); BG2 labels in the FF5U encoding. Left for P8: Condemn, Predict, Dark Arts, Catch/Release and Mimic windows with real saves, the ending's credits | Each battle window | Opus · high |
-| P6 Extras and menus | Bestiary, Music Player (unlocked by a cleared save), dash, Advance's Config options, the GBA menu look, cleared-game flag. Quicksave not ported (as FF3) | Each screen compared with GBA captures | Opus · high |
-| P7 Movies | PSX opening and ending through MSU-1 (port of FF3 Ultimate's player and tools; needs the PSX disc) | Both movies play; Start skips; no MSU-1 = normal game | Sonnet · medium |
-| P8 Regression and play-tests | Vanilla build kept byte-exact (`make check`); data tables against both ROMs; event sweeps; full play-through | Sweeps pass; your play-through | Sonnet · medium |
+| P6 Extras and menus (part ✓) | Bestiary ✓, Music Player ✓ (Config row, unlocked by a cleared save), dash ✓, Advance's Config options ✓, cleared-game save ✓, Achievements ✓ (user request); the GBA menu look: Config and main menu done, the rest moved to R4 below. Quicksave not ported (as FF3) | Each screen compared with GBA captures | Opus · high |
+| P7 Movies ✓ (video; audio and real MSU-1 unchecked) | PSX opening and ending through MSU-1 (port of FF3 Ultimate's player and tools; needs the PSX disc) | Both movies play; Start skips; no MSU-1 = normal game | Sonnet · medium |
+| P8 Regression and play-tests (replaced by R1b/R6) | Vanilla build kept byte-exact (`make check`); data tables against both ROMs; event sweeps; full play-through | Sweeps pass; your play-through | Sonnet · medium |
 
 Each phase keeps the vanilla Japanese build available (`make check`), so every
 engine change can be compared against the original game, as in FF3 Ultimate.
+
+
+## Reworked plan (audit 2026-12-15)
+
+The audit (Bovedia, Claude Projects / FF5 Ultimate, FF5U_audit_2026-12-15)
+found the data side complete and well checked, and three gaps against the
+goal: Advance's new content never played by the real path ($F2 undecoded:
+the Sealed Temple door skips the hordes), the GBA look of menus and dialogue
+(portraits), and the endgame. The user's first play-test found a
+game-breaking bug that had passed P8 (the field garbled after every battle:
+the forced-battle harness path never returned to the field, and a RAM area
+was measured in the battle only). So test infrastructure comes first.
+
+| Step | Content | Done when | Model · effort |
+|---|---|---|---|
+| R1a Test states | Story-checkpoint state library (prologue, after Lenna, each crystal, Worlds 2 and 3, Sealed Temple door, Cloister, the Rift's last floor, final battle) made by a story-warp tool (flags + party from a real save + map warp + trigger); a converted Advance save for GBA captures | Each state loads and its scene runs | Opus · high (tool), Sonnet · medium (states) |
+| R1b Regression suite | One command: prologue to the first goblin battle and name entry; random battles in a town, a dungeon and the world map with the field checked after each; every menu screen; save/load; one summon of each kind; screenshots against goldens | < 30 min, all pass | Sonnet · medium |
+| R1c RAM audit | Every Ultimate RAM/SRAM area measured across field, battle, menu, events, movie and the transitions | Table in docs/save.md, no overlap with persistent data | Opus · high |
+| R1d Known bugs | Shiva summon then a black screen; battle top band 7/9 lines; intro music timing; Save prompt cut | Each reproduced, fixed, in the suite | Opus · high (Fable if a root cause resists two attempts) |
+| R2 New content | Decode $F2 in Advance's ARM code; play the Sealed Temple, hordes, the Cloister's six stages, Enuo, Omega Mk.II, Neo Shinryu, the job grants and the fortune tellers from R1a states | Every new map, boss and reward reached by the real path | Fable · high ($F2), Opus · high (run) |
+| R3 Dialogue look | Portraits from FF3 Ultimate's code (art from the GBA ROM, every page, vehicles intact); letter shadow as Advance | Each speaker checked against Advance | Opus · high |
+| R4 Menus as Advance | Per screen: capture, implement, compare: Item, Magic/Ability, Equip, Status, Job, Shop, Save/Load, party select, battle windows (full names, Miss), Bestiary windows | Each screen matches its capture | Sonnet · medium (captures, compare), Opus · high (code) |
+| R5 Endgame | Final battle, ending, cleared save, achievements from battle (superbosses, Real Letter, escape) | Each from an R1a state | Opus · high |
+| R6 Release | Suite and sweeps on the release ROM, docs, Bovedia, the user's play-test | User sign-off | Sonnet · medium |
+
+Order: R1a, R1b, R1d, then R2 and R3, then R4 and R5, R6 last. Bank C2 is
+full and bank C1 has 2 bytes: new menu code goes in the extension banks
+through the CallC2 gate (ex/achieve.asm), hooks of 4 bytes. Fable only for
+the $F2 decode and for bugs Opus fails to root-cause twice.
 
 ## P6: Achievements (planned 2026-12-09, user)
 
