@@ -3235,10 +3235,10 @@ _1733:  lda     $0ad8       ; x position
         tax
         lda     $7f0000,x
         and     #$00ff
-        sta     _c010c8
+        sta     $10c8                   ; (was the code label _c010c8: RAM $10c8 in the Japanese build only)
         asl
         clc
-        adc     _c010c8
+        adc     $10c8
         tax
         lda     $1186,x
         sta     $10fc
@@ -3403,7 +3403,7 @@ _17e8:  lda     $0ad8       ; x position
         lda     $7f3000,x
         sta     $10e2
         lda     $7f0000,x
-        sta     _c010c8
+        sta     $10c8
         and     #$00ff
         asl
         tax

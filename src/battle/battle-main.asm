@@ -29313,11 +29313,18 @@ UltTimerAction:
 
 ; [ battle start: the AI script of the monster whose id * 2 is Y: $1C-$1E ]
 ; ids 384-511 from AIScriptU (Advance's scripts, tools/gba_monsters.py)
+; Empty slots (id $FFFF): an empty script. The SNES reads a pointer past the
+; end of its table there; in its ROM that lands on data with an end code
+; soon, in Ultimate's on a long run of zeros, so the copy ran thousands of
+; bytes on through battle RAM to $7C74+ (the battle's copy of $09B4-$09D3:
+; the field came back garbled after random battles).
 AIScriptPtr_ext:
+        cpy #$fffe
+        beq @empty
         cpy #384*2
         bcc @snes
         cpy #512*2
-        bcc @new                        ; (empty slots, $FFFF: as the SNES)
+        bcc @new
 @snes:  lda [$20],Y
         sta $1C
         iny
@@ -29337,6 +29344,15 @@ AIScriptPtr_ext:
         lda #^AIScriptU
         sta $1E
         rtl
+@empty: lda #<AIEmptyU
+        sta $1C
+        lda #>AIEmptyU
+        sta $1D
+        lda #^AIEmptyU
+        sta $1E
+        rtl
+AIEmptyU:
+        .byte $fe, $ff                  ; no condition, no action
 
 ; [ battle start: monster ids and stats ]
 ; as the SNES, but the high byte is per slot: the formation's boss flag or

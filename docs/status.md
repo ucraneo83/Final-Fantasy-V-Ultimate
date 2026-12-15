@@ -1147,3 +1147,45 @@ Plan: the reworked steps R1-R6 (docs/plan.md, audit 2026-12-15).
   1548 turns on NPC switch $3C1; 1924 sets $0214 and uses another battle;
   1896 and 1929-1935 are new. Others look like translation artifacts
   (calls missing, map y off by one). New plan step R2a.
+
+## R1b/R1d: two battle bugs found by the first regression case (2026-12-15)
+
+Case: the side-quests save warped into the forest (map 59, 36,48), the
+encounter counter $16A9 set to $FF, one step down: a real random battle
+(Rock Slug, Gaelicat), won, back to the field. Compared with a run that
+takes the same step without a battle (control) and with the Japanese
+build on the same save.
+- **The field came back garbled** (the user's play-test report: "Lenna is
+  a monster sprite and screen is garbled"): broken tiles along the tree
+  trunks, the party sprite scrambled. Cause: three instructions of the
+  field's tile-property lookup (field-main.asm, around line 3238) used the
+  disassembly's code label `_c010c8` as the RAM address $10C8. In the
+  Japanese build the label is at $C010C8, so they wrote $10C8; in Ultimate
+  the field code before it is longer and the label is at $C0110C, so they
+  wrote $110C, the first word of the map properties (the map's NPC set).
+  After a battle the field reloads the NPCs from that word: another map's
+  set, 29 graphics slots instead of 14, the last ones past the end of VRAM
+  (word $8000 wraps to $0000: sprite tiles over the map's first 16 tiles).
+  Now `$10c8`; the Japanese build is unchanged (C1BC267D). A scan of all
+  sources for code labels used as data operands found no other case (the
+  menu's `_c0effb` is a real data table). The earlier fix (4d5130f, the
+  battle windows' $7F area) was a different overlap and stays.
+- **The settings bytes $09C1-$09C6 were zeroed by every battle with empty
+  monster slots**: for an empty slot (id $FFFF) the AI loader reads a
+  pointer past the end of the AI pointer table, as the SNES does; in the
+  Japanese ROM that lands on data with an end code soon, in Ultimate on a
+  long run of zeros, so the copy ran on for about 9 frames a slot through
+  battle RAM, over $7E7C74+ (the battle's copy of $09B4-$09D3, copied back
+  to the field at the end). AIScriptPtr_ext now gives empty slots an empty
+  script ($FE $FF). Battle start is also about 45 frames faster with 3
+  monsters.
+- Tested: the same case after both fixes: the field is the control's
+  picture (map tiles 0-15 identical in VRAM), $09C0-$09C6 = 3C 03 5C 00 00
+  FC 80 as the Japanese build.
+- Seen in passing (R1d): the battle's "wait for a key" loop takes two
+  frames every fifth pass, so presses 45 frames apart all fell on the
+  skipped frame (a harness artifact; the suite presses every 44 frames). A
+  player loses one press in five there; to compare with the Japanese game.
+- Harness: WMAP (work RAM written between two code addresses, start.wram),
+  RESTORE/RESTOREFILE, VSNAP (vram, cgram, wram, ppu, screenshot at a
+  frame), TRACEFROM, WFROM/WTO, VWFROM; TRACE logs 6 more stack bytes.

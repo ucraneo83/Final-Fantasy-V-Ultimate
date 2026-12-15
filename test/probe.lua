@@ -13,13 +13,14 @@
 -- WATCH   "addr,..." (hex, MEM) values logged whenever they change
 -- WATCHW  as WATCH, always work RAM (when MEM is another type, for POKE)
 -- WRITES  "addr,..." (hex, SNES bus) each write logged with the writer's pc
+--         (only frames WFROM-WTO when set)
 -- VWRITES "addr,..." (hex, SNES vram byte address) each write, with the line
 -- PRGPOKE "romoffset=hexbytes,..." written to the ROM at the first frame
 -- SAVE    "frame:file" writes a savestate at that frame
 -- LOAD    "file" loads a savestate at the first frame (frames count from 1 again)
 -- BADPC   "lo-hi": log the first instruction run in that range, then stop
 -- TRACE   "name=hexaddr,..." logs A X Y P and the stack top at those cpu
---         addresses (SNES), first 400 hits
+--         addresses (SNES), first TRACEMAX (400) hits from frame TRACEFROM
 -- FORCECALL  "frame:a:loop:routine;..." (hex): at that frame, when the loop
 --         (24-bit) runs, jsl the routine (24-bit) with a = a; rtl to the loop
 -- FORCEBATTLE "frame:index:loop:routine[:x];..." (x: optional X, hex) (hex addresses): at that frame, when
@@ -43,6 +44,14 @@
 -- WIN     "frame" (SNES): from that frame on, every battle nmi (BTLNMI, hex)
 --         drops each living monster's HP to 1, so any hit ends the battle
 --         (press A to fight); scripted runs then cannot stall on a battle
+-- VSNAP   "frame:name,..." (SNES): at that frame write OUT/name.vram (64 KB),
+--         OUT/name.cgram, OUT/name.wram and OUT/name.ppu (the ppu registers): field layers
+--         compared before and after a battle
+-- WMAP    "start:stop" (hex cpu addresses, SNES): the access counters restart
+--         when the cpu first runs start; when it then runs stop, OUT/wmap.bin
+--         gets one byte per work RAM byte (1 = written since start, 2 = read
+--         only): what a battle (ExecBattle_ext to its return) touches;
+--         OUT/start.wram: work RAM at start
 -- MAPHOOK "hexaddr:frame:map:x:y" (SNES): the first time the map property
 --         loader (hexaddr, _c05af6) runs for a sub-map (index >= 5) after
 --         that frame, load map `map` (decimal) at x, y instead
@@ -94,6 +103,7 @@ local traced = 0
 for _, e in ipairs(split(env("WRITES", ""), ",")) do
   local wa = tonumber(e, 16)
   emu.addMemoryCallback(function(addr, value)
+    if frame < tonumber(env("WFROM", "0")) or frame > tonumber(env("WTO", "99999999")) then return end
     local st = emu.getState()
     log(string.format("f%05d write %06X=%02X pc=%02X%04X", frame, addr, value, st["cpu.k"], st["cpu.pc"]))
   end, emu.callbackType.write, wa, wa, emu.cpuType.snes)
@@ -105,7 +115,7 @@ local vw = 0
 for _, e in ipairs(split(env("VWRITES", ""), ",")) do
   local wa = tonumber(e, 16)
   emu.addMemoryCallback(function(addr, value)
-    if vw >= 300 then return end
+    if vw >= 300 or frame < tonumber(env("VWFROM", "0")) then return end
     vw = vw + 1
     local st = emu.getState()
     log(string.format("f%05d vwrite %05X=%02X line=%d pc=%02X%04X", frame, addr, value,
@@ -238,17 +248,61 @@ if env("WIN", "") ~= "" then
   end, emu.callbackType.exec, tonumber(env("BTLNMI"), 16), tonumber(env("BTLNMI"), 16), emu.cpuType.snes)
 end
 
+do
+  local wa, wb = env("WMAP", ""):match("(%x+):(%x+)")
+  if wa then
+    wa, wb = tonumber(wa, 16), tonumber(wb, 16)
+    local state = 0
+    emu.addMemoryCallback(function()
+      if state ~= 0 then return end
+      state = 1
+      emu.resetAccessCounters()
+      local mt0 = emu.memType.snesWorkRam
+      local t0 = {}
+      for i = 0, emu.getMemorySize(mt0) - 1 do t0[#t0 + 1] = string.char(emu.read(i, mt0)) end
+      local f0 = io.open(out .. "/start.wram", "wb"); f0:write(table.concat(t0)); f0:close()
+      log(string.format("f%05d wmap start", frame))
+    end, emu.callbackType.exec, wa, wa, emu.cpuType.snes)
+    emu.addMemoryCallback(function()
+      if state ~= 1 then return end
+      state = 2
+      local mt = emu.memType.snesWorkRam
+      local w = emu.getAccessCounters(mt, emu.counterType.writeCount)
+      local r = emu.getAccessCounters(mt, emu.counterType.readCount)
+      local t = {}
+      for i = 0, emu.getMemorySize(mt) - 1 do
+        t[#t + 1] = string.char(w[i] > 0 and 1 or (r[i] > 0 and 2 or 0))
+      end
+      local f = io.open(out .. "/wmap.bin", "wb"); f:write(table.concat(t)); f:close()
+      log(string.format("f%05d wmap stop", frame))
+      -- RESTORE "lo-hi,..." (hex work RAM offsets) with RESTOREFILE (a .wram
+      -- snapshot): those bytes are put back at stop (bisecting what a
+      -- battle clobbers)
+      if env("RESTORE", "") ~= "" then
+        local rf = io.open(env("RESTOREFILE"), "rb"); local snap = rf:read("a"); rf:close()
+        for _, e in ipairs(split(env("RESTORE"), ",")) do
+          local lo, hi = e:match("(%x+)-(%x+)")
+          lo, hi = tonumber(lo, 16), tonumber(hi, 16)
+          for i = lo, hi do emu.write(i, snap:byte(i + 1), mt) end
+          log(string.format("restored %05X-%05X", lo, hi))
+        end
+      end
+    end, emu.callbackType.exec, wb, wb, emu.cpuType.snes)
+  end
+end
+
 for _, e in ipairs(split(env("TRACE", ""), ",")) do
   local nm, a = e:match("([^=]+)=(%x+)")
   emu.addMemoryCallback(function()
     if traced >= tonumber(env("TRACEMAX", "400")) then return end
+    if frame < tonumber(env("TRACEFROM", "0")) then return end
     traced = traced + 1
     local st = emu.getState()
     local sp = st["cpu.sp"]
     local function rd(o) return emu.read(sp + o, emu.memType.snesMemory) end
-    log(string.format("f%05d %s A=%04X X=%04X Y=%04X P=%02X DB=%02X S+1=%02X%02X%02X line=%s", frame, nm,
+    log(string.format("f%05d %s A=%04X X=%04X Y=%04X P=%02X DB=%02X S+1=%02X%02X%02X line=%s stk %02X %02X %02X %02X %02X %02X", frame, nm,
       st["cpu.a"], st["cpu.x"], st["cpu.y"], st["cpu.ps"], st["cpu.dbr"], rd(3), rd(2), rd(1),
-      tostring(st["ppu.scanline"])))
+      tostring(st["ppu.scanline"]), rd(4), rd(5), rd(6), rd(7), rd(8), rd(9)))
   end, emu.callbackType.exec, tonumber(a, 16), tonumber(a, 16), emu.cpuType.snes)
 end
 
@@ -379,6 +433,27 @@ emu.addEventCallback(function()
   for _, w in ipairs(watch) do
     local v = emu.read(w.a, w.m or mem)
     if v ~= w.v then log(string.format("f%05d %06X=%02X", frame, w.a, v)); w.v = v end
+  end
+  for _, e in ipairs(split(env("VSNAP", ""), ",")) do
+    local vf, vn = e:match("(%d+):(.+)")
+    if tonumber(vf) == frame then
+      local function dump(name, mt, n)
+        local t = {}
+        for i = 0, n - 1 do t[#t + 1] = string.char(emu.read(i, mt)) end
+        local f = io.open(out .. "/" .. name, "wb"); f:write(table.concat(t)); f:close()
+      end
+      dump(vn .. ".vram", emu.memType.snesVideoRam, 0x10000)
+      dump(vn .. ".cgram", emu.memType.snesCgRam, 0x200)
+      dump(vn .. ".wram", emu.memType.snesWorkRam, 0x20000)
+      local st = emu.getState()
+      local keys = {}
+      for k, _ in pairs(st) do if k:find("^ppu") then keys[#keys + 1] = k end end
+      table.sort(keys)
+      local f = io.open(out .. "/" .. vn .. ".ppu", "w")
+      for _, k in ipairs(keys) do f:write(k .. " = " .. tostring(st[k]) .. "\n") end
+      f:close()
+      shot(vn)
+    end
   end
   if shots[frame] or (step > 0 and frame % step == 0) then shot("s") end
   if env("RAMUSE", "") ~= "" and frame == tonumber(env("RAMUSE", "")) then
