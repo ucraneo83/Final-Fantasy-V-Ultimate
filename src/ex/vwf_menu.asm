@@ -53,7 +53,14 @@ VWF_POOL_SMALL  = 128                   ; name entry: no letter tiles
 VWF_CHR         = $7000                 ; menu bg chr base (vram words)
 VWF_NMI_MAX     = 128                   ; tiles per frame (2 KB)
 MENU_NAME       = $0d                   ; menu state ($43) of name change (command $05 shows $0d; 5 is status)
+MENU_EQUIP      = $04                   ; menu state of the Equip screen
 VWF_COLUMN      = $1e                   ; english strings: $1e n = column n
+VWF_FIELDLEN    = $1d                   ; english labels: $1d n = the next run's
+                                        ; field is n cells (its japanese text)
+V_FIELD         = $e67e                 ; (a free word after VWF_MAP)
+V_PADS          = $e79e                 ; (and one after VWF_DIRTY) blanks of
+                                        ; the string after a run that its
+                                        ; full name took
 
 ; run record
 ENT_CELL        = 0                     ; buffer address of the first cell
@@ -203,6 +210,7 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
 ; and $1e n (english strings only) moves to column n
         stz     V_I
         stz     V_COL
+        stz     V_FIELD
 @next:  lda     V_I
         cmp     V_LEN
         jcs     @done
@@ -217,6 +225,14 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
         inc     V_I
         inc     V_I
         bra     @next
+:       cmp     #VWF_FIELDLEN
+        bne     :+
+        lda     VWF_STR + 1,x           ; $1d n: the next run's field
+        and     #$00ff
+        sta     V_FIELD
+        inc     V_I
+        inc     V_I
+        jmp     @next
 :       cmp     #$00ff                  ; a run starts at a letter, not a space
         beq     @direct
         jsr     IsLetter
@@ -244,6 +260,8 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
         and     #$00ff
         cmp     #VWF_COLUMN
         beq     :+
+        cmp     #VWF_FIELDLEN
+        beq     :+
         jsr     IsLetter
         bcc     :+
         lda     VWF_STR,x               ; two spaces end the run
@@ -255,6 +273,10 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
         sta     V_RUNN
         stx     V_I
         jsr     DrawRun
+        lda     V_I                     ; (blanks a full name took: drawn)
+        clc
+        adc     V_PADS
+        sta     V_I
         lda     V_COL
         clc
         adc     V_RUNN
@@ -314,7 +336,7 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
         bcc     @no
 :       cmp     #$00c9                  ; ! (a mark before command names)
         beq     @no
-        cmp     #$00cd                  ; % / :
+        cmp     #$00ce                  ; / : (the 8x8 font has no %: a letter)
         bcc     :+
         cmp     #$00d0
         bcc     @no
@@ -351,19 +373,121 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
         sta     V_CELL
         lda     V_RUNN
         sta     V_CELLS
+        stz     V_PADS
+        lda     V_FIELD
+        bne     @meas
+; a name in a fixed field ("Ssk'Katn" and a blank in 9): the blanks that
+; follow the run in the string are its field too, so the full name may use
+; them ("Sasuke's Katana" is 9 cells)
+        lda     V_RUN0
+        clc
+        adc     V_RUNN
+        tax
+:       cpx     V_LEN
+        bcs     :+
+        lda     VWF_STR,x
+        and     #$00ff
+        cmp     #$00ff
+        bne     :+
+        inc     V_PADS
+        inx
+        bra     :-
+:       lda     V_RUNN
+        clc
+        adc     V_PADS
+        sta     V_CELLS
+; the Equip screen's five slots hold 8 letters and the cell after them is
+; free on every row (the "Equip:" label starts one further): one more cell,
+; if it is blank or still shows proportional text (the same name before).
+; 9 cells hold the longest names ("Assassin's Dagger")
+        cpx     V_LEN
+        bne     @meas
+        lda     a:$0143
+        and     #$00ff
+        cmp     #MENU_EQUIP
+        bne     @meas
+        lda     V_CELLS
+        asl
+        clc
+        adc     V_CELL
+        tay
+        jsr     FreeCell
+        bcc     @meas
+        inc     V_CELLS
+@meas:  lda     V_RUNN
+        pha                             ; the run's characters
+        lda     V_PADS
+        pha                             ; and the blanks after it
         jsr     Measure
         jsr     LongName                ; full GBA name if it fits
-        lda     V_PEN
-        clc
-        adc     #7
+        lda     V_PEN                   ; (the last letter's spacing column
+        clc                             ; holds only its shadow: no tile for
+        adc     #6                      ; that alone, "Spellblade" is 5 cells)
         lsr3
-        cmp     V_CELLS
+        ldx     V_FIELD
+        beq     @chars
+; a label with its japanese field's size: all its tiles, and blanks only up
+; to that field (an english label has more letters than the field has cells:
+; "Right Hand" in 3; blanking a cell a letter wiped the text next to it)
+        sta     V_NT
+        cmp     V_FIELD
+        bcs     :+
+        lda     V_FIELD
+:       sta     V_CELLS
+        stz     V_FIELD
+        jsr     PlaceRun
+        pla
+        pla
+        stz     V_PADS
+        lda     V_CELLS                 ; the label's cells: its columns
+        sta     V_RUNN
+        rts
+@chars: cmp     V_CELLS
         bcc     :+
         lda     V_CELLS                 ; never more tiles than cells
 :       sta     V_NT
         jsr     PlaceRun
-        lda     V_CELLS                 ; the caller counts the short name's
-        sta     V_RUNN                  ; characters (its columns)
+        plx                             ; blanks after the run in the string
+        pla                             ; the run's characters: its columns,
+        sta     V_RUNN                  ; and the blanks its tiles took (the
+        stx     V_PADS                  ; caller skips those)
+        lda     V_NT
+        sec
+        sbc     V_RUNN
+        bcs     :+
+        lda     #0
+:       cmp     V_PADS
+        bcs     :+
+        sta     V_PADS
+:       lda     V_PADS
+        clc
+        adc     V_RUNN
+        sta     V_RUNN
+        rts
+.endproc
+
+; ---------------------------------------------------------------------------
+
+; [ is cell y blank or proportional text? carry set ]
+
+.a16
+.proc FreeCell
+        lda     a:$0000,y
+        and     #$03ff
+        cmp     #$00ff
+        beq     @yes
+        cmp     #$0200
+        bcs     @no
+        phx
+        asl
+        tax
+        lda     f:VwfTileIdx,x
+        plx
+        and     #$01ff
+        bne     @yes
+@no:    clc
+        rts
+@yes:   sec
         rts
 .endproc
 
@@ -503,6 +627,7 @@ VWF_LONG_OFS    = VWF_LONG - VWF_STR
         jsr     Measure
         lda     V_CELLS
         asl3
+        inc                             ; (the last spacing column: no tile)
         cmp     V_PEN
         bcc     @too_wide
         pla                             ; fits: drop the saved short run

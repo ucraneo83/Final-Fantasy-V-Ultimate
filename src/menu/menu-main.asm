@@ -2243,11 +2243,8 @@ _ae6f:  jsr _c2b2bd
         ldx #near _c0f394
         jsr _c2d04c
         jsr _c2d4db
-.if ULTIMATE
-        ldx #$66f0      ; gil: one column right (the gil window lines up
-.else                   ; with the time window, MainMenuScriptU)
-        ldx #$66ee
-.endif
+        ldx #$66ee      ; (the save and load prompts keep the SNES's time
+                        ; and gil windows, _c3ada6: the gil where it was)
         jsr _c2d658
         ldx #$6630
         ldy #$094a
@@ -6728,7 +6725,11 @@ _cfdc:  jsr _c2d230
         lda $44
         and #$0080
         bne @d00a
+.if ULTIMATE
+        ldx #$64f0      ; (MainMenuScriptU: labels at column 24)
+.else
         ldx #$64f2
+.endif
 .if LANG_EN
         lda #$0104
 .else
@@ -6743,13 +6744,21 @@ _cfdc:  jsr _c2d230
         lda $0842
         and #$00f8
         bne @d025
+.if ULTIMATE
+        ldx #$60f0
+.else
         ldx #$60f2
+.endif
         lda #$0103
         jsr _c2d6dc
 @d025:  lda $08f3       ; number of abilities
         ora $08f5
         bne @d036
+.if ULTIMATE
+        ldx #$6170
+.else
         ldx #$6172
+.endif
         lda #$0105
         jsr _c2d6dc
 @d036:  stz $0204
@@ -12510,6 +12519,12 @@ _f7a6:  phb
         tax
         lda f:_c0f0f2,x
         tax
+.if ULTIMATE
+        cpx #$51ac      ; Battle Mode: its first option (Active) is the right
+        bne :+          ; one here, and 13 cells from it ran over the window's
+        ldx #$519e      ; border into the next line: grey the row from the left
+:
+.endif
         tya
         and #$00ff
         ora #$0100
@@ -15842,9 +15857,15 @@ _c3adf4:
         .byte   $04,$06,$00,$19,$03,$00
         .byte   $03,$0e,$00,$0c,$09,$13,$10
         .byte   $04,$01,$00,$07,$05,$80
+.if ULTIMATE
+        .byte   $04,$8d,$00,$11,$07,$00         ; Abilities learned: (label 141)
+        .byte   $04,$00,$00,$15,$07,$00
+        .byte   $04,$00,$00,$1a,$07,$80
+.else
         .byte   $04,$12,$00,$11,$07,$00
         .byte   $04,$06,$00,$15,$07,$00
         .byte   $04,$30,$00,$1a,$07,$80
+.endif
         .byte   $04,$13,$00,$02,$07,$00
         .byte   $04,$30,$00,$08,$07,$80
         .byte   $00
@@ -15972,7 +15993,10 @@ _c3af4d:
         .byte   $04,$26,$00,$10,$1b,$00  ; "ぼうぎょ" (defense)
         .byte   $04,$27,$00,$10,$1d,$00  ; "かいひりつ" (evade)
         .byte   $04,$08,$00,$10,$1f,$00  ; "まほう" (magic)
-        .byte   $04,$26,$00,$13,$1f,$00  ; "ぼうぎょ" (defense)
+        .byte   $04,$26,$00,$13,$1f,$00  ; "ぼうぎょ" (defense): Ultimate keeps
+                                         ; the two pieces here (7 cells before
+                                         ; the value: "Magic Defense" as one
+                                         ; label is 2 px wider)
         .byte   $04,$09,$00,$10,$21,$00  ; "そうび" (equipment)
         .byte   $04,$28,$00,$13,$21,$00  ; "のおもさ" (weight)
         .byte   $04,$29,$00,$1a,$11,$80  ; "＿"
@@ -16028,8 +16052,13 @@ _c3b036:
         .byte   $04,$09,$00,$03,$03,$00
         .byte   $04,$18,$00,$08,$03,$00
         .byte   $04,$1a,$00,$0f,$03,$00
+.if ULTIMATE
+        .byte   $04,$8c,$00,$14,$03,$00         ; Unequip All (label 140), one
+        .byte   $04,$00,$00,$17,$03,$00         ; label for "all" + "unequip"
+.else
         .byte   $04,$19,$00,$14,$03,$00
         .byte   $04,$1a,$00,$17,$03,$00
+.endif
         .byte   $04,$50,$00,$1b,$03,$00
         .byte   $00
 
@@ -16059,8 +16088,13 @@ _c3b095:
         .byte   $04,$04,$00,$03,$0e,$80
         .byte   $04,$2b,$00,$03,$10,$00
         .byte   $04,$2c,$00,$03,$13,$00
+.if ULTIMATE
+        .byte   $04,$8d,$00,$03,$16,$00         ; Abilities learned: (label 141)
+        .byte   $04,$00,$00,$07,$16,$00
+.else
         .byte   $04,$12,$00,$03,$16,$00
         .byte   $04,$06,$00,$07,$16,$00
+.endif
         .byte   $04,$2f,$00,$0c,$16,$00
         .byte   $00
 
@@ -16077,6 +16111,17 @@ _c3b0d3:
         .byte   $04,$22,$00,$10,$12,$00
         .byte   $04,$23,$00,$10,$14,$00
         .byte   $04,$24,$00,$10,$16,$00
+.if ULTIMATE
+; the SNES writes "attack" and "defense" over the start of "magic power"
+; (kougeki + ryoku) and "magic" + "defense": one label each here
+        .byte   $04,$00,$00,$13,$18,$00
+        .byte   $04,$25,$00,$10,$18,$00
+        .byte   $04,$00,$00,$13,$1a,$00
+        .byte   $04,$26,$00,$10,$1a,$00
+        .byte   $04,$27,$00,$10,$1c,$00
+        .byte   $04,$8e,$00,$10,$1e,$00         ; Magic Defense (label 142)
+        .byte   $04,$00,$00,$13,$1e,$00
+.else
         .byte   $04,$24,$00,$13,$18,$00
         .byte   $04,$25,$00,$10,$18,$00
         .byte   $04,$24,$00,$13,$1a,$00
@@ -16084,6 +16129,7 @@ _c3b0d3:
         .byte   $04,$27,$00,$10,$1c,$00
         .byte   $04,$08,$00,$10,$1e,$00
         .byte   $04,$26,$00,$13,$1e,$00
+.endif
         .byte   $04,$09,$00,$10,$20,$00
         .byte   $04,$28,$00,$13,$20,$00
         .byte   $04,$29,$00,$19,$10,$80
@@ -16367,6 +16413,21 @@ _c3b434:
         .byte   $02,$ff,$00,$02,$02,$05,$0e
         .byte   $03,$02,$00,$01,$01,$07,$07
         .byte   $03,$02,$00,$01,$08,$07,$09
+.if ULTIMATE
+; MagicKindsU: one label a kind, as Advance (White, Black, Time, Summon,
+; Spellblade, Blue, Songs); the SNES's "magic" pieces draw label 0 (empty)
+        .byte   $04,$42,$00,$02,$02,$80
+        .byte   $04,$00,$00,$04,$02,$80
+        .byte   $04,$43,$00,$02,$04,$00
+        .byte   $04,$00,$00,$04,$04,$00
+        .byte   $04,$44,$00,$02,$06,$00
+        .byte   $04,$45,$00,$02,$09,$80
+        .byte   $04,$00,$00,$02,$0b,$00
+        .byte   $04,$51,$00,$02,$0b,$00
+        .byte   $04,$46,$00,$02,$0d,$00
+        .byte   $04,$00,$00,$04,$0d,$00
+        .byte   $04,$47,$00,$02,$0f,$00
+.else
         .byte   $04,$42,$00,$02,$02,$80
         .byte   $04,$08,$00,$04,$02,$80
         .byte   $04,$43,$00,$02,$04,$00
@@ -16378,6 +16439,7 @@ _c3b434:
         .byte   $04,$46,$00,$02,$0d,$00
         .byte   $04,$08,$00,$04,$0d,$00
         .byte   $04,$47,$00,$02,$0f,$00
+.endif
 
 ; c3/b48e
 _c3b48e:
@@ -16401,14 +16463,22 @@ _c3b4a4:
 _c3b4af:
         .byte   $05,$00,$50
         .byte   $04,$42,$00,$02,$03,$00  ; (2,3) "しろ" (white)
+.if ULTIMATE
+        .byte   $04,$00,$00,$04,$03,$00
+.else
         .byte   $04,$08,$00,$04,$03,$00  ; (4,3) "まほう" (magic)
+.endif
         .byte   $00
 
 ; c3/b4bf
 _c3b4bf:
         .byte   $05,$00,$50
         .byte   $04,$43,$00,$02,$03,$00  ; (2,3) "くろ" (black)
+.if ULTIMATE
+        .byte   $04,$00,$00,$04,$03,$00
+.else
         .byte   $04,$08,$00,$04,$03,$00  ; (4,3) "まほう" (magic)
+.endif
         .byte   $00
 
 ; c3/b4cf
@@ -16427,7 +16497,11 @@ _c3b4d9:
 _c3b4e3:
         .byte   $05,$00,$50
         .byte   $04,$46,$00,$02,$03,$00
+.if ULTIMATE
+        .byte   $04,$00,$00,$04,$03,$00
+.else
         .byte   $04,$08,$00,$04,$03,$00
+.endif
         .byte   $00
 
 ; c3/b4f3
@@ -16439,8 +16513,13 @@ _c3b4f3:
 ; c3/b4fd
 _c3b4fd:
         .byte   $05,$00,$50
+.if ULTIMATE
+        .byte   $04,$00,$00,$02,$03,$00
+        .byte   $04,$51,$00,$02,$03,$00         ; Spellblade
+.else
         .byte   $04,$08,$00,$02,$03,$00
         .byte   $04,$51,$00,$05,$03,$00
+.endif
         .byte   $00
 
 ; c3/b50d

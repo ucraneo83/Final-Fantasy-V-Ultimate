@@ -172,7 +172,7 @@ $(GBA_BUILD)/bestiary_u.inc: $(GBA_ROM) tools/gba_bestiary.py
 # Advance's battle backgrounds reduced to the SNES battle screen (P5b)
 $(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/battle_bg_u.dat $(GBA_BUILD)/battle_bg_u.inc
 $(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/credits_label.inc
-$(GBA_BUILD)/battle_bg_u.dat $(GBA_BUILD)/battle_bg_u.inc &: $(GBA_ROM) tools/gba_battle_bg.py
+$(GBA_BUILD)/battle_bg_u.dat $(GBA_BUILD)/battle_bg_u.inc &: $(GBA_ROM) tools/gba_battle_bg.py tools/gba_battle_bg2.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_battle_bg.py $(GBA_ROM) $(GBA_BUILD)
 

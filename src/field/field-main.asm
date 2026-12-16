@@ -23,6 +23,9 @@ inc_lang "text/ability_desc_%s.inc"
 inc_lang "text/job_desc_%s.inc"
 
 .import ItemName, MagicName, AttackName
+.if ULTIMATE
+.import CharName
+.endif
 
 .if ULTIMATE
 .include "field_event_u.inc"            ; events 0-2200 (tools/gba_events.py)
@@ -19993,7 +19996,15 @@ EventCmd_b7:
         beq     @bea9
         lda     #$06
         sta     $09
-@be9c:  lda     f:_c0bec1,x
+@be9c:
+.if ::ULTIMATE
+        phx                             ; Advance's name (CharName, 6 bytes a
+        tyx                             ; character): the SNES table here is
+        lda     f:CharName,x            ; kana
+        plx
+.else
+        lda     f:_c0bec1,x
+.endif
         sta     $0990,y     ; character name
         inx
         iny

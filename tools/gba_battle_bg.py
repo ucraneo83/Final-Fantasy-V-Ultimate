@@ -12,13 +12,17 @@ $0800-$0FFF (128), and rows 0-19 of BG2's unused lower tilemap screens,
 $1800-$1A7F and $1C00-$1E7F (40 each). From about row 22 those screens
 are shown below the battle field by the HDMA (the menu windows' top edge
 is at $1F80-$1FFF), so rows 20-31 stay as they are.
-So each background is reduced:
+So each background is reduced (tools/gba_battle_bg2.py, FF4 Ultimate's
+method; measured on background 0, RMS to Advance's picture: 37 before, 28
+now with the same 208 tiles):
 
-- the picture (256 x 136, rows 17-19 repeat row 16 to fill the SNES's 160)
-  is split between two palettes of 15 colours (k-means on the pixels of the
-  tiles given to each, tiles moved to the palette that fits them best);
-- its 640 tiles become 208 (k-medoids on the quantized tiles, each map entry
-  takes the nearest one in any of its four flips).
+- the picture (256 x 136) is resampled to the SNES's 160 lines (rows 17-19
+  used to repeat row 16: a band of streaks at the bottom);
+- two palettes of 15 colours fitted from Advance's own six palette rows;
+- its 640 tiles become 208 by greedy elimination (the tile whose cells lose
+  least by moving to another tile, in any flip, goes first), differences
+  weighted by brightness: the detailed rows (skylines, tree lines) keep
+  their tiles and flat ground gives them up.
 
 Advance's backgrounds are still pictures (its loader sets up no tile or
 palette animation, only the back-attack mirror), so the eight the SNES
@@ -37,6 +41,8 @@ import struct
 import sys
 
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 TABLE = 0x1305F8
 COUNT = 34
@@ -168,6 +174,18 @@ def convert(im):
     return tiles, [to555(p) for p in pals], mp
 
 
+def convert2(g, i):
+    """as convert(), by tools/gba_battle_bg2.py"""
+    import gba_battle_bg2 as bg2
+    e = bg2.encode(g, i, NTILES)
+    order = e["order"][:NTILES]
+    slot = {t: j for j, t in enumerate(order)}
+    tiles = [e["idx"][t].reshape(8, 8) for t in order]
+    mp = [(slot[t], f, int(e["grp"][t]))
+          for t, f in bg2.resolve(e["order"], e["parent"], e["rel"], NTILES)]
+    return tiles, [to555(p) for p in e["pals"]], mp
+
+
 def snes_tile(px):
     out = bytearray(32)
     for y in range(8):
@@ -204,7 +222,7 @@ def main():
         if i in KEEP_SNES:
             lines.append("        .faraddr 0")
             continue
-        rec = record(*convert(render(g, i)))
+        rec = record(*convert2(g, i))
         if (len(data) & 0xFFFF) + len(rec) > 0x10000:     # one bank each
             data += bytes(0x10000 - (len(data) & 0xFFFF))
         lines.append(f"        .faraddr BattleBGU + ${len(data):05x}")

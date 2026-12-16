@@ -749,9 +749,44 @@ LoadSram_ext:
         beq     :+
         jsr     SaveExClear             ; saved by an older build: empty
 :       jsr     OldSave
+        jsr     FixedNames
         ldy     #$0b00
         lda     #$ffff
         rtl
+
+; [ the four names the player never chooses (Lenna, Galuf, Faris, Krile):
+;   Advance's, for every character who has joined (name not empty). A save
+;   made before the join event was fixed holds the SNES's kana there ]
+.a16
+.i16
+FixedNames:
+        php
+        phx
+        phy
+        shorta
+        ldx     #6
+@n:     lda     f:$7e0990,x
+        cmp     #$ff
+        beq     @skip
+        ldy     #6
+:       lda     f:CharName,x
+        sta     f:$7e0990,x
+        inx
+        dey
+        bne     :-
+        bra     @next
+@skip:  longa
+        txa
+        clc
+        adc     #6
+        tax
+        shorta
+@next:  cpx     #30
+        bne     @n
+        ply
+        plx
+        plp
+        rts
 
 ; [ a save of the SNES game: no Ultimate block (all $ff), old names ]
 ; its block is cleared (as New Game) and the names ($0990, 4 x 6) get the
@@ -874,6 +909,7 @@ OldConfirmNames_ext:
         bpl     @n
 @out:   longa
         jsr     RenameOld5
+        jsr     FixedNames
         ply
         plx
         plp

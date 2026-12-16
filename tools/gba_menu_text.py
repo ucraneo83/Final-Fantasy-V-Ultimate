@@ -20,6 +20,7 @@ Usage: python3 -I gba_menu_text.py <gba> <menu_text_jp.json> <out.asm>
 """
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,9 +38,14 @@ MENU = {
     41: 4350, 42: 4351, 43: 4352, 44: [4353], 45: "", 46: "Achievements", 47: "", 48: ":",
     49: 4358, 50: 4359, 51: 4360, 52: 4361, 53: 4362, 54: 4363, 55: 4364,
     56: 4365, 57: 4366, 58: 4367, 59: 4368, 60: 4369, 61: 4370, 62: 4371,
-    63: 4372, 64: 4373, 65: 4374, 66: 4375, 67: 4376, 68: 4377, 69: 4378,
-    70: 4379, 71: 4380, 72: [4381, 4382], 73: 4383, 74: 4384, 75: 4385,
-    76: 4386, 77: 4387, 78: 4433, 79: "", 80: 4467, 81: 4391, 82: 4392,
+    63: 4372, 64: 4373, 65: 4374,
+    # the kinds of magic as Advance's Magic screen lists them (its battle
+    # command names: White, Black, Time, Summon, Blue; 81 Spellblade). The
+    # SNES writes "white" + "magic" and "magic" + "sword": the Ultimate
+    # scripts draw one label (menu-main.asm, MagicKindsU)
+    66: 2986, 67: 2992, 68: 2998, 69: 3004,
+    70: 3013, 71: 4380, 72: [4381, 4382], 73: 4383, 74: 4384, 75: 4385,
+    76: 4386, 77: 4387, 78: 4433, 79: "", 80: 4467, 81: 2980, 82: 4392,
     83: 4393, 84: 4394, 85: [4395], 86: 4396, 87: 4397, 88: 4398, 89: 4399,
     90: 4400, 91: 4401, 92: [4402, 4404, 4403], 93: 4405, 94: 4483, 95: 4484,
     96: [4408, 4409], 97: [4410, 4411, 4412, 4413, 4414, 4415],
@@ -50,8 +56,10 @@ MENU = {
     109: 4439, 110: 4440, 111: 4441, 112: None, 113: 4443, 114: 4444,
     115: "A", 116: "B", 117: "X", 118: "Y", 119: "L", 120: "R", 121: 4451,
     122: [(0, 4452), (4, 4453), (8, 4454), (12, 4455), (17, 4456), (21, 4457)],
-    123: 4458, 124: 4459, 125: 4460, 126: 4461, 127: 4462, 128: 4463,
-    129: 4464, 130: 4465, 131: 4466, 132: 4467, 133: 4468, 134: 4469,
+    # the save prompt as Advance's Save screen words it (its string 5583,
+    # two lines); the SNES's three lines hold 8 cells each
+    123: 4458, 124: 4459, 125: 4460, 126: 4461, 127: (5583, 0), 128: (5583, 1),
+    129: "", 130: 4465, 131: 4466, 132: 4467, 133: 4468, 134: 4469,
     135: 4470, 136: ["Equip"],  # GBA "Can Equip:" is wider than the 4-tile field
     137: 4472, 138: 4473,
 }
@@ -59,7 +67,10 @@ MENU = {
 
 
 # labels after the japanese table's (ids 139-): Config's Music Player row (P6)
-EXTRA = ["Music Player"]
+# 140 Unequip All (the Equip screen: the SNES writes "all" + "unequip"),
+# 141 Abilities learned: (Status: the SNES writes "learned" + "ability")
+# 142 Magic Defense (the SNES writes "magic" + "defense")
+EXTRA = ["Music Player", 4575, 4480, 4522]
 
 def fields(jp):
     """(column, text) of each run of characters in a Japanese label."""
@@ -102,11 +113,29 @@ def main():
                 out.append(gc[c])
         return bytes(out).rstrip(b"\xff")
 
+    def gba_line(idx, n):
+        """line n of a GBA entry of several lines (code $8E between them)"""
+        out, k = bytearray(), 0
+        for c in gba_text.codes(g, ptrs[idx]):
+            if c == 0x8E:
+                k += 1
+            elif c < 0x8D and k == n:
+                out.append(gc[c])
+        return bytes(out).rstrip(b"\xff")
+
     def lit(s):
         return bytes(cc[ch] for ch in s)
 
     def part(p):
+        if isinstance(p, tuple):
+            return gba_line(*p)
         return b"" if p is None else gba(p) if isinstance(p, int) else lit(p)
+
+    def field(text, jp_text):
+        """the text with its Japanese field's cell count before it ($1D n,
+        vwf_menu.asm): the label clears that field and no more"""
+        n = len(re.sub(r"\{[^}]*\}", "x", jp_text))
+        return bytes([0x1D, n]) + text if text and n else text
 
     lines = ["; English menu labels (tools/gba_menu_text.py; GBA text, not committed)",
              "MenuTextEnPtrs:"]
@@ -125,16 +154,17 @@ def main():
                     col = fl[k][0] if k < len(fl) else 0
                 if k or col:
                     data += bytes([0x1E, col])  # column code (vwf_menu.asm)
-                data += part(p)
+                data += field(part(p), fl[k][1] if k < len(fl) else "")
             data = bytes(data)
         else:
-            data = part(spec)
+            fl = fields(s)
+            data = field(part(spec), fl[0][1] if fl else "")
         lines.append(f"MenuTextEn_{i}:")
         body = ",".join(f"${b:02x}" for b in data + b"\x00")
         lines.append(f"        .byte   {body}")
     for i, s in enumerate(EXTRA):       # Ultimate's own labels, after them
         lines.append(f"MenuTextEn_{len(jp) + i}:")
-        lines.append("        .byte   " + ",".join(f"${b:02x}" for b in lit(s) + b"\x00"))
+        lines.append("        .byte   " + ",".join(f"${b:02x}" for b in part(s) + b"\x00"))
     open(sys.argv[3], "w").write("\n".join(lines) + "\n")
 
 

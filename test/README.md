@@ -154,3 +154,17 @@ Found by the first run (df6b09f): the field garbled after random battles
 $09C1-$09C6 zeroed by battles with empty monster slots. The battle check
 was run on the ROM before that fix: it fails there (491 bytes of map tiles,
 5035 of sprites). A whole run, states included, takes about 6 minutes.
+
+## Menu checks from a battery save (2026-12-15)
+
+    OUT=<dir> test/save_run.sh <rom> <save.srm> "<frame:button,...>" "<shot frames>"
+
+boots the ROM with a battery save, loads it from the title and presses the
+buttons on the field (frames from the moment the game is on screen). A
+savestate holds one build's code and has to be remade for every build
+(test/story_states.sh, minutes); a battery save loads in any build, so a
+menu path costs ten seconds. Saves used: the side-quests save (World 3,
+every job and many items) and a New Game save after Lenna joins, made once
+from the ng_lenna state (warp to the world map, Save, slot 1). Advance's
+own screens for comparison: its ROM in the same harness (probe.lua runs
+GBA ROMs; Start opens its menu).

@@ -1341,3 +1341,64 @@ the reasons in its header); event_diff.py lists 0 undecided.
     explained before the emulator's temporary folder was lost.
 - Harness: WSL's /tmp is a tmpfs, emptied when WSL restarts (it did during
   this work): test output goes under ~/ff5-work now.
+
+## Play-test fixes: menus and battle backgrounds (user's New Game run, 2026-12-15)
+Reported from the first hour of a New Game (build 5F0342AE), each
+reproduced from a New Game save, compared with Advance's own screens (its
+New Game, captured with the harness) and fixed:
+- **Lenna's and Galuf's names were garbage** (a key icon, "K?n"): the join
+  event copies the name from a table of kana in the field code. It copies
+  Advance's (CharName) now, and loading a save gives every joined character
+  but Bartz Advance's name (FixedNames in ex-main.asm), so saves made
+  before the fix are repaired.
+- **Job, Ability and Save were only half greyed**: the Ultimate main menu's
+  labels start one cell left of the SNES's and the grey ranges did not
+  follow.
+- **Text next to a label lost its first letters** ("Broadsword" as
+  "adsword", names in the Magic screen): a label cleared as many cells as
+  it has letters, and English labels have more letters than the Japanese
+  fields have cells ("Right Hand" in 3). Every label field now carries its
+  Japanese cell count (`$1D n`, tools/gba_menu_text.py) and clears that and
+  no more (vwf_menu.asm DrawRun).
+- **Magic screen**: the SNES composes "white" + "magic" and "magic" +
+  "sword", which came out as "WhitMagic" and "Magic Sword" over the window
+  border. Advance lists White, Black, Time, Summon, Spellblade, Blue,
+  Songs (its battle command names): one label a kind now. A run whose last
+  column is only the last letter's shadow no longer takes a tile for it
+  ("Spellblade" is 5 cells, inside the window).
+- **Equip screen**: "Unequip All" is one label ("All" + "Unequip" read
+  "All UnequipEnd"); the five slots show full names ("Sasuke's Katana",
+  "Assassin's Dagger" were "Ssk'Katn", "AsssDggr"): a name may use the
+  blanks of its own field, and in the Equip slots the one free cell after
+  it.
+- **Save prompt**: Advance's own words ("Overwrite / existing file?", its
+  string 5583) instead of three lines that ran out of the window; the gil
+  under the prompt is back inside its window.
+- **Status and Ability screens**: "Abilities learned" (was "Learned" +
+  "Ability" run together), "Attack" and "Defense" without the leftover of
+  the SNES's "magic power" underneath, "Magic Defense" as one label.
+- **Config**: the grey side borders at the top of the list (the Battle
+  Mode row was greyed 13 cells from its right-hand option, over the border
+  and into the next line).
+- The "%" is Advance's small glyph (the 8x8 font has none); the dots after
+  the Equip screen's values and the "!" before command names are as
+  Advance shows them.
+- **Battle backgrounds** (first step, same 208 tiles): the picture is
+  resampled to the SNES's 160 lines (rows 17-19 repeated row 16: the
+  streaks at the bottom), the palettes are fitted from Advance's palette
+  rows, and the tiles are chosen by greedy elimination weighted by
+  brightness (tools/gba_battle_bg2.py, FF4 Ultimate's method). Background
+  0: RMS to Advance's picture 37 -> 28; skylines and tree lines keep their
+  tiles. Measured for the next step: 288 tiles 24, 416 tiles 18, all 640
+  11: the tile count is the limit, as in FF4. BG1 and BG2 share tiles
+  $000-$3FF here and the monsters own $200-$3FF, so the tiles a formation
+  leaves free can go to the background (not done yet: the loader, and a
+  check of what the summon and transformation animations load there).
+- Not fixed: the Equip screen's "MagicDefense" (the two SNES pieces; one
+  label is 2 px wider than the 7 cells before the value); the longest
+  names in 8-cell list rows still show their short form ("Ssk'Katn" in the
+  Equip list); the monster name window under the command window cuts names.
+- Tests: the suite's menu pictures all changed (reviewed pair by pair, new
+  baseline). Menus are now checked from battery saves, which every build
+  can load (a savestate is per build): the New Game save after Lenna joins
+  and the side-quests save.
