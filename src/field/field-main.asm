@@ -19853,6 +19853,9 @@ EventCmd_bd:
 @bd8d:  lda     $df
         and     #$7f
 .if ::ULTIMATE
+        jsl     EvBattleIdx_ext         ; advance's battles 128-143
+.endif
+.if ::ULTIMATE
         jsl     ClearSnap_ext           ; the last battle: the cleared game's
 .endif                                  ; save data (ex/clear_save.asm)
         jsr     _c0bde6       ; event battle
@@ -19881,6 +19884,9 @@ EventCmd_bd:
 EventCmd_e2:
 @bdbc:  lda     $df
         and     #$7f
+.if ::ULTIMATE
+        jsl     EvBattleIdx_ext
+.endif
         jsr     _c0bde6       ; event battle
         jsr     ReloadSubMap
         lda     #$f0
@@ -19920,10 +19926,14 @@ _c0bde6:
         sta     $04f0
         lda     $06
         shorta
+.if ::ULTIMATE
+        jsl     EvBattleBG_ext          ; ($40 / $fe: advance's high battles)
+.else
         lda     $e0
         cmp     #$ff
         bne     @be13
         lda     $1124
+.endif
 @be13:  sta     $04f2
         inc     $55
         lda     #$6f
@@ -23925,6 +23935,40 @@ EncounterCheck_ext:
         rtl
 @none:  plx
         sec
+        rtl
+
+; [ event commands $bd/$e2: advance's event battles 128-143 ]
+; The SNES's b1 bit 7 is the manual fade-in, so its battles stop at 127;
+; Advance has 144 (the Cloister's stages, its door, the superbosses).
+; tools/gba_events.py writes battle n >= 128 as b1 = n - 128 and b2 = the
+; background | $40, or $fe for the map's own (SNES backgrounds are < $40).
+; in: a8 = b1 & $7f; out: the battle index
+.a8
+.i16
+EvBattleIdx_ext:
+        pha
+        lda     $e0
+        cmp     #$fe
+        beq     @hi
+        cmp     #$ff
+        beq     @lo
+        and     #$c0
+        cmp     #$40
+        bne     @lo
+@hi:    pla
+        ora     #$80
+        rtl
+@lo:    pla
+        rtl
+
+; out: a8 = the battle background (b2, with the marker above removed)
+EvBattleBG_ext:
+        lda     $e0
+        cmp     #$fe
+        bcs     @map                    ; $fe, $ff: the map's
+        and     #$3f
+        rtl
+@map:   lda     $1124
         rtl
 
 ; [ event command $ec: carry set if dark art $df (attack $f3 + n) is learned ]

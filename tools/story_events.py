@@ -135,7 +135,10 @@ def main():
                 sign = "+" if op in (0xa2, 0xa4, 0xde) else "-"
                 lines.append(f"  flag {sign}{bank}{a[0]:02x}")
             elif op in (0xbd, 0xe2):
-                lines.append(f"  battle {a[0]}" + (" (can lose)" if op == 0xe2 else ""))
+                k = a[0] & 0x7f
+                if a[1] == 0xfe or (a[1] != 0xff and (a[1] & 0xc0) == 0x40):
+                    k += 128                # advance's battles 128-143
+                lines.append(f"  battle {k}" + (" (can lose)" if op == 0xe2 else ""))
             elif op in (0xe0, 0xe1, 0xe3):
                 lines.append(f"  map {u16(a, 0) & 0x3ff} ({a[2] & 0x3f},{a[3]})")
             elif op == 0xcd:

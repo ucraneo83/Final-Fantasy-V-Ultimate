@@ -1454,3 +1454,43 @@ monsters leave free:
   compares with the control frame that matches best (the sand colour
   cycle, colours 81-85, can be in another phase: the check failed on a
   correct picture).
+
+## R2: the Cloister's door and stages in play (2026-12-16)
+Played from w3_lethe (flags of Enuo's scene set, NPC switch $3C0 on,
+party jobs poked) with test/probe.lua; found two bugs that made the
+door and most of the Cloister unreachable:
+- **The monster at the door only growled.** Its NPC script (960) fights a
+  party with a Necromancer: `$FA $10nn $14` four times, Advance's
+  address $1000 + n being party member n's job (its address translator,
+  0x08090944, maps $1000-$1003 to character n + 1, as the SNES's $0501 +
+  $50 n) and $14 its Necromancer (Ultimate 22). The import copied the
+  address as it was ($1500 on the SNES). tools/gba_events.py adv_ram()
+  now writes `$FA $0001+$50n 22`; it is the only such use.
+- **Advance's event battles 128-143 started battles 0-15.** The SNES's
+  battle command keeps bit 7 of its battle number for the manual fade-in,
+  so the door's battle 142 ran battle 14 (the Soul Cannon), and stages 1
+  and 3-6 had wrong fights. tools/gba_events.py writes battle n >= 128 as
+  n - 128 with the background byte | $40 ($FE for the map's own; SNES
+  backgrounds are below $40) and EvBattleIdx_ext / EvBattleBG_ext
+  (field-main.asm, event commands $BD/$E2) add 128 back. The SNES's own
+  events keep their fade bit. tools/story_events.py shows the real number.
+- Tested: the door fight is Mindflayer; a Necromancer's final blow shows
+  "Gained Drain Touch!", stepping on the door then plays event 2057 (the
+  Cloister's rules, $021A set); with the Dark Art cleared event 2058
+  brings the monster back and the fight can be had again. Over (39,12)
+  and back onto the door: the Cloister. Stage 1 played through (Wing
+  Raptor, Garula, Siren with its second form (battle 143), Forza and
+  Magissa, Adamantoise; $0205 set); stage 4 (Manticore, Adamantoise,
+  Dragon Flower, Calofisteri, Twintania: battles 126-130; $0208 set);
+  stage 5 up to Sandworm on the holes background; stage 6 opens with the
+  four crystals. The test party (level 39, monsters at 1 HP) died in
+  stages 5 and 6, so battles 134-140, the last stage's end and the Medal
+  of Smiting are not seen yet.
+- The earlier "run that ended at the load screen" after Enuo was a game
+  over: Enuo's second form beats the level-39 party even with monsters at
+  1 HP.
+- Seen, not fixed: some Advance dialogue pages wrap badly on the SNES width
+  ("You must defeat" / "them all.", a page with only "return.").
+- Harness: a first edit of tools/story_events.py reused its step variable,
+  looped and took all of WSL's memory (WSL restarted); fixed before
+  anything was committed.

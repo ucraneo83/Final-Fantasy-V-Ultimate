@@ -146,6 +146,24 @@ def snes_table(name, n):
     return [data[ofs[i]:ofs[i + 1]] for i in range(n)]
 
 
+def adv_ram(t):
+    """a $FA compare (op, address u16 with the mode in bits 14-15, value) in
+    the SNES's terms. Advance's address translator (0x08090944) maps
+    $1000-$1003 to party member n's job (its character + 1, as the SNES's
+    $0501 + $50 n) and numbers the jobs its own way (Necromancer 20, ...;
+    tools/gba_jobs.py). Its one use: the monster at the Cloister's door
+    (NPC script 960) fights only a party with a Necromancer."""
+    if t[0] != 0xfa:
+        return t
+    a = struct.unpack_from("<H", t, 1)[0]
+    n = (a & 0x3fff) - 0x1000
+    if not 0 <= n < 4:
+        return t
+    j = t[3]
+    j = j if j < 20 else j + 2 if j < 24 else j - 4
+    return bytes([0xfa]) + struct.pack("<H", (1 + 0x50 * n) | (a & 0xc000)) + bytes([j])
+
+
 class Advance:
     def __init__(self, g):
         self.g = g
@@ -258,8 +276,12 @@ class Translator:
             0x4b: lambda: [0xb7, 0x80 | p[0] | p[1]],
             0x4d: lambda: [0xb9, p[0] | p[1] << 3 | p[2]],
             0x4c: lambda: [0xb8, p[0] | p[1] << 3 | p[2]],
-            0x51: lambda: [0xbd, p[0], 0xff],
-            0x52: lambda: [0xbd, p[0], p[2]],
+            # battle (map / given background); battles 128-143: b1 bit 7
+            # is the SNES's manual fade-in, so b2 carries the high bit
+            # (field-main.asm EvBattleIdx_ext)
+            0x51: lambda: [0xbd, p[0] & 0x7f, 0xfe if p[0] & 0x80 else 0xff],
+            0x52: lambda: [0xbd, p[0] & 0x7f, (0xfe if p[2] == 0xff else p[2] | 0x40)
+                          if p[0] & 0x80 else p[2]],
             0x53: lambda: [0xbe, p[0] | p[1] | p[2] << 2 | p[3]],
             0x0a: lambda: [0x80, 0x20 + p[1] + p[2]],
             0x9d: lambda: [0xd3, p[0], p[1] | (p[3] << 6) & 0xc0, p[2]],
@@ -361,7 +383,7 @@ class Translator:
                 else:
                     self.unknown.setdefault(0xf2, []).append((where, b[i:i + n].hex()))
             else:
-                out += b[i:i + n]
+                out += adv_ram(b[i:i + n])
             i += n
         return out
 
@@ -369,13 +391,14 @@ class Translator:
         """conditions, $FF event..., $F0, then u16 GBA text ids"""
         size = {0xfe: 2, 0xfd: 2, 0xfc: 2, 0xfb: 2, 0xfa: 4, 0xf9: 5, 0xf8: 4,
                 0xf7: 2, 0xf6: 1, 0xf5: 4, 0xf4: 2, 0xf3: 2, 0xff: 3}
-        i = 0
+        i, head = 0, b""
         while i < len(b) and b[i] != 0xf0:
             if b[i] not in size:
                 self.unknown.setdefault(b[i], []).append((where, b[i:].hex()))
                 return b"\xf0"
+            head += adv_ram(b[i:i + size[b[i]]])
             i += size[b[i]]
-        head, tail = b[:i + 1], b[i + 1:]
+        head, tail = head + b[i:i + 1], b[i + 1:]
         # bit 15 of an entry is a flag of the entry (as in the SNES's lists),
         # not part of the text id
         texts = b"".join(struct.pack("<H", self.dlg(u16(tail, k) & 0x7fff)
