@@ -24899,7 +24899,7 @@ MonsterProp:
 BattleProp:
         .incbin "battle_prop.dat"
 .if ULTIMATE
-        .incbin "battle_prop_new.dat"   ; Advance's formations $200-$245 (P5)
+        .incbin "battle_prop_new.dat"   ; Advance's formations $200-$27E (P5, R2)
 .endif
 .if ULTIMATE
 .segment "monster_ai_ult"

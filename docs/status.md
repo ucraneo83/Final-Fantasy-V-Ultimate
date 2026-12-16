@@ -1292,3 +1292,52 @@ the reasons in its header); event_diff.py lists 0 undecided.
 - Left for R2: the $F2 test of condition 742 (the Sealed Temple door still
   opens without the hordes), the run through the temple, the Cloister and
   the superbosses.
+
+## R2 (first part): the $F2 condition, and the event battles that were missing (2026-12-15)
+- Advance's condition $F2 (reader 0x0AB820, handler 0x0AB8BC; its NPC-script
+  twin at 0x0B1330): `$F2 lo hi` passes if bit `lo` of a 256-bit array of
+  the save data is set. With bit 0 of `hi` the array is the spells learned
+  (save structure + $622: the same array the magic shops set, 0x0FF360,
+  which also sets the Spellblade twin of a spell bought, table 0x1572D4);
+  without it another array (+ $4C0) that no condition uses. Its one use,
+  condition 742 on map 543 (39,4), is `$F2 $F3 $81`: attack $F3, the first
+  Dark Art (Drain Touch), learned.
+- What it does in the story: after Enuo, the NPC before the Cloister's door
+  starts event battle 142 (formation $27E, monster $D1, which teaches
+  Drain Touch to a necromancer's final blow). Back on the field the party
+  steps onto the door's tile: with the Dark Art learned event 2057 opens
+  the Cloister ($021A); without it event 2058 clears $0220 and the fight
+  can be had again. (Not "the hordes", as earlier notes guessed.)
+- Ultimate: the condition becomes `$F2 n` (2 bytes: Dark Art n learned, the
+  bits at the Ultimate save block + $22), read by UltCond in
+  src/field/field-main.asm through DarkArtLearnedA_ext; tools/gba_events.py
+  converts it and still reports any other $F2 form. Condition 742 in the
+  build: `f3 1a f4 20 f4 13 f2 00 ff 09 08`.
+- **Found on the way: Advance's new event battles were never in the build.**
+  Its event battle table has 144 entries (the SNES 128); tools/gba_tables.py
+  skipped 85-93 and 112-127 as "later" and never reached 128-143, and
+  tools/gba_monsters.py stopped at formation $245 while those battles use
+  formations $250-$258 and $260-$27E (boss flag set). So Omega Mk.II, Neo
+  Shinryu, Enuo, every fight of the Cloister and the fight at its door
+  would have started formation 0 (or, for 128-143, bytes of the next
+  table). Now: 127 formations $200-$27E with their positions (monster_pos
+  moved after battle_prop in bank D0: 639 x 8 bytes no longer fit before
+  the AI scripts at $D09C00), 144 event battles (41 records from Advance).
+- Tested from w3_lethe (build 5F0342AE): Enuo's trigger (map 541, 38,15)
+  plays event 2005: the fight starts with Enuo (named, casts Blizzaga), is
+  won, the scene goes on to map 543 (38,6) and sets $0225 and $0213; the
+  event ends where its script ends.
+- Seen, not fixed here:
+  - Enuo is drawn as Neo Exdeath on Neo Exdeath's background: a stand-in
+    chosen in P4 (tools/gba_monsters.py GFX_STANDIN) because Advance keeps
+    Enuo's and Neo Shinryu's graphics in a format of their own (their
+    table entries are 1 x 1 dummies). It looks wrong (user, 2026-12-15):
+    decode and convert them (R4).
+  - Line breaks of dialogue 2185 on the SNES width ("you must" / "defeat
+    he who...").
+  - Not reached yet: the fight at the door in play (both outcomes of the
+    new condition), the Cloister. One run from a savestate made while a
+    dialogue was open ended at the load screen; not reproduced or
+    explained before the emulator's temporary folder was lost.
+- Harness: WSL's /tmp is a tmpfs, emptied when WSL restarts (it did during
+  this work): test output goes under ~/ff5-work now.

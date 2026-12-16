@@ -36,10 +36,15 @@ its new ordinary monsters 256-280 (n = id - 256); others empty.
   monster_stencil_small_new.dat, monster_stencil_large_new.dat
                            their stencils (8 and 32 bytes), after the SNES's
 
-  battle_prop_new.dat      Advance's formations $200-$245 (70 x 16, the
+  battle_prop_new.dat      Advance's formations $200-$27E (127 x 16, the
                            SNES layout: its 28-byte records 0-3, monster
                            bytes, 20-23; its new ordinary monsters as
-                           $D6 + n with the slot bit in battle_hi.dat)
+                           $D6 + n with the slot bit in battle_hi.dat).
+                           $200-$245 are the new dungeons' random
+                           battles, $250-$258 and $260-$27E its event
+                           battles (boss flag: the superbosses, Enuo, the
+                           Cloister's rematches, the fight at the
+                           Cloister's door), the rest unused
   monster_pos_new.dat      their monster positions (0x15408C, 8 bytes, as
                            the SNES nibbles; Advance's unused $12 -> 0)
 
@@ -51,6 +56,7 @@ import sys
 NEW_BOSS = range(0x80, 0xD6)            # Advance's boss records past the SNES's
 NEW_NORMAL = range(256, 281)            # its new ordinary monsters
 NORMAL_BASE = 470                       # SNES id of Advance's monster 256
+FORMATIONS = 0x27F                      # Advance's formation records (0x14FAA8 up to 0x15408C)
 
 
 def gba_index(snes):
@@ -191,7 +197,7 @@ def main():
         spec += g[0x146D44 + 4 * k:0x146D44 + 4 * k + 2]
     # formations: slot bit for ids 256-280 (no boss flag) -> SNES 470+
     hi = bytearray(1024)
-    for f in range(0x246):
+    for f in range(FORMATIONS):
         r = g[0x14FAA8 + 28 * f:0x14FAA8 + 28 * f + 28]
         for slot in range(8):
             m = r[4 + 2 * slot] | r[5 + 2 * slot] << 8
@@ -265,9 +271,9 @@ def main():
         lines.append(f"AIScriptU_{n}:")
         lines.append("        .byte   " + ",".join(f"${x:02x}" for x in sc))
     open(os.path.join(out, "monster_ai_new.asm"), "w").write("\n".join(lines) + "\n")
-    # formations $200-$245 and their positions
+    # formations $200-$27E and their positions
     bp, pos = bytearray(), bytearray()
-    for f in range(0x200, 0x246):
+    for f in range(0x200, FORMATIONS):
         r = g[0x14FAA8 + 28 * f:0x14FAA8 + 28 * f + 28]
         mons = bytearray()
         for slot in range(8):

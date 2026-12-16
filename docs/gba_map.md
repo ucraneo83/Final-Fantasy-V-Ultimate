@@ -160,7 +160,7 @@ against GBA byte k over all records); converters in `tools/gba_tables.py`.
 | armor element / status | 0x147E38 / 0x147E98 | 8-byte records, only the used entries |
 | battle_prop (formations) | 0x14FAA8 | 28 bytes: SNES 0-3, 8 x u16 monster, SNES 12-15, u32 new |
 | rand / world / sub battle groups | 0x140FB8 / 0x13A5B4 / 0x13ABB4 | as SNES |
-| event_battle_grp | 0x13A374 | as SNES (new entries use formations $250+) |
+| event_battle_grp | 0x13A374 | as SNES, 144 entries (85-93 and 112-143 new: formations $250-$258, $260-$27E) |
 | world / sub battle rate | 0x13AFF8 / 0x13B0B8 | as SNES |
 | monster_release | 0x147D14 | as SNES |
 | job stats | 0x156E04 | as SNES, Advance's 4 jobs inserted at 20-23 |
@@ -320,8 +320,9 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
 
 ## New monsters (checked 2026-12-09)
 
-- Formations (0x14FAA8, 28 bytes): Advance's new ones are $200-$245 (70,
-  past the SNES's 512); monster IDs are u16, $FF empty, and the SNES boss
+- Formations (0x14FAA8, 28 bytes): Advance's new ones are $200-$27E (127,
+  past the SNES's 512: $200-$245 random battles of the new dungeons,
+  $250-$258 and $260-$27E event battles with the boss flag, the rest unused); monster IDs are u16, $FF empty, and the SNES boss
   flag (Flags $20, SNES byte 15) still adds 256 to every slot.
 - Stat records (36 bytes; u16 at +30 the name id, u16 at +32 the AI
   script): ordinary 0x14D228 (ids 0-287), bosses 0x14B2A8 (boss-flag id k

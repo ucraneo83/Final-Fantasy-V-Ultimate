@@ -822,8 +822,16 @@ NoEvent:
         rts
 .if ::ULTIMATE
 ; $f4/$f3: if event flag $02xx set/clear (advance's third bank)
+; $f2: if dark art b1 is learned (Advance's "spell learned" test, which its
+; one condition, the Cloister's door, uses for the first Dark Art)
 UltCond:
-        cmp     #$f3
+        cmp     #$f2
+        bne     :+
+        lda     f:EventCond::Start+1,x
+        jsl     DarkArtLearnedA_ext     ; carry set: learned
+        jcs     _04d1
+        jmp     _05e5
+:       cmp     #$f3
         bcc     _05cb
         cmp     #$f5
         bcs     _05cb
@@ -22825,6 +22833,9 @@ CharProp:
 ; d0/7800
 EventBattleGrp:
         .incbin "event_battle_grp.dat"
+.if ULTIMATE
+        .res    16 * 4                  ; Advance's event battles 128-143
+.endif                                  ; (written by tools/gba_tables.py)
 
 ; ===========================================================================
 
@@ -23910,8 +23921,9 @@ EncounterCheck_ext:
 .a8
 .i16
 DarkArtLearned_ext:
-        phx
         lda     $df
+DarkArtLearnedA_ext:                    ; (a: dark art)
+        phx
         longa
         and     #$00ff
         tax

@@ -73,8 +73,9 @@ TABLES = [
     ("attack", "attack_prop", 0, 256, 8, (0x149E7C, 8, ITEM4, None), ()),
     ("equip type", "item_prop2", 0, 64, 4, (0x147F40, 4, None, None), R(31, 64)),
     ("random battles", "rand_battle_grp", 0, 256, 8, (0x140FB8, 8, None, None), ()),
-    ("event battles", "event_battle_grp", 0, 128, 4, (0x13A374, 4, None, None),
-     list(R(85, 94)) + list(R(112, 128))),
+    # 144 in Advance (the SNES has 128; Ultimate's table has room for them):
+    # 85-93 its superbosses, 112-143 Enuo, the Cloister and its door
+    ("event battles", "event_battle_grp", 0, 144, 4, (0x13A374, 4, None, None), ()),
     ("world battles", "world_battle_grp", 0, 192, 8, (0x13A5B4, 8, None, None), ()),
     ("dungeon battles", "sub_battle_grp", 0, 128, 8, (0x13ABB4, 8, None, None), ()),
     ("world rates", "world_battle_rate", 0, 192, 1, (0x13AFF8, 1, None, None), ()),

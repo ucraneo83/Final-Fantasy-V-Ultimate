@@ -338,8 +338,15 @@ class Translator:
         return res
 
     def conditions(self, b, where):
-        """the SNES's condition language plus $F3/$F4 (flags $02xx); the one
-        $F2 test (3 bytes, condition 742) is left out"""
+        """the SNES's condition language plus $F3/$F4 (flags $02xx) and $F2.
+        Advance's $F2 lo hi (0x0AB8BC) passes if bit lo of a 256-bit array
+        of the save data is set: with hi bit 0 the spells learned (the
+        array the magic shops set, 0x0FF360), else another one that no
+        condition uses. Its one use (condition 742, the Cloister's door:
+        $F2 $F3 $81) asks for the first Dark Art, which the fight before
+        the door teaches a necromancer's final blow. Ultimate keeps the
+        Dark Arts in bits of their own, so it becomes $F2 n (2 bytes): Dark
+        Art n learned (field-main.asm UltCond)"""
         size = {0xfe: 2, 0xfd: 2, 0xfc: 2, 0xfb: 2, 0xfa: 4, 0xf9: 5, 0xf8: 4,
                 0xf7: 2, 0xf6: 1, 0xf5: 4, 0xf4: 2, 0xf3: 2, 0xf2: 3, 0xff: 3}
         out, i = b"", 0
@@ -349,7 +356,10 @@ class Translator:
                 self.unknown.setdefault(b[i], []).append((where, b[i:].hex()))
                 break
             if b[i] == 0xf2:
-                self.unknown.setdefault(0xf2, []).append((where, b[i:i + n].hex()))
+                if b[i + 2] & 1 and 0xf3 <= b[i + 1] <= 0xfc:
+                    out += bytes([0xf2, b[i + 1] - 0xf3])
+                else:
+                    self.unknown.setdefault(0xf2, []).append((where, b[i:i + n].hex()))
             else:
                 out += b[i:i + n]
             i += n
