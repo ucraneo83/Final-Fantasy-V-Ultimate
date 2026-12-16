@@ -30,9 +30,27 @@ The command mapping was worked out by translating Advance's versions of the
 SNES events back and comparing them with the SNES originals (1696 of 1940
 identical; the rest differ where Advance changed the event itself).
 
+Advance's edits to the SNES's own events and NPC scripts (R2a, 2026-12-15;
+tools/event_diff.py lists every difference, each one decided below in
+ADV_EVENTS / EVENT_PATCHES; the rest are Advance's staging for its shorter
+screen: object moves, camera positions, waits, kept SNES):
+- events Advance takes whole: 1547 and 1548 (the moogles: they set $0217 and
+  $0218, without which the sea floor and Kuzar triggers never open the way
+  to the Sealed Temple and the Cloister; 1548 also turns on NPC switch
+  $3C1), and the SNES's empty events that Advance fills (33, 537, 1077,
+  1093, 1151, 1896, 1903, 1929-1935; 1930 runs from Advance's condition 688,
+  1931/1932 from its NPC script 735);
+- event 1924: Advance's flag $0214 before the battle (its staging and its
+  battle's fade bit kept SNES);
+- NPC scripts: every SNES script Advance changed (18): events of its new
+  content (46: event 2062 with $021B; 735: 1931/1932 by facing; 922: 1945)
+  and its own lines for 15 NPCs.
+
 Advance-only commands handled: $33/$34 set/clear a flag $02xx (SNES $DE/$DF,
 Ultimate commands), $73 text, script (a yes/no question that runs the event
-on yes: SNES $F0 + $CD + $FF), $FB n, script (the Dark Arts fortune teller:
+on yes: SNES $F0 + $CD + $FF), $72 text, yes, no (the same with a script
+for each answer: $F0 + $CD yes $FF + $CD no $FF), $FB n, script (the Dark
+Arts fortune teller:
 if Dark Art n is learned, run the script: Ultimate command $EC n 4, then
 $CD + $FF), tile blocks taller than 16 rows (split).
 """
@@ -42,6 +60,23 @@ import struct
 import sys
 
 SNES_EVENTS, SNES_CONDS, SNES_NPCS, SNES_DLG = 1940, 704, 928, 2160
+# SNES events taken from Advance whole (see the header)
+ADV_EVENTS = (1547, 1548, 33, 537, 1077, 1093, 1151, 1896, 1903,
+              1929, 1930, 1931, 1932, 1933, 1934, 1935)
+# SNES events patched with one of Advance's commands: (before these bytes,
+# insert these) -- the first occurrence
+EVENT_PATCHES = {1924: (bytes.fromhex("bdba1c"), bytes.fromhex("de14"))}
+# SNES events Advance changed where the SNES's stay (reviewed with
+# tools/event_diff.py, R2a): its staging for the 240x160 screen (object
+# moves a tile off, camera and party positions of map loads 1-3 tiles off,
+# waits), the manual-fade bit of its battles ($BD bit 7: the SNES staging
+# fades in itself), flag $01FE set around scenes, command order, and its
+# $A5 battle-with-a-script-on-defeat (the SNES's $E2 + $CD do the same)
+KEPT_SNES = (63, 70, 71, 111, 121, 180, 185, 198, 199, 208, 223, 225, 244, 255,
+             264, 323, 670, 827, 1090, 1094, 1310, 1711, 1741, 1743, 1827, 1833,
+             1842, 1891)
+# empty in both games, run by a condition or NPC script (the SNES's own no-ops)
+EMPTY_OK = (9, 1336, 1344, 1345, 1352)
 EVENTS = 2201                       # 2201-2207 of Advance's table are not scripts
 EV_MAP, SCRIPT_OFS, SCRIPT_DATA, CMD_LEN = 0x142C58, 0x3C08D8, 0x3C2B58, 0x144B70
 COND_IDX, NPC_IDX = 0x3BAA9C, 0x3BE268
@@ -192,6 +227,12 @@ class Translator:
         if o == 0x5c:                 # dialogue (bit 15: flag kept)
             d = self.dlg(p[0] | (p[1] & 0x7f) << 8)
             return bytes([0xc8, d & 0xff, d >> 8 | p[1] & 0x80])
+        if o == 0x72:                 # yes/no question, a script for each answer
+            d = self.dlg(p[0] | p[1] << 8)
+            y = self.event(p[2] | p[3] << 8)
+            n = self.event(p[4] | p[5] << 8)
+            return bytes([0xf0, d & 0xff, d >> 8, 0xcd, y & 0xff, y >> 8, 0xff,
+                          0xcd, n & 0xff, n >> 8, 0xff])
         if o == 0x73:                 # yes/no question, script on yes
             d = self.dlg(p[0] | p[1] << 8)
             e = self.event(p[2] | p[3] << 8)
@@ -325,7 +366,10 @@ class Translator:
                 return b"\xf0"
             i += size[b[i]]
         head, tail = b[:i + 1], b[i + 1:]
-        texts = b"".join(struct.pack("<H", self.dlg(u16(tail, k)))
+        # bit 15 of an entry is a flag of the entry (as in the SNES's lists),
+        # not part of the text id
+        texts = b"".join(struct.pack("<H", self.dlg(u16(tail, k) & 0x7fff)
+                                     | (u16(tail, k) & 0x8000))
                          for k in range(0, len(tail) - 1, 2))
         return head + texts
 
@@ -368,6 +412,11 @@ def main():
     tr = Translator(adv, dlg_map)
 
     events = snes_table("event_script", SNES_EVENTS)
+    for e in ADV_EVENTS:
+        events[e] = tr.script(adv.scripts[adv.map[e] - 1], f"event {e}")
+    for e, (at, ins) in EVENT_PATCHES.items():
+        i = events[e].index(at)
+        events[e] = events[e][:i] + ins + events[e][i:]
     for e in range(SNES_EVENTS, EVENTS):
         v = adv.map[e]
         events.append(tr.script(adv.scripts[v - 1], f"event {e}") if v else b"\xff")
@@ -375,9 +424,28 @@ def main():
     # the ways into its new areas), the others are the same bytes
     conds = [tr.conditions(b, f"condition {i}")
              for i, b in enumerate(adv.offset_table(COND_IDX))]
-    npcs = snes_table("npc_script", SNES_NPCS) + \
-        [tr.npc_script(b, f"npc {SNES_NPCS + i}")
-         for i, b in enumerate(adv.offset_table(NPC_IDX)[SNES_NPCS:])]
+    advn = adv.offset_table(NPC_IDX)
+    npcs = snes_table("npc_script", SNES_NPCS)
+    for i in range(SNES_NPCS):        # Advance's edits to SNES NPC scripts
+        a = tr.npc_script(advn[i], f"npc {i}")
+        if a != npcs[i]:
+            npcs[i] = a
+    npcs += [tr.npc_script(b, f"npc {SNES_NPCS + i}")
+             for i, b in enumerate(advn[SNES_NPCS:])]
+    # no trigger, NPC or call may run an empty event
+    empty = {e for e, b in enumerate(events) if b == b"\xff"}
+    refs = set()
+    for b in conds + npcs:
+        i = 0
+        while True:
+            i = b.find(b"\xff", i)
+            if i < 0 or i + 2 >= len(b):
+                break
+            refs.add(b[i + 1] | b[i + 2] << 8)
+            i += 3
+    bad = sorted((refs & empty) - {0} - set(EMPTY_OK))
+    if bad:
+        print(f"gba_events: warning: empty events run by a condition or NPC: {bad}")
 
     lines = ["; generated by tools/gba_events.py: Advance's events, conditions and",
              "; NPC scripts after the SNES's", ".list off",

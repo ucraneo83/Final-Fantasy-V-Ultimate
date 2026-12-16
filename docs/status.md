@@ -1249,3 +1249,46 @@ and an instruction profile by routine.
   command alone gives an empty list in both builds (the battle takes the
   spell levels from the equipped abilities). To check with a real summon in
   R2/R5.
+
+## R2a: Advance's edits to the SNES events and NPC scripts (2026-12-15)
+
+Until now the build kept the SNES scripts for events 0-1939 and NPC scripts
+0-927; Advance's changes there were lost. tools/event_diff.py compares
+Advance's versions (translated) with the SNES ones; every difference is now
+decided in tools/gba_events.py (ADV_EVENTS, EVENT_PATCHES, KEPT_SNES, with
+the reasons in its header); event_diff.py lists 0 undecided.
+- Translator: Advance's $72 (a yes/no question with a script for each
+  answer, SNES $F0 + $CD yes $FF + $CD no $FF) was dropped; with it 30 of
+  the 79 apparent differences were the same script. NPC scripts: bit 15 of
+  an entry is a flag of the entry, now kept apart from the text id (it had
+  made 13 NPCs look changed).
+- Taken from Advance: events 1547 and 1548 (the Sealed Castle's third and
+  fourth tablets: they set $0217 and $0218, the flags the Kuzar and sea floor
+  triggers need: **without them a New Game never reached the sea floor, the
+  Sealed Temple or the Cloister**; P5.4 had poked them; 1548 also turns on
+  NPC switch $3C1), the SNES's empty events Advance fills (33, 537, 1077,
+  1093, 1151, 1896, 1903, 1929-1935; 1930 runs from Advance's condition 688,
+  1931/1932 from its NPC 735), event 1924's flag $0214; NPC scripts 46
+  (event 2062 once $021B is set), 735 (events 1931/1932 by facing), 922 (event
+  1945) and 481-485 (the moogles' own lines, translated by Krile; the SNES
+  had them all say Krile's line about the two towers).
+- Kept SNES (28 events): Advance's staging for its 240x160 screen (object
+  moves and map-load positions 1-3 tiles off, waits), its battles' manual
+  fade bit, flag $01FE set around scenes, command order, and its $A5
+  battle-with-a-script-on-defeat (the SNES does the same with $E2 + $CD).
+- 145 new dialogue lines (was 140: the moogles' five).
+- Tested by real triggers from the side-quests save (flags before each
+  scene set as the story would have them): tablet 3 (map 310, 48,51) sets
+  $0217, tablet 4 sets $0218 and switch $3C1; Kuzar (map 319, 13,12) sets
+  $021D ("If only we had a submarine..."); the sea floor (map 4, 161,243, in
+  the submarine) sets $021B/$021C and plays its scene to the submarine's
+  bridge (map 343); its door (13,12) loads Lethe Court - Docks (map 542).
+  This is now the w3_lethe checkpoint (test/story_states.sh): no Advance
+  flag is poked.
+- Learned: the flags $0108-$010F are cleared by every map load (set them
+  after a warp); the tablets, not the moogles, set $0217/$0218 (an earlier
+  note in P5.4 said moogles). Harness: FIELD action k:btn (a press right
+  after the previous action, e.g. a step after a warp).
+- Left for R2: the $F2 test of condition 742 (the Sealed Temple door still
+  opens without the hordes), the run through the temple, the Cloister and
+  the superbosses.

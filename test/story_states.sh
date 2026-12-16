@@ -8,8 +8,9 @@
 #   ng_meteor    ridden into the meteor site (map 122, on Boko)
 #   ng_lenna     the goblin battle, name entry ("Bartz"), Lenna joins: field
 #   w3_world     the user's SNES save (side quests, slot 4): World 3, level 39
-#   w3_lethe     w3_world + the flags Advance's moogle and sea-floor events set
-#                ($0217 $0218 $021B $021C $021D $0221): Lethe Court docks
+#   w3_lethe     w3_world, then Advance's way in by its own events (tablets 3
+#                and 4, Kuzar, the sea floor, the submarine's door): Lethe
+#                Court - Docks (map 542)
 #   w3_rift_end  w3_world on the Rift's last floor (map 509) below the final
 #                scene's trigger (30,20): walk up to start it
 #
@@ -73,8 +74,24 @@ if want w3_world; then
   run w3_world 1590 SRM="$SAVES/22 Side Quests.srm" SEQ="950:down,990:a,1150:a,1200:a"
 fi
 if want w3_lethe; then
-  run w3_lethe 400 LOAD="$DIR/w3_world.mss" \
-    FIELD="10:f+217;f+218;f+21b;f+21c;f+21d;f+221;w:542:11:7"
+  # the way into Advance's areas by its own events (R2a): the third and
+  # fourth tablets (Sealed Castle, map 310: $0217, $0218; the earlier
+  # tablets' flags cleared, the room's $010F set after the warp), Kuzar
+  # (map 319: $021D), the sea floor in the submarine (map 4, vehicle 4:
+  # $021B $021C, the scene ends on the submarine's bridge, map 343), then a
+  # step onto its door (13,12): Lethe Court - Docks (map 542)
+  SEQ=$(python3 -c "
+p=['200:up']+[f'{f}:a' for f in range(300,1500,44)]
+p+=['1700:up']+[f'{f}:a' for f in range(1800,3000,44)]
+p+=['3200:up']+[f'{f}:a' for f in range(3300,4200,44)]
+p+=['4400:up']+[f'{f}:a' for f in range(4500,7300,44)]
+p+=[f'{f}:a' for f in range(7800,9500,44)]
+print(','.join(p))")
+  F="10:w:310:48:52;f-083;f-08e;f+091;f-100;f-101;f-102;f+10f"
+  F="$F;@1500;w:310:48:52;f-091;f+093;f-100;f-101;f-102;f+10f"
+  F="$F;@3000;w:319:13:13"
+  F="$F;@4200;w:4:161:244;p:adc=04;@7400;w:343:13:13;k:up"
+  run w3_lethe 9490 LOAD="$DIR/w3_world.mss" FIELD="$F" SEQ="$SEQ"
 fi
 if want w3_rift_end; then
   run w3_rift_end 400 LOAD="$DIR/w3_world.mss" FIELD="10:w:509:30:22"

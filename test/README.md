@@ -88,7 +88,8 @@ New probe.lua settings:
   from that frame on: `f+0xx`/`f-1xx`/`f+2xx` set/clear an event flag (bank
   digit, two hex digits), `p:addr=val` poke, `w:map:x:y` load a map,
   `e:n` run event n as a trigger would, `d:n` show dialogue n on the current
-  map (portraits, wrapping), `@n` wait until frame n. Warps and events wait
+  map (portraits, wrapping), `@n` wait until frame n, `k:btn` a press right
+  after the previous action (a step onto a trigger after a warp). Warps and events wait
   for the loop: an action queued while an event runs starts after it.
   The field runs with the direct page at $0B00: event and dialogue indexes
   are written there.

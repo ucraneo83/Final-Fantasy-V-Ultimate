@@ -38,6 +38,7 @@
 --           e:n            run event n (decimal) as a trigger would
 --                          (EXECEVENT and NOEVENT, hex)
 --           @n             wait until frame n before the next action
+--           k:btn          press btn (10 frames later): a step after a warp
 --           d:n            show dialogue n (decimal) on the current map
 --                          (SHOWDLG, hex): portraits, wrapping, names
 --         test/story.sh fills in the addresses from rom/ff5-ult.dbg
@@ -201,6 +202,7 @@ do
         local wm, wx, wy = a:match("^w:(%d+):(%d+):(%d+)$")
         local ev = a:match("^e:(%d+)$")
         local dl = a:match("^d:(%d+)$")
+        local kb = a:match("^k:(.+)$")
         if sg then
           local n = tonumber(fl, 16)
           local base = ({[0] = 0x0a14, [1] = 0x0a34, [2] = 0x0a0c})[tonumber(bk)]
@@ -232,6 +234,10 @@ do
           push16((tonumber(env("NOEVENT"), 16) - 1) & 0xFFFF)
           emu.setState({["cpu.pc"] = tonumber(env("EXECEVENT"), 16) & 0xFFFF})
           log(string.format("f%05d event %d", frame, n))
+          return
+        elseif kb then
+          presses[#presses + 1] = { f = frame + 10, btn = split(kb, "+") }
+          log(string.format("f%05d press %s", frame + 10, kb))
           return
         elseif dl then
           local n = tonumber(dl)

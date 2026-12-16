@@ -40,6 +40,7 @@ def ops(b):
 
 ident = differ = 0
 rows = []
+decided = set(ge.ADV_EVENTS) | set(ge.EVENT_PATCHES) | set(ge.KEPT_SNES)
 for e in range(ge.SNES_EVENTS):
     v = adv.map[e]
     if not v:
@@ -54,7 +55,8 @@ for e in range(ge.SNES_EVENTS):
         continue
     differ += 1
     oa, os_ = ops(a), ops(snes[e])
-    if oa != os_:
+    if oa != os_ and e not in decided:
         rows.append(f"{e}: snes {' '.join(os_)}\n      adv  {' '.join(oa)}")
-print(f"identical {ident}, differ {differ}, differ in flags/jobs/battles/maps/items/calls {len(rows)}")
+print(f"identical {ident}, differ {differ}; decided in gba_events.py: {len(decided)}; "
+      f"undecided with flags/jobs/battles/maps/items/calls: {len(rows)}")
 print("\n".join(rows))
