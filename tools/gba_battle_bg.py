@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Advance's repainted battle backgrounds for the Ultimate build (P5b).
+"""Advance's repainted battle backgrounds for the Ultimate build (P5b, R4).
 
 usage: gba_battle_bg.py <gba rom> <outdir>
 
@@ -7,34 +7,38 @@ Advance's table 0x1305F8 has 34 entries in the SNES's order, three pointers
 each: LZ77 tiles (header 1, 544 4bpp tiles), a 32 x 17 tilemap (header 2,
 palette in bits 12-15) and up to 96 colours (header 3). The SNES battle
 screen gives a background two palettes (BG palettes 1 and 2: monsters use
-4-7, the target flash 3, the text layer 0) and here 208 tiles: VRAM
+4-7, the target flash 3, the text layer 0) and its own 208 tiles: VRAM
 $0800-$0FFF (128), and rows 0-19 of BG2's unused lower tilemap screens,
-$1800-$1A7F and $1C00-$1E7F (40 each). From about row 22 those screens
-are shown below the battle field by the HDMA (the menu windows' top edge
-is at $1F80-$1FFF), so rows 20-31 stay as they are.
-So each background is reduced (tools/gba_battle_bg2.py, FF4 Ultimate's
-method; measured on background 0, RMS to Advance's picture: 37 before, 28
-now with the same 208 tiles):
+$1800-$1A7F and $1C00-$1E7F (40 each; from about row 22 those screens are
+shown below the battle field). BG1 and BG2 share tiles $000-$3FF and the
+monsters own $200-$3FF, loaded one slot after another from $200: the tiles
+after the formation's last one are free, and the loader gives them to the
+background too (most battles: 600-656 tiles in all).
 
-- the picture (256 x 136) is resampled to the SNES's 160 lines (rows 17-19
-  used to repeat row 16: a band of streaks at the bottom);
-- two palettes of 15 colours fitted from Advance's own six palette rows;
-- its 640 tiles become 208 by greedy elimination (the tile whose cells lose
-  least by moving to another tile, in any flip, goes first), differences
-  weighted by brightness: the detailed rows (skylines, tree lines) keep
-  their tiles and flat ground gives them up.
+So each background is one progressive tile set (tools/gba_battle_bg2.py,
+FF4 Ultimate's method): the picture resampled to the SNES's 160 lines, two
+palettes fitted from Advance's own six palette rows, and its 640 cells'
+tiles put in order by greedy elimination, each removed tile with a parent
+(an earlier tile, with flips). Stored: the first T tiles, the smallest
+count whose picture is within TOL of all 640 (RMS to Advance's picture,
+brightness-weighted; mean over the backgrounds: 208 tiles 23.8, 416 14.5,
+600 8.9, 640 8.4). The loader loads N = 208 + the free tiles (at most T)
+and a map entry whose tile is N or later follows the parents.
 
 Advance's backgrounds are still pictures (its loader sets up no tile or
 palette animation, only the back-attack mirror), so the eight the SNES
 animates (4, 7, 11, 20, 22, 23, 26) are converted too and the SNES's
 animation is turned off for them (BattleBGUAnim_ext). Kept as the SNES's
-art: the airship deck (18: its fine lines do not survive 208 tiles, and
-the SNES's own is close to Advance's and animated) and Neo Exdeath's (31,
-Advance's 32 x 32 special case).
+art: the airship deck (18: the SNES's own is close to Advance's and
+animated) and Neo Exdeath's (31, Advance's 32 x 32 special case).
 
-Outputs battle_bg_u.dat (records: 256 SNES 4bpp tiles, 640 tilemap words
-ready for VRAM, 2 x 16 colours) and battle_bg_u.inc (BattleBGU pointers, 0
-for the SNES's art).
+A record: a head in one bank (HEAD_*: tile count T, up to 5 far pointers to
+its chunks of 128 tiles, palettes 1-2, 640 map words = tile order index |
+flips, and per tile a word = parent index | flips to it, | (1 + palette)
+<< 10) and its tile chunks (4 KB, SNES 4bpp, in order), all placed first
+fit in AREAS. Outputs battle_bg_u.dat, battle_bg_u2.dat, battle_bg_u3.dat
+(one per area) and battle_bg_u.inc (BattleBGUPtrs: the heads, 0 for the
+SNES's art).
 """
 import os
 import struct
@@ -42,13 +46,16 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
 TABLE = 0x1305F8
 COUNT = 34
 KEEP_SNES = {18, 31}
-NTILES = 208
-RECORD = 256 * 32 + 640 * 2 + 64
+NTILES = 208                     # the background's own tiles
+HEAD_CH, HEAD_PAL, HEAD_MAP, HEAD_INFO = 2, 18, 82, 1362
+CHUNK = 128                      # tiles a chunk (4 KB, never across a bank)
+# where the records go (cfg/ff5-ult.cfg: battle_bg_ult, _ult2, _ult3)
+AREAS = [("BattleBGU", 0xFA0000, 0x60000 - 0x100), ("BattleBGU2", 0xED0000, 0x30000),
+         ("BattleBGU3", 0xE60000, 0x20000)]
+TOL = 0.3                        # tiles kept: RMS within this of all 640
 
 
 def lz77(g, p):
@@ -98,92 +105,8 @@ def render(g, i):
     return im
 
 
-def kmeans(X, k, it=15, seed=1):
-    rng = np.random.default_rng(seed)
-    C = X[rng.choice(len(X), min(k, len(X)), replace=False)].astype(np.float64)
-    for _ in range(it):
-        a = ((X[:, None, :] - C[None]) ** 2).sum(-1).argmin(1)
-        for j in range(len(C)):
-            m = X[a == j]
-            if len(m):
-                C[j] = m.mean(0)
-    return C
-
-
 def to555(c):
     return np.round(np.clip(c, 0, 255) / 255 * 31).astype(int)
-
-
-def from555(c5):
-    return np.round(c5 * 255 / 31)
-
-
-def convert(im):
-    """-> tiles (NTILES x 8 x 8 colour indices 1-15), palettes (2 x 15 x 3,
-    5-bit), map (640 x (tile, flip, palette))"""
-    H, W = 20, 32
-    im = np.concatenate([im, np.repeat(im[-8:], 3, 0)], 0)[:H * 8]
-    T = im.reshape(H, 8, W, 8, 3).transpose(0, 2, 1, 3, 4).reshape(H * W, 64, 3)
-    feat = np.concatenate([T.mean(1), T.std(1)], 1)
-    ga = kmeans(feat, 2)
-    a = ((feat[:, None] - ga[None]) ** 2).sum(-1).argmin(1)
-    for _ in range(4):
-        pals = []
-        for p in range(2):
-            px = T[a == p].reshape(-1, 3)
-            if len(px) == 0:
-                px = T.reshape(-1, 3)
-            pals.append(from555(to555(kmeans(px[::3], 15))))
-        err = np.stack([((T[:, :, None, :] - pals[p][None, None]) ** 2).sum(-1).min(-1).sum(1)
-                        for p in range(2)], 1)
-        a = err.argmin(1)
-    idx = np.zeros((len(T), 64), dtype=int)
-    Q = np.zeros_like(T)
-    for p in range(2):
-        sel = a == p
-        if sel.any():
-            k = ((T[sel][:, :, None, :] - pals[p][None, None]) ** 2).sum(-1).argmin(-1)
-            idx[sel] = k
-            Q[sel] = pals[p][k]
-
-    def flips(t):
-        t = t.reshape(8, 8, -1)
-        return [t, t[:, ::-1], t[::-1], t[::-1, ::-1]]
-    F = np.stack([np.stack([f.reshape(-1) for f in flips(t)]) for t in Q])
-    X = F[:, 0]
-    med = np.random.default_rng(1).choice(len(X), NTILES, replace=False)
-    for _ in range(8):
-        d = ((F[:, :, None, :] - X[med][None, None]) ** 2).sum(-1)
-        best = d.min(1)
-        asg = best.argmin(1)
-        newmed = []
-        for j in range(NTILES):
-            mem = np.nonzero(asg == j)[0]
-            if len(mem) == 0:
-                newmed.append(med[j])
-                continue
-            mean = np.stack([F[m][d[m, :, j].argmin()] for m in mem]).mean(0)
-            newmed.append(mem[((X[mem] - mean) ** 2).sum(1).argmin()])
-        med = np.array(newmed)
-    d = ((F[:, :, None, :] - X[med][None, None]) ** 2).sum(-1)
-    mp = []
-    for n in range(len(X)):
-        f, j = np.unravel_index(d[n].argmin(), d[n].shape)
-        mp.append((j, f, a[med[j]]))
-    tiles = [idx[m].reshape(8, 8) + 1 for m in med]
-    return tiles, [to555(p) for p in pals], mp
-
-
-def convert2(g, i):
-    """as convert(), by tools/gba_battle_bg2.py"""
-    import gba_battle_bg2 as bg2
-    e = bg2.encode(g, i, NTILES)
-    order = e["order"][:NTILES]
-    slot = {t: j for j, t in enumerate(order)}
-    tiles = [e["idx"][t].reshape(8, 8) for t in order]
-    mp = [(slot[t], f, int(e["grp"][t]))
-          for t, f in bg2.resolve(e["order"], e["parent"], e["rel"], NTILES)]
-    return tiles, [to555(p) for p in e["pals"]], mp
 
 
 def snes_tile(px):
@@ -197,37 +120,95 @@ def snes_tile(px):
     return bytes(out)
 
 
-def record(tiles, pals, mp):
-    out = b"".join(snes_tile(t) for t in tiles) + bytes(32 * (256 - len(tiles)))
-    for j, f, p in mp:
-        v = 0x80 + j if j < 128 else 0x180 + j - 128 if j < 168 else 0x1C0 + j - 168
-        v |= (1 + p) << 10
-        v |= {0: 0, 1: 0x4000, 2: 0x8000, 3: 0xC000}[f]
-        out += struct.pack("<H", v)
-    for p in pals:
-        cols = [0] + [int(c[0]) | int(c[1]) << 5 | int(c[2]) << 10 for c in p]
-        out += struct.pack("<16H", *cols)
-    assert len(out) == RECORD
-    return out
+def encode_bg(g, i):
+    """-> head (chunk pointers still 0), tile bytes in order, T, RMS of
+    all 640 tiles and of T"""
+    import gba_battle_bg2 as bg2
+    e = bg2.encode(g, i, NTILES)
+    order, parent, rel = e["order"], e["parent"], e["rel"]
+
+    def err(b):
+        return bg2.rms(bg2.shown(e["rgb"], bg2.resolve(order, parent, rel, b)), e["src"])
+    full = err(len(order))
+    lo, hi = NTILES, len(order)
+    while lo < hi:
+        m = (lo + hi) // 2
+        if err(m) <= full + TOL:
+            hi = m
+        else:
+            lo = m + 1
+    T = lo
+    pos = {t: k for k, t in enumerate(order)}
+    tiles = b"".join(snes_tile(e["idx"][t].reshape(8, 8)) for t in order[:T])
+    head = bytearray(HEAD_INFO + 2 * T)
+    struct.pack_into("<H", head, 0, T)
+    for p, pal in enumerate(e["pals"]):
+        cols = [0] + [int(c[0]) | int(c[1]) << 5 | int(c[2]) << 10 for c in to555(pal)]
+        struct.pack_into("<16H", head, HEAD_PAL + 32 * p, *cols)
+    FL = (0, 0x4000, 0x8000, 0xC000)
+    for c in range(len(order)):              # cell c's own tile is tile id c
+        t, f = c, 0
+        while pos[t] >= T:                   # not stored: its parent
+            f ^= rel[t]
+            t = parent[t]
+        struct.pack_into("<H", head, HEAD_MAP + 2 * c, pos[t] | FL[f])
+    for k, t in enumerate(order[:T]):
+        v = (1 + int(e["grp"][t])) << 10
+        if k >= NTILES:
+            assert pos[parent[t]] < k
+            v |= pos[parent[t]] | FL[rel[t]]
+        struct.pack_into("<H", head, HEAD_INFO + 2 * k, v)
+    return bytes(head), tiles, T, full, err(T)
+
+
+class Rom:
+    """first fit in AREAS; nothing crosses a bank"""
+    def __init__(self):
+        self.data = [bytearray() for _ in AREAS]
+
+    def put(self, blob):
+        for a, (name, start, size) in enumerate(AREAS):
+            d = self.data[a]
+            at = start + len(d)
+            if (at & 0xFFFF) + len(blob) > 0x10000:
+                at = (at + 0xFFFF) & ~0xFFFF
+            if at + len(blob) <= start + size:
+                d += bytes(at - start - len(d)) + blob
+                return at
+        raise SystemExit("gba_battle_bg.py: the battle backgrounds do not fit")
 
 
 def main():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     g = open(sys.argv[1], "rb").read()
     outdir = sys.argv[2]
     os.makedirs(outdir, exist_ok=True)
-    data = bytearray()
+    rom = Rom()
+    ptr, seen = {}, {}
+    for i in range(COUNT):
+        if i in KEEP_SNES:
+            continue
+        head, tiles, T, full, now = encode_bg(g, i)
+        key = head + tiles
+        if key in seen:                      # the same picture (12 and 32)
+            ptr[i] = ptr[seen[key]]
+            continue
+        seen[key] = i
+        head = bytearray(head)
+        for c in range((T + CHUNK - 1) // CHUNK):
+            a = rom.put(tiles[c * CHUNK * 32:(c + 1) * CHUNK * 32])
+            struct.pack_into("<HB", head, HEAD_CH + 3 * c, a & 0xFFFF, a >> 16)
+        ptr[i] = rom.put(bytes(head))
+        print(f"battle bg {i:2d}: {T} tiles, rms {now:.1f} (all 640: {full:.1f})")
     lines = ["; generated by tools/gba_battle_bg.py: Advance's battle backgrounds",
              "BattleBGUPtrs:"]
     for i in range(COUNT):
-        if i in KEEP_SNES:
-            lines.append("        .faraddr 0")
-            continue
-        rec = record(*convert2(g, i))
-        if (len(data) & 0xFFFF) + len(rec) > 0x10000:     # one bank each
-            data += bytes(0x10000 - (len(data) & 0xFFFF))
-        lines.append(f"        .faraddr BattleBGU + ${len(data):05x}")
-        data += rec
-    open(os.path.join(outdir, "battle_bg_u.dat"), "wb").write(data)
+        lines.append(f"        .faraddr ${ptr[i]:06x}" if i in ptr else "        .faraddr 0")
+    for a, (name, start, size) in enumerate(AREAS):
+        fn = "battle_bg_u.dat" if a == 0 else f"battle_bg_u{a + 1}.dat"
+        open(os.path.join(outdir, fn), "wb").write(rom.data[a])
+        lines.append(f'        .assert {name} = ${start:06x}, error, "{name} moved"')
+        print(f"{name}: {len(rom.data[a])} of {size} bytes")
     open(os.path.join(outdir, "battle_bg_u.inc"), "w").write("\n".join(lines) + "\n")
 
 

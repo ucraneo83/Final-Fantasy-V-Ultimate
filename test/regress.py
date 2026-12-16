@@ -198,10 +198,13 @@ def check_battle(out, c):
              sorted(glob.glob(os.path.join(dc, "ctrl*_*.png")))]
     after = Image.open(glob.glob(os.path.join(d, "after_*.png"))[0]).convert("RGB")
     mask = Image.new("L", after.size, 0)
-    for c2 in ctrls[1:]:
-        mask = ImageChops.lighter(mask, ImageChops.difference(ctrls[0], c2).convert("L"))
-    diff = ImageChops.difference(ctrls[0], after).convert("L")
-    bad = sum(1 for p, m in zip(diff.tobytes(), mask.tobytes()) if p and not m)
+    for c1 in ctrls:
+        for c2 in ctrls:
+            mask = ImageChops.lighter(mask, ImageChops.difference(c1, c2).convert("L"))
+    # against the control frame it matches best: the sand's colour cycle
+    # (colours 81-85) may be in another phase at the snapshot
+    bad = min(sum(1 for p, m in zip(ImageChops.difference(c1, after).convert("L").tobytes(),
+                                    mask.tobytes()) if p and not m) for c1 in ctrls)
     if bad > 64:        # (a few pixels: the party's step pose)
         fails.append(f"after the battle, {bad} pixels of the screen differ from the "
                      f"no-battle run outside its animated parts")

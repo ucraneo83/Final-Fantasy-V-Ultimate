@@ -37663,11 +37663,35 @@ AttackAnimFrames:
 
 .segment "btl_ex"
 
-; [ load advance's battle background (P5b, tools/gba_battle_bg.py) ]
+; [ load advance's battle background (P5b, R4: tools/gba_battle_bg.py) ]
 ; in: $bca6 = background * 8; out: carry set if loaded: tilemap words in
-; $7f7000, palettes 1-2 (and their copies), tiles 0-127 at vram $0800,
-; 128-167 at $1800 and 168-207 at $1c00 (rows 0-19 of bg2's lower tilemap
-; screens; from about row 22 they show under the battle field)
+; $7f7000, palettes 1-2 (and their copies), its first 208 tiles at vram
+; $0800 (0-127), $1800 (128-167) and $1c00 (168-207: rows 0-19 of bg2's
+; lower tilemap screens; from about row 22 they show under the battle
+; field), and at battle start as many more as the monsters leave free.
+; The monsters' tiles go one slot after another from $200 (_c120c4: one
+; tile per stencil bit); the tiles after them are free, from $240 at least
+; ($7fc000-$7fc7ff, tiles $200-$23f, is also the attack animations' tile
+; pointer table, _c1aa5c). The extra tiles also go into $7fc000 (= tile
+; $200), which _c12202 copies to $7f8000 with the monsters': the effects
+; that redraw the monsters restore and send that whole buffer.
+; Record (tools/gba_battle_bg.py): HEAD_T tiles stored, HEAD_CH far
+; pointers to chunks of 128 tiles, palettes, the map (tile order index |
+; flips) and per tile: parent | flips to it, | palette << 10. A map entry
+; whose tile is not loaded follows the parents down to one that is.
+BBG_S           = $7f54f0               ; first free monster tile
+BBG_N           = $7f54f2               ; tiles loaded
+BBG_T           = $7f54f4               ; tiles stored
+BBG_K           = $7f54f6               ; next tile to load
+BBG_E           = $7f54f8               ; end of this run
+BBG_OWN         = 208                   ; the background's own tiles
+BBG_CHUNK       = 128
+HEAD_T          = 0
+HEAD_CH         = 2
+HEAD_PAL        = 18
+HEAD_MAP        = 82
+HEAD_INFO       = 1362
+
 .a8
 .i16
 BattleBGU_ext:
@@ -37678,6 +37702,7 @@ BattleBGU_ext:
         shorta0                         ; and tiles are not Advance's
         clc
         rtl
+        .a16
 :       lda     $bca6
         lsr3
         sta     $70
@@ -37694,15 +37719,42 @@ BattleBGU_ext:
         shorta0
         clc
         rtl
-:       ldx     #0                      ; tilemap
-        ldy     #$2000
-:       lda     [$72],y
-        sta     $7f7000,x
-        iny2
-        inx2
-        cpx     #$0500
+        .a16
+:       ldy     #HEAD_T
+        lda     [$72],y
+        sta     f:BBG_T
+        lda     #$0400
+        sta     f:BBG_S
+        lda     #BBG_OWN
+        sta     f:BBG_N
+        lda     $fefa                   ; only at battle start (screen off,
+        ora     $dbe4                   ; the monsters not loaded yet)
+        and     #$00ff
+        bne     @pal
+        jsr     BBGMonTiles             ; a = first free tile
+        sta     f:BBG_S
+        cmp     #$0400
+        bcs     @pal
+        eor     #$ffff                  ; n = $400 - s + 208, at most t
+        sec
+        adc     #$0400+BBG_OWN
+        cmp     f:BBG_T
+        bcc     :+
+        lda     f:BBG_T
+:       sta     f:BBG_N
+        lda     f:BBG_S                 ; the monster dissolve (_c1772c)
+        sec                             ; masks every tile whose byte in
+        sbc     #$0200                  ; $7f7500 is 0, not only the
+        tax                             ; monsters': keep the free ones
+        shorta
+        lda     #1
+:       sta     $7f7500,x
+        inx
+        cpx     #$0200
         bne     :-
-        ldx     #0                      ; palettes 1 and 2
+        longa
+@pal:   ldx     #0                      ; palettes 1 and 2
+        ldy     #HEAD_PAL
 :       lda     [$72],y
         sta     $7e7e29,x
         sta     $7ef540,x
@@ -37710,44 +37762,267 @@ BattleBGU_ext:
         inx2
         cpx     #$0040
         bne     :-
-        shorta0
-        ldx     #$1000                  ; tiles 0-127
-        stx     $70
-        ldx     $72
-        ldy     #$0800
-        jsr     BattleBGUVram
-        longa
-        lda     $72
+        ldx     #0                      ; the map
+        ldy     #HEAD_MAP
+@cell:  phy
+        lda     [$72],y
+        sta     $76
+        and     #$c000
+        sta     $78                     ; flips
+        lda     $76
+        and     #$03ff
+@walk:  cmp     f:BBG_N
+        bcc     @got
+        asl                             ; not loaded: its parent
         clc
-        adc     #$1000
-        tax
+        adc     #HEAD_INFO
+        tay
+        lda     [$72],y
+        sta     $76
+        and     #$c000
+        eor     $78
+        sta     $78
+        lda     $76
+        and     #$03ff
+        bra     @walk
+@got:   sta     $7a
+        asl
+        clc
+        adc     #HEAD_INFO
+        tay
+        lda     [$72],y
+        and     #$1c00                  ; its palette
+        ora     $78
+        sta     $78
+        lda     $7a
+        jsr     BBGSlot
+        ora     $78
+        sta     $7f7000,x
+        ply
+        iny2
+        inx2
+        cpx     #$0500
+        bne     @cell
+        lda     #0                      ; tiles 0-127
+        jsr     BBGChunk
         shorta0
-        ldy     #$0500                  ; tiles 128-167
-        sty     $70
-        ldy     #$1800
-        phx
+        ldx     #$1000
+        stx     $70
+        ldx     $7c
+        ldy     #$0800
+        lda     $7e
         jsr     BattleBGUVram
         longa
-        pla
+        lda     #1                      ; tiles 128-167
+        jsr     BBGChunk
+        shorta0
+        ldx     #$0500
+        stx     $70
+        ldx     $7c
+        ldy     #$1800
+        lda     $7e
+        jsr     BattleBGUVram
+        longa
+        lda     $7c                     ; tiles 168-207
         clc
         adc     #$0500
         tax
         shorta0
-        ldy     #$0500                  ; tiles 168-207
+        ldy     #$0500
         sty     $70
         ldy     #$1c00
+        lda     $7e
         jsr     BattleBGUVram
         longa                           ; tiles 0-63 also in the buffer the
-        ldy     #0                      ; 8-tiles-a-frame transfer copies
-:       lda     [$72],y                 ; to $0800 (_c1133d)
+        lda     #0                      ; 8-tiles-a-frame transfer copies
+        jsr     BBGChunk                ; to $0800 (_c1133d)
+        ldy     #0
+:       lda     [$7c],y
         tyx
         sta     $7e8809,x
         iny2
         cpy     #$0800
         bne     :-
+        lda     #BBG_OWN                ; the free monster tiles, a run
+        sta     f:BBG_K                 ; per chunk
+@run:   lda     f:BBG_K
+        cmp     f:BBG_N
+        bcc     :+
+        jmp     @done
+:       ora     #BBG_CHUNK-1
+        inc
+        cmp     f:BBG_N
+        bcc     :+
+        lda     f:BBG_N
+:       sta     f:BBG_E
+        sec
+        sbc     f:BBG_K
+        asl5
+        sta     $70                     ; bytes
+        lda     f:BBG_K
+        asl
+        xba
+        and     #$00ff                  ; chunk
+        jsr     BBGChunk
+        lda     f:BBG_K
+        and     #BBG_CHUNK-1
+        asl5
+        clc
+        adc     $7c
+        sta     $7c                     ; source
+        lda     f:BBG_K
+        jsr     BBGSlot                 ; vram tile
+        pha
+        asl4
+        tay
+        ldx     $7c
         shorta0
+        lda     $7e
+        jsr     BattleBGUVram
+        longa
+        pla                             ; and the monster tiles' buffer
+        sec
+        sbc     #$0200
+        asl5
+        clc
+        adc     #$c000
+        tay
+        ldx     $7c
+        shorta0
+        lda     $7e
+        jsr     BBGWram
+        longa
+        lda     f:BBG_E
+        sta     f:BBG_K
+        jmp     @run
+@done:  shorta0
         sec
         rtl
+
+; [ a8 = bank, x = source, y = address in bank $7f, $70 = bytes: by dma ]
+.a8
+BBGWram:
+        pha
+        longa
+        tya
+        sta     f:hWMADDL
+        txa
+        sta     f:hDMA5::ADDR
+        lda     $70
+        sta     f:hDMA5::SIZE
+        shorta
+        lda     #$01
+        sta     f:hWMADDH
+        pla
+        sta     f:hDMA5::ADDR_B
+        lda     #$00                    ; a to b, one register
+        sta     f:hDMA5::CTRL
+        lda     #<hWMDATA
+        sta     f:hDMA5::HREG
+        lda     #$20
+        sta     f:hMDMAEN
+        rts
+
+; [ background tile a16 -> its vram tile ]
+.a16
+BBGSlot:
+        cmp     #128
+        bcs     :+
+        adc     #$0080                  ; 0-127: $080-$0ff
+        rts
+:       cmp     #BBG_OWN
+        bcs     :++
+        cmp     #168
+        bcs     :+
+        adc     #$0100                  ; 128-167: $180-$1a7 (c = 0)
+        rts
+:       adc     #$0118-1                ; 168-207: $1c0-$1e7 (c = 1)
+        rts
+:       sbc     #BBG_OWN                ; then the free monster tiles (c = 1)
+        clc
+        adc     f:BBG_S
+        rts
+
+; [ chunk a16 of the background at [$72] -> far pointer $7c-$7e ]
+BBGChunk:
+        sta     $7a
+        asl
+        clc
+        adc     $7a
+        clc
+        adc     #HEAD_CH
+        tay
+        lda     [$72],y
+        sta     $7c
+        iny2
+        lda     [$72],y
+        shorta
+        sta     $7e
+        longa
+        rts
+
+; [ the first tile after the monsters' (at least $240) -> a16 ]
+; as _c120c4 / _c12306 count them: per slot, one tile per stencil bit
+BBGMonTiles:
+        ldx     #$0200                  ; tiles so far
+        stz     $7a                     ; slot * 2
+@slot:  phx
+        ldx     $7a
+        lda     $4020,x                 ; graphics = monster id
+        plx
+        cmp     #$ff00
+        bcs     @next                   ; empty slot ($ffff)
+        phx
+        sta     $76
+        asl2
+        clc
+        adc     $76
+        tax
+        lda     f:MonsterGfxProp+4,x    ; stencil
+        and     #$00ff
+        sta     $76
+        lda     f:MonsterGfxProp+2,x
+        bit     #$0080
+        bne     @large
+        lda     $76                     ; 8 x 8 (8 bytes)
+        asl3
+        clc
+        adc     f:MonsterStencil
+        ldy     #8
+        bra     @count
+@large: lda     $76                     ; 16 x 16 (32 bytes)
+        asl5
+        clc
+        adc     f:MonsterStencil+2
+        ldy     #32
+@count: sta     $76
+        sty     $7c
+        plx
+        shorta
+        lda     #^MonsterStencil
+        sta     $78
+        ldy     #0
+@byte:  lda     [$76],y
+@bit:   lsr
+        bcc     :+
+        inx
+:       cmp     #0
+        bne     @bit
+        iny
+        cpy     $7c
+        bne     @byte
+        longa
+@next:  lda     $7a
+        inc2
+        sta     $7a
+        cmp     #$0010
+        bne     @slot
+        txa
+        cmp     #$0240
+        bcs     :+
+        lda     #$0240
+:       rts
+.a8
 
 ; [ battle bg animations: none with advance's art (it has none) ]
 ; a8: the SNES's animation for this background; out: a = $ff if advance's
@@ -37788,17 +38063,18 @@ BattleBGUAnim_ext:
 :       pla
         rtl
 
-; a <- bank, x = source, y = vram, $70 = size: as _c13725 (queued while
+; a8 = bank, x = source, y = vram, $70 = size: as _c13725 (queued while
 ; the screen is on)
 BattleBGUVram:
+        pha
         lda     $fefa
         bne     :+
         lda     $dbe4
         bne     :+
-        lda     $74
+        pla
         jsl     _d0de1a
         rts
-:       lda     $74
+:       pla
         jsl     UltVramQ
         rts
 
@@ -37830,4 +38106,12 @@ SpellListEntry_ext:
 BattleBGU:
         .incbin "battle_bg_u.dat"
         .include "battle_bg_u.inc"
+
+.segment "battle_bg_ult2"
+BattleBGU2:
+        .incbin "battle_bg_u2.dat"
+
+.segment "battle_bg_ult3"
+BattleBGU3:
+        .incbin "battle_bg_u3.dat"
 .endif

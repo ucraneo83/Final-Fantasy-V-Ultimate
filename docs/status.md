@@ -1402,3 +1402,55 @@ New Game, captured with the harness) and fixed:
   baseline). Menus are now checked from battery saves, which every build
   can load (a savestate is per build): the New Game save after Lenna joins
   and the side-quests save.
+
+## R4b: battle backgrounds with the monsters' free tiles (2026-12-16)
+The user's play-test (2026-12-15) asked for better backgrounds, the top and
+bottom rows in particular. The first step (above) kept 208 tiles; the tile
+count was the limit. Now a battle gives the background every tile the
+monsters leave free:
+- **Where the free tiles are**: BG1 (monsters) and BG2 (background) share
+  tiles $000-$3FF. The monsters' graphics go one slot after another from
+  tile $200 (`_c120c4`: one tile per stencil bit, every slot that is not
+  empty, hidden ones too), so everything after the last one is free. Over
+  the 639 formations the monsters use 79 tiles on average: the background
+  gets 208 + the free ones, 600 or more in 575 formations, all it has in
+  371 (budget median 640, lowest 246).
+- **Encoder** (tools/gba_battle_bg.py, method as FF4 Ultimate's W3b):
+  one progressive tile set per background (the greedy elimination of the
+  first step, run to the end: each removed tile has a parent, an earlier
+  tile, with the flips between them). Stored: the first T tiles, the
+  fewest whose picture is within 0.3 RMS of all 640 (220-632, mostly
+  560-630). RMS to Advance's picture, mean over the 32 backgrounds: 208
+  tiles 23.8, 416 14.5, 600 8.9, all 640 8.4. A record is a head
+  (palettes, the map by tile order, per tile its parent and palette, the
+  chunk pointers) and chunks of 128 tiles, placed first fit in banks
+  FA-FF, ED-EF and E6-E7 (660 KB in all; backgrounds 12 and 32 share one).
+  Packing does not pay: the painted tiles shrink by 3 % with FF5's LZSS.
+- **Loader** (`BattleBGU_ext`): at battle start it counts the monsters'
+  tiles itself from the stencils (the background loads before the
+  monsters), loads N = 208 + the free tiles (at most T) and writes each map
+  entry with its tile, or the first parent below N. The first 208 go where
+  they went before ($0800, $1800, $1c00); the rest to the free monster
+  tiles, from $240 at least ($7fc000-$7fc7ff, tiles $200-$23f, is also the
+  attack animations' tile pointer table) and into $7fc000, the monster
+  tiles' buffer, which `_c12202` copies to $7f8000 with the monsters'.
+  The effects that redraw monsters restore that whole buffer from $7f8000
+  and send it, so the borrowed tiles survive them.
+- **Found in testing: a monster's death ate the background** (black blocks
+  over the desert after a Water Scorpion died): the dissolve (`_c1772c`)
+  masks every tile whose byte in $7f7500 is 0, and the bytes past the
+  monsters' tiles were never written. The loader sets them to 1 (keep).
+- Checked: attack and spell graphics go to VRAM $7000 (sprites); the only
+  other writer of $2000-$3fff is the credits' mode-7 scene, which keeps
+  the SNES background. Neo Exdeath's background (31) and the airship's
+  (18) stay the SNES's art.
+- Tests: random battles from the New Game save (forest path: 618 of 618
+  tiles, monsters 72) and the side-quests save (desert: 531 of 531, two
+  Water Scorpions killed, background intact after each dissolve); the
+  tiles in VRAM equal the buffer copy ($7f8000); the suite: 16 passed. The
+  battle start takes about 4 frames more (the extra tiles go by DMA); the
+  opening case was blessed again (its battle background changed and its
+  later frames moved with the start), and the world-map battle check now
+  compares with the control frame that matches best (the sand colour
+  cycle, colours 81-85, can be in another phase: the check failed on a
+  correct picture).
