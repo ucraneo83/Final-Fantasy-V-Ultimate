@@ -92,7 +92,8 @@ CASES = (
                    DUMP="990:6,550:1,ad6:4"),
           shots=[1000, 1500, 2500, 3450, 4500, 7000], check="opening")]
     + battle_case("battle_forest", "w3_world", "w:59:36:48;", "down", 4400, 4400)
-    + battle_case("battle_world", "w3_world", "", "down", 4400, 4400)
+    # (7400: with WIN a healing staff and misses can draw the desert fight out)
+    + battle_case("battle_world", "w3_world", "", "down", 7400, 7400)
     + [dict(name="battle_timing", state="w3_world", end=4000,
             env=dict(FIELD="10:w:59:36:48;@220;p:16a9=ff", WIN="1",
                      SEQ=seq("240:down", A44(330, 4000)),

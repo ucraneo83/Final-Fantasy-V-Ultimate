@@ -146,6 +146,12 @@ def snes_table(name, n):
     return [data[ofs[i]:ofs[i + 1]] for i in range(n)]
 
 
+def adv_item(i):
+    """Advance item id -> Ultimate's: its $100-$103 are $79-$7C (the Medal of
+    Smiting, $103, came out as $03, a Mythril Knife)"""
+    return 0x79 + i - 0x100 if 0x100 <= i <= 0x103 else i
+
+
 def adv_ram(t):
     """a $FA compare (op, address u16 with the mode in bits 14-15, value) in
     the SNES's terms. Advance's address translator (0x08090944) maps
@@ -271,7 +277,7 @@ class Translator:
         simple = {
             0x37: lambda: [0xa8, p[0] << 6 | p[1] | p[2]],
             0x38: lambda: [0xa9, p[0] << 6 | p[1] | p[2]],
-            0x39: lambda: [0xaa, p[0]],
+            0x39: lambda: [0xaa, adv_item(p[0] | p[1] << 8)],
             0x4a: lambda: [0xb7, p[0] | p[1]],
             0x4b: lambda: [0xb7, 0x80 | p[0] | p[1]],
             0x4d: lambda: [0xb9, p[0] | p[1] << 3 | p[2]],

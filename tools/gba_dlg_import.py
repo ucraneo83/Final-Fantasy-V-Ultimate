@@ -126,16 +126,33 @@ def convert(codes, jp, widths, space_w, log):
                 else:
                     log.append(f"unknown code {c:#x}")
             lines.append(toks)
-        # fit lines to the window: strip centering spaces, then word-wrap
+        # fit lines to the window. Advance's lines are wider than the SNES
+        # window: a box with a line too wide is joined into one paragraph and
+        # wrapped again (breaking each line alone left stubs like "them all."),
+        # then split into pages of even length (5 lines = 3 + 2, not 4 + 1)
+        sp = ("c", ch_code[" "])
+
+        def px(t):
+            return sum(widths.get(v, 0) if k == "c" else VAR_PX[v] if k == "var" else 0
+                       for k, v in t)
+        for toks in lines:
+            while toks and toks[-1] == sp:
+                toks.pop()
+        if any(px(t) > LINE_PX or len(t) > LINE_BYTES for t in lines):
+            para = []
+            for toks in lines:
+                while toks and toks[0] == sp:
+                    toks.pop(0)
+                if not toks:
+                    continue
+                if para and para[-1] != ("c", EM_DASH):
+                    para.append(sp)
+                para += toks
+            lines = [para]
+            STATS["reflowed"] += 1
         fitted = []
         for toks in lines:
-            while toks and toks[-1] == ("c", ch_code[" "]):
-                toks.pop()
-
-            def px(t):
-                return sum(widths.get(v, 0) if k == "c" else VAR_PX[v] if k == "var" else 0
-                           for k, v in t)
-            while px(toks) > LINE_PX and toks and toks[0] == ("c", ch_code[" "]):
+            while px(toks) > LINE_PX and toks and toks[0] == sp:
                 toks.pop(0)
             while px(toks) > LINE_PX or len(toks) > LINE_BYTES:
                 # break at the last space that fits
@@ -152,7 +169,20 @@ def convert(codes, jp, widths, space_w, log):
                 fitted.append(toks[:cut])
                 toks = toks[cut + 1:]
             fitted.append(toks)
-        # emit the box
+        # emit the box, one page per chunk of even length
+        npages = (len(fitted) + LINES - 1) // LINES
+        if npages > 1:
+            STATS["split"] += 1
+            per = (len(fitted) + npages - 1) // npages
+            for p in range(npages - 1):
+                chunk = fitted[p * per:(p + 1) * per]
+                for li, toks in enumerate(chunk):
+                    if li:
+                        out.append(0x01)
+                    for kind, v in toks:
+                        out += bytes([v]) if kind in ("c", "var") else v
+                out += bytes([0x01] * (LINES + 1 - len(chunk)))
+            fitted = fitted[(npages - 1) * per:]
         for li, toks in enumerate(fitted):
             if li:
                 out.append(0x01)
@@ -170,6 +200,7 @@ def convert(codes, jp, widths, space_w, log):
 
 
 ch_code = {}
+STATS = {"reflowed": 0, "split": 0}
 
 
 def main():
@@ -222,6 +253,7 @@ def main():
     if report:
         with open(report, "w") as f:
             f.write("\n".join(rep) + "\n")
+    print(f"wrap: {STATS}")
     print(f"dialogue: {len(jp)} entries, {len(data)} bytes, {len(rep)} with notes",
           file=sys.stderr)
 

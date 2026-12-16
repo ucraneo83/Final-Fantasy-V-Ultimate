@@ -6932,6 +6932,9 @@ _2C4D:
         .addr AITarget30
         .addr AITarget31
         .addr AITarget32
+.if ::ULTIMATE
+        .addr AITarget33                ; Advance: krile if dead
+.endif
 
 .endproc
 .reloc
@@ -7799,6 +7802,15 @@ Ret:        rts
         bra AITarget2F::AITargetPersonDead
 
 .endproc
+
+.if ::ULTIMATE
+; Advance's krile version: its Atomos in the Cloister checks krile, not galuf
+.proc AITarget33
+        lda #$04
+        sta $0E
+        bra AITarget2F::AITargetPersonDead
+.endproc
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -28037,17 +28049,21 @@ SpellTargetting_ext:
         asl
         asl
         tax
-        shorta
-        lda f:SpecialPropU,X
+        lda #$0000                      ; b = 0: the caller (_c1510e) uses
+        shorta                          ; tax with 16-bit X (targetting 0,
+        lda f:SpecialPropU,X            ; e.g. Quick, hung there)
         plx
         plp
         rtl
-@magic: lda CharSpells::ID,X
+.a16                                    ; (a is 16-bit here: the rtl above
+@magic: lda CharSpells::ID,X            ; left ca65 at a8, so "and #$00ff"
+                                        ; was 2 bytes and ate an asl)
         and #$00ff
         asl
         asl
         asl
         tax
+        lda #$0000                      ; (b = 0, as above)
         shorta
         lda f:AttackProp,X
         plx

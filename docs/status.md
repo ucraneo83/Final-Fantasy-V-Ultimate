@@ -1494,3 +1494,50 @@ door and most of the Cloister unreachable:
 - Harness: a first edit of tools/story_events.py reused its step variable,
   looped and took all of WSL's memory (WSL restarted); fixed before
   anything was committed.
+
+## R2: the Cloister played to the Medal; four bugs it showed (2026-12-16)
+- Test aids (test/probe.lua, test/max_party.py): GOD=frame keeps the party
+  at full HP (9999), full MP and 9,999,999 gil in every battle nmi and
+  clears disabling status; max_party.py prints the POKE list for a maxed
+  party: level 99, every job (all 26) at its last level, every ability
+  and spell learned, Freelancer with CMDS (default Gil Toss, Fight, Black,
+  Item; the first is what plain A presses use) and spell levels 1-6
+  (field char +$3D-$3F, or the spell lists come up empty). TRACEW adds
+  work RAM bytes to each TRACE line. With WIN (monsters at 1 HP) a Gil
+  Toss kills Omniscient before it answers with Return (its AI is the same
+  bytes as the SNES Omniscient: Return against anything but magic).
+- **Atomos (stage 5) froze the game.** Advance added an AI target, $33
+  "Krile if wounded" (the SNES table ends at $32, Faris; the SNES Atomos
+  checks Galuf, the Advance Cloister Atomos checks Krile). Target $33 read
+  past AITarget and jumped into data: a copy loop with Y = $36 wrote over
+  all of bank $7E, then the attack-sprite loop ran with height 0.
+  battle-main.asm has AITarget33 now; a scan of the 128 new AI scripts
+  found no other AI byte past the SNES tables.
+- **Self-target spells (Speed, Teleport, Return, Quick) froze the menu,
+  and every spell's default target came from the wrong entry.** In
+  SpellTargetting_ext (battle-main.asm) the label after the first rtl
+  left ca65 at 8-bit A, so "and #$00ff" was 2 bytes and ate an asl: the
+  index was id * 4 and b kept junk, and the party loop of _c1510e (tax
+  with 16-bit X) never ended. .a16 at the label, and b = 0 on return. A
+  scan of every listing (obj/*-ult.lst) for $xxxx immediates assembled as
+  one byte found no other case.
+- **The Medal of Smiting was a Mythril Knife.** The Advance give-item
+  ($39) takes a 16-bit item; tools/gba_events.py kept the low byte ($103
+  -> $03). adv_item() maps $100-$103 to $79-$7C as the monster tables do;
+  event 2092 is the only one with a high byte.
+- **Dialogue wrapping** (tools/gba_dlg_import.py): a box with a line too
+  wide for the SNES window is joined into one paragraph and wrapped again
+  (breaking each Advance line alone left stubs: "You must defeat" /
+  "them all."), and a box longer than a page is split into pages of even
+  length (5 lines = 3 + 2, not 4 + 1 with a page holding "return."):
+  306 boxes reflowed, 15 split.
+- Played (maxed party, GOD and WIN): stage 5 (Omniscient, Wendigo,
+  Sandworm, Atomos, Halicarnassus; $0209 set) and stage 6 (the four
+  crystals, Melusine, then the $1D1, $1D2 and $1D3 groups; $020A set),
+  each stage started by its own event from (13,25). The medal event 2092
+  ((13,15), $020A set, $0215 clear): back to map 543 (39,3), the hermit's
+  lines, "Received "Medal of Smiting"!", item $7C in the bag. Melusine
+  needs magic of her current weakness: the press pattern "a a down down a
+  a a down a a down a" (Gil Toss / Black) beat her.
+- Not done yet: Enuo (its second form), the Medal's effect, the last three
+  stage 6 fights looked at on screen (only their ids were logged).

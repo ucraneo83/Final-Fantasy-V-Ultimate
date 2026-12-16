@@ -45,6 +45,9 @@
 -- WIN     "frame" (SNES): from that frame on, every battle nmi (BTLNMI, hex)
 --         drops each living monster's HP to 1, so any hit ends the battle
 --         (press A to fight); scripted runs then cannot stall on a battle
+-- GOD     "frame" (SNES): from that frame on, every battle nmi gives the party
+--         full HP (GODHP, default 9999), full MP and 9,999,999 gil and clears
+--         disabling status (see test/max_party.py for the maxed party)
 -- VSNAP   "frame:name,..." (SNES): at that frame write OUT/name.vram (64 KB),
 --         OUT/name.cgram, OUT/name.wram and OUT/name.ppu (the ppu registers): field layers
 --         compared before and after a battle
@@ -269,6 +272,29 @@ if env("WIN", "") ~= "" then
   end, emu.callbackType.exec, tonumber(env("BTLNMI"), 16), tonumber(env("BTLNMI"), 16), emu.cpuType.snes)
 end
 
+if env("GOD", "") ~= "" then
+  -- party members in battle keep full HP (raised to GODHP, default 9999), full MP
+  -- and lose stone/toad/mini/zombie/aging/sleep/paralyze/charm/berserk/mute;
+  -- a member found wounded is raised (for long fights: the Cloister, superbosses)
+  local gf = tonumber(env("GOD"))
+  local ghp = tonumber(env("GODHP", "9999"))
+  local w = emu.memType.snesWorkRam
+  local function w16(a, v) emu.write(a, v & 255, w); emu.write(a + 1, v >> 8, w) end
+  emu.addMemoryCallback(function()
+    if frame < gf then return end
+    emu.write(0x947, 0x7f, w); emu.write(0x948, 0x96, w); emu.write(0x949, 0x98, w)  -- 9,999,999 gil
+    for c = 0, 3 do
+      local b = 0x2000 + 0x80 * c
+      if emu.read(b, w) & 0x40 == 0 then
+        w16(b + 8, ghp); w16(b + 6, ghp)
+        w16(b + 10, emu.read(b + 12, w) + 256 * emu.read(b + 13, w))
+        emu.write(b + 0x1a, emu.read(b + 0x1a, w) & 0x0d, w)
+        emu.write(b + 0x1b, emu.read(b + 0x1b, w) & 0x03, w)
+      end
+    end
+  end, emu.callbackType.exec, tonumber(env("BTLNMI"), 16), tonumber(env("BTLNMI"), 16), emu.cpuType.snes)
+end
+
 do
   local wa, wb = env("WMAP", ""):match("(%x+):(%x+)")
   if wa then
@@ -312,6 +338,16 @@ do
   end
 end
 
+-- TRACEW "addr:len" (hex work RAM): those bytes are added to each TRACE line
+local function traceMem()
+  local a, n = env("TRACEW", ""):match("(%x+):(%x+)")
+  if not a then return "" end
+  local t = {}
+  for i = 0, tonumber(n, 16) - 1 do
+    t[#t + 1] = string.format("%02X", emu.read(tonumber(a, 16) + i, emu.memType.snesWorkRam))
+  end
+  return " mem " .. table.concat(t, " ")
+end
 for _, e in ipairs(split(env("TRACE", ""), ",")) do
   local nm, a = e:match("([^=]+)=(%x+)")
   emu.addMemoryCallback(function()
@@ -323,7 +359,7 @@ for _, e in ipairs(split(env("TRACE", ""), ",")) do
     local function rd(o) return emu.read(sp + o, emu.memType.snesMemory) end
     log(string.format("f%05d %s A=%04X X=%04X Y=%04X P=%02X DB=%02X S+1=%02X%02X%02X line=%s stk %02X %02X %02X %02X %02X %02X", frame, nm,
       st["cpu.a"], st["cpu.x"], st["cpu.y"], st["cpu.ps"], st["cpu.dbr"], rd(3), rd(2), rd(1),
-      tostring(st["ppu.scanline"]), rd(4), rd(5), rd(6), rd(7), rd(8), rd(9)))
+      tostring(st["ppu.scanline"]), rd(4), rd(5), rd(6), rd(7), rd(8), rd(9)) .. traceMem())
   end, emu.callbackType.exec, tonumber(a, 16), tonumber(a, 16), emu.cpuType.snes)
 end
 
