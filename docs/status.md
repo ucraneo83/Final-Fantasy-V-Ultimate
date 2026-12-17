@@ -1595,6 +1595,17 @@ three bugs found and fixed:
     shows its lines and grants its job: Cannoneer ($7EFF41 bit 7, job
     24), Gladiator (bit 6, job 25), Oracle ($0842 bit 0, job 23). With
     the Necromancer from Enuo's shard, all four of Advance's jobs.
+- Checked against a superboss guide the user gave (2026-12-17), data and
+  play: Omega Mk.II 65,000 HP, starts with Reflect, Shell and Protect,
+  absorbs most elements, Barrier Change in its AI, drops Force Shield;
+  Neo Shinryu 65,000 HP, Mighty Guard and Maelstrom, Almagest, Tidal
+  Wave, its last form ($185) Meteor and Giga Flare; the chest gives the
+  Ultima Weapon after the win (seen in the bag); Enuo 60,000 HP, two
+  hands ($18E, 60,000 HP each) beside it from the start, Almagest, Grand
+  Cross, Meteor, Giga Flare. Formations equal Advance's. Levels are
+  Advance's own (97; the guide's 119 is the Rift Omega's). The hands have
+  no name in Advance's data either (name 304 is empty), so the name window
+  lists only "Enuo".
 - Seen, not fixed (R4): Enuo, Neo Shinryu and the background of Enuo's
   fight are stand-ins (Neo Exdeath's, Shinryu's); the monster-name window
   cut by the command window ("OmegM").
