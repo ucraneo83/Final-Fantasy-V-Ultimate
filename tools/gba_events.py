@@ -360,10 +360,46 @@ class Translator:
                 else:
                     self.unknown.setdefault(t[0], []).append((where, t.hex()))
                     out[i] = b""
+        self.hoist_actions(toks, out, gpos)
         res = b"".join(out)
         if not res.endswith(b"\xff"):
             res += b"\xff"
         return res
+
+    @staticmethod
+    def hoist_actions(toks, out, gpos):
+        """Advance's parallel blocks ($63 -> $CF) mix object actions (jumps)
+        with moves: "82 05 82 03 81 05 81 04" (jump and move down, ...). The
+        SNES's move command reads every command after a move in a parallel
+        block as one more move: an action there runs with the wrong object,
+        skips a byte and leaves a return address on the stack (event 2005,
+        after Enuo, then ran on into the next events). The SNES's own
+        scripts give the jumps first and then a block of moves only
+        ("80 05 81 05 c7 04 81 00 80 00"): do the same for a block run once
+        whose commands are all object moves and object actions."""
+        def kind(c):
+            if len(c) == 2 and 0x80 <= c[0] < 0xa0:
+                return "move" if c[1] < 5 else "act"
+            if len(c) == 1 and c[0] < 5:
+                return "move"
+            return None
+        for i, t in enumerate(toks):
+            if t[0] != 0x63 or t[1] != 1 or len(out[i]) != 3:
+                continue
+            a, z = t[2] | t[3] << 8, t[4] | t[5] << 8
+            body = [j for j in range(i + 1, len(toks)) if a <= gpos[j] < z]
+            kinds = [kind(out[j]) for j in body]
+            if None in kinds or "move" not in kinds or "act" not in kinds:
+                continue
+            first = kinds.index("move")
+            if "act" not in kinds[first:]:
+                continue                  # actions already before the moves
+            acts = [out[j] for j, k in zip(body, kinds) if k == "act"]
+            moves = [out[j] for j, k in zip(body, kinds) if k == "move"]
+            n = sum(len(m) for m in moves)
+            out[i] = b"".join(acts) + bytes([0xcf, 1, n])
+            for j, m in zip(body, [b""] * len(acts) + moves):
+                out[j] = m
 
     def conditions(self, b, where):
         """the SNES's condition language plus $F3/$F4 (flags $02xx) and $F2.

@@ -20,7 +20,8 @@ $7E:E000-$FF3F) and saves it right after each slot, at slot + $600.
 | $02 | 32 | job level / ABP of jobs 22-25, 4 characters x 4 jobs x 2 bytes (P3a) |
 | $22 | 2 | Dark Arts learned, bit i = attack $F3 + i (P4) |
 | $24 | 8 | not saved state: who killed each monster this battle (Dark Arts learning) |
-| $2C-$2F | 4 | free |
+| $2C-$2D | 2 | not saved state: index of the chest being opened (UltChestIdx, field) |
+| $2E-$2F | 2 | free |
 | $30-$5F | 48 | not saved state: cursor memory of the battle lists of Dark Arts, Condemn, Predict (cleared each battle) |
 | $60 | 1 | not saved state: battle Mix menu in Combine mode |
 | $61-$62 | 2 | not saved state: btlgfx, drawing Condemn's list (its names) |

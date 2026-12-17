@@ -1,11 +1,12 @@
 """English battle messages and battle dialogue from the FF5 Advance script.
 
 Writes battle_text_en.asm (build/gba, never committed: GBA text) with
-BattleMsgEnPtrs (256) and BattleDlgEnPtrs (234), 16-bit addresses in the
+BattleMsgEnPtrs (256) and BattleDlgEnPtrs (238), 16-bit addresses in the
 include's bank, strings in the FF5 Ultimate encoding ending with $00.
 
 GBA indices: battle messages 2546 + id: the 99 the Japanese game uses and
-Advance's own to $90 (Finisher, Predict, ...); battle dialogue 2691 + id.
+Advance's own to $90 (Finisher, Predict, ...); battle dialogue 2691 + id
+(234-237: Advance's new ones, Omega Mk.II's armor and Enuo's Void).
 Variables: GBA {0C0}-{0C2} -> $10 n (number n of the message), {0C3} -> $12
 (item), {0C4} -> $11 (character), {0C5} -> $13 (spell), {0C6} -> $15
 (ability), {0B3} -> $16 (Bartz), {0C7} -> em dash. The battle window shows
@@ -21,7 +22,7 @@ import gba_text      # noqa: E402
 import ff5u_charmap  # noqa: E402
 
 LISTS = (("BattleMsgEn", 256, lambda i: 2546 + i if i < 145 else None),
-         ("BattleDlgEn", 234, lambda i: 2691 + i))
+         ("BattleDlgEn", 238, lambda i: 2691 + i))
 VARS = {0xC0: b"\x10\x00", 0xC1: b"\x10\x01", 0xC2: b"\x10\x02", 0xC3: b"\x12",
         0xC4: b"\x11", 0xC5: b"\x13", 0xC6: b"\x15", 0xB3: b"\x16"}
 

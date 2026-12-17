@@ -9830,7 +9830,7 @@ ApplyStatus:
         lda MonsterStats::EnemyNameID,X
         sta MonsterNameID,Y
 .if ::ULTIMATE
-        lda BattleMonsterID+1,Y	;this slot's high byte
+        jsl MonsterNameHi_ext	;this slot's name high byte
 .else
         lda BattleMonsterID+1
 .endif
@@ -24916,6 +24916,10 @@ BattleProp:
 .if ULTIMATE
 .segment "monster_ai_ult"
 .include "monster_ai_new.asm"            ; Advance's AI, monsters 384-511
+; high byte of the name id of monsters 384-511 (the record holds its low
+; byte): Advance's rematches reuse SNES names below 256 (Omega, Shinryu...)
+MonsterNameHiU:
+        .incbin "monster_namehi_new.dat"
 .segment "battle_hi"
 ; per formation: bit 7-i set if slot i's id is 256 + its byte (Advance's new
 ; ordinary monsters, SNES 470-494, among SNES ones), 1024 formations
@@ -28025,6 +28029,28 @@ DarkArtsMul:
         bne :--
         plp
         rts
+
+; [ A = high byte of the name id of the monster in slot Y/2 ]
+; the SNES took the monster id's high byte (ids 256-383 are named 256-383);
+; Advance's monsters 384-511 have their own (MonsterNameHiU)
+.a8
+.i16
+MonsterNameHi_ext:
+        lda BattleMonsterID+1,Y
+        beq @done                       ; 0-255: names 0-255
+        lda BattleMonsterID,Y
+        bmi :+
+        lda #1                          ; 256-383: SNES bosses
+@done:  rtl
+:       phx
+        longa
+        lda BattleMonsterID,Y
+        and #$007f
+        tax
+        shorta
+        lda f:MonsterNameHiU,X
+        plx
+        rtl
 
 ; [ btlgfx: A = targetting byte of the spell in battle list slot X ]
 ; (Ultimate keeps no Targetting array: AttackProp byte 0 of the spell id,

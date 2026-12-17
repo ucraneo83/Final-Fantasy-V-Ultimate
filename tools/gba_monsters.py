@@ -6,6 +6,9 @@ Writes into build/gba (never committed: GBA data), for the SNES ids
   monster_item_new.dat     128 x 4   steal/drop items
   monster_control_new.dat  128 x 4   Control commands
   monster_special_new.dat  128 x 2   special attack properties
+  monster_namehi_new.dat   128       high byte of the name id (the record
+                                     keeps the low byte; the rematches use
+                                     SNES names below 256: Omega, Shinryu)
   battle_hi.dat            1024      per formation, bit 7-i: slot i's id is
                                      256 + its byte (Advance's new ordinary
                                      monsters in SNES formations' format)
@@ -180,9 +183,11 @@ def main():
     g = open(sys.argv[1], "rb").read()
     out = sys.argv[2]
     prop, items, ctrl, spec = bytearray(), bytearray(), bytearray(), bytearray()
+    namehi = bytearray()
     for s in range(384, 512):
         k = gba_index(s)
         if k is None:
+            namehi.append(0)
             prop += bytes(32)
             items += bytes(4)
             ctrl += bytes(4)
@@ -191,6 +196,7 @@ def main():
         base = 0x14D228 + 36 * k if k < 512 else 0x14B2A8 + 36 * (k - 512)
         G = g[base:base + 36]
         prop += G[:30] + bytes([G[30], G[32]])   # name id (low byte), level
+        namehi.append(G[31])                     # its high byte (rematches: 0)
         it = [g[0x147FBC + 8 * k + 2 * n] | g[0x147FBD + 8 * k + 2 * n] << 8 for n in range(4)]
         items += bytes(item(x) & 0xFF for x in it)
         ctrl += g[0x14A67C + 4 * k:0x14A67C + 4 * k + 4]
@@ -286,7 +292,7 @@ def main():
     open(os.path.join(out, "monster_pos_new.dat"), "wb").write(pos)
     for name, data in (("monster_prop_new", prop), ("monster_item_new", items),
                        ("monster_control_new", ctrl), ("monster_special_new", spec),
-                       ("battle_hi", hi)):
+                       ("battle_hi", hi), ("monster_namehi_new", namehi)):
         open(os.path.join(out, name + ".dat"), "wb").write(data)
 
 

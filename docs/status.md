@@ -1541,3 +1541,60 @@ door and most of the Cloister unreachable:
   a a down a a down a" (Gil Toss / Black) beat her.
 - Not done yet: Enuo (its second form), the Medal's effect, the last three
   stage 6 fights looked at on screen (only their ids were logged).
+
+## R2: Enuo, the superbosses and the hordes in play (2026-12-17)
+Played with the maxed party (test/max_party.py, GOD, WIN) from w3_lethe;
+three bugs found and fixed:
+- **After Enuo the scene ran on into the next events.** Advance's
+  parallel blocks ($63 -> $CF) mix jumps with moves ("82 05 82 03 81 05
+  81 04 84 05 84 01": each one hops down while it walks). The SNES's move
+  command reads every command after a move in a parallel block as one
+  more move: a jump there went to the object action code from inside a
+  jsr, with the first command's object and action, the pointer 3 bytes
+  on and a return address left on the stack. At the end of event 2005
+  TerminateEvent's rts went back into the move loop: the script ran on
+  into events 2006 (the Sealed Temple gatekeeper's lines) and 2007
+  (moves), and the hidden party walked off through the cave into the
+  black. The SNES's own scripts give the jumps first and then a block of
+  moves only ("80 05 81 05 c7 04 81 00 80 00"): tools/gba_events.py
+  (hoist_actions) now does the same for Advance's blocks run once
+  (events 2005, 2027 and 2063, the only ones).
+- **Enuo's "The power of the Void is increasing!" showed "d KissHoly
+  Water".** Advance has four new battle dialogue lines (234-237: Omega
+  Mk.II's armor destroyed and restored, Enuo's Void, "Your magic has been
+  taken away!"); tools/gba_battle_text.py stopped at 233, so ids 234-237
+  read past the pointer table. BattleDlgEnPtrs has 238 entries now; no AI
+  script of the 128 new ones uses a text id past 237.
+- **The Omega of the hordes had no name**, and the other rematches named
+  below 256 would show none or a SNES boss's (names 2, 32, 44, 179, 252
+  Shinryu, 253 Omega, 255). The battle took the high byte of a monster's
+  name id from its monster id (256-383 are named 256-383), but Advance's
+  monsters 384-511 can keep SNES names. MonsterNameHi_ext
+  (battle-main.asm) reads it from MonsterNameHiU (tools/gba_monsters.py,
+  monster_namehi_new.dat, 128 bytes after the AI scripts).
+- Played, by their real triggers unless said:
+  - Enuo (event 2005, map 541): both forms beaten, "The power of the Void
+    is increasing!", the earthquake, "Something's pulling...", the party
+    on the floor of map 543 and up again; the event ends with Bartz at
+    (37,6) and the shard of darkness (NPC 968) two tiles left. Talking to
+    it (event 2133): "Resting within the shard, the power of darkness...
+    Necromancer" ($0842 bit 1: job 22), then the old man's scene.
+  - Omega Mk.II (NPC 944, map 535 (32,10), event 1978): Gil Toss, Fight
+    and Fire do nothing to it (defence 200, magic nullified); X-Fight
+    beats it, and the event clears NPC flag 944. Its NPC is hidden in the
+    test state: the w3_lethe save predates Advance's NPC flags (a New
+    Game sets them from init_npc_switch), so the test sets flag 944 first.
+  - Neo Shinryu is the monster in the chest at (31,11) of map 538 (chest
+    333, type $B2: event battle 114, formation $254); Meteor; won.
+  - Event battles by their events: 85 (event 2039, map 517), 87 (the
+    statue, 1989: Grand Aevis and two Dark Elementals), 90 (Guardian,
+    Launchers, Wave Cannon: 2038), 91 (Archeodemon in the jail, 1986,
+    then the moves to maps 530 and 513), 93 (the hordes' Omega, 1945:
+    X-Fight).
+  - The three shards on map 543 (NPCs 934-936, events 1951-1953): each
+    shows its lines and grants its job: Cannoneer ($7EFF41 bit 7, job
+    24), Gladiator (bit 6, job 25), Oracle ($0842 bit 0, job 23). With
+    the Necromancer from Enuo's shard, all four of Advance's jobs.
+- Seen, not fixed (R4): Enuo, Neo Shinryu and the background of Enuo's
+  fight are stand-ins (Neo Exdeath's, Shinryu's); the monster-name window
+  cut by the command window ("OmegM").
