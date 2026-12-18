@@ -1698,3 +1698,42 @@ three bugs found and fixed:
   each of Advance's 41 event battles (85-93, 112-143) for the monsters
   whose picture changed. The four crystals of stage 6 have no name in
   Advance's data either.
+
+## R4: menu leftovers: cut monster names, long item names (2026-12-18)
+- **Monster names under the command window** ("OmegM", "GilTu", "LiqdF"):
+  the window covers the names after 5 cells and what stayed was the
+  start of the 8-letter short name. A run with no blank after it that
+  starts the short name of a monster of this battle (MonsterNameID,
+  $4038) and stops before its end is now drawn from the full name, as
+  many letters as fit its cells: "Omega M", "Gil Turtl", "Liquid Fl"
+  (CutName, vwf_battle.asm). The original cuts its names the same way.
+- **Item names a little too wide for a list's 8 cells** (64 pixels:
+  Sorceror's Mantle 72, Assassin's Dagger 70, Dragon's Whisker 68,
+  Sasuke's Katana 66, Medal of Smiting 65) fell back to the 8-letter
+  form ("Ssk'Katn"). VwfLongTbl may now hold a second entry for a short
+  name, a middle form tried when the full name does not fit ("Sorcer.
+  Mantle", "Assassin Dagger", "Dragon Whisker", "Sasuke Katana", "Smiting
+  Medal": MIDDLE in tools/gba_names.py); both renderers go on to the next
+  entry instead of giving up (vwf_menu.asm, vwf_battle.asm).
+- **The Equip list cut its long names with the ":"** ("Sasuke's Katan:"):
+  the ninth cell the five slot rows may use was given to the list rows
+  too, whose ":" is drawn into it afterwards. Only the slots' layer
+  (below $6000) gets it now. Slots: "Sasuke's Katana", "Assassin's
+  Dagger"; lists: the middle forms; Item menu the same.
+- Looked at and left: "Magic Defense" (reads as two words now); seven
+  weapons have no icon in the SNES font (Rising Sun, Twin Lance,
+  Moonring Blade...: a blank icon in the SNES data too).
+- In battle the same list rows: a full name of 16 letters or more made
+  LongName give up before the middle form was tried ("AsssDggr"); it goes
+  on to the next entry now ("Assassin Dagger", "Dragon Whisker", "Smiting
+  Medal", "Sorcer. Mantle" in the battle Item list).
+- **The suite's battle_timing failed on the way** (a top band of 10 lines
+  on one frame, not 7), and not because of the names: the battle nmi came
+  in late (line 245), SendRows walked 40 rows with nothing to send before
+  the pending ones (4 lines the budget of the nmi's start did not count)
+  and their dma ran past the end. A few cycles more or less in the main
+  thread move which frame a late nmi meets, so any change could bring it
+  out. Now the budget is measured again (Budget, the scanline latch) when
+  a pending row is found, and the scan stops at the last pending row
+  (V_PLAST) instead of row 127. (Charging the scan to the budget row by
+  row was tried first: it made the scan twice as slow, bands of 16 lines.)

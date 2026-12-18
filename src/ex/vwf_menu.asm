@@ -406,6 +406,9 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
         and     #$00ff
         cmp     #MENU_EQUIP
         bne     @meas
+        lda     V_DST                   ; (not the list under them, on the
+        cmp     #$6000                  ; layer at $6000: its ":" comes into
+        bcs     @meas                   ; that cell afterwards and cut the name)
         lda     V_CELLS
         asl
         clc
@@ -644,7 +647,8 @@ VWF_LONG_OFS    = VWF_LONG - VWF_STR
         sta     V_RUNN
         pla
         sta     V_RUN0
-        rts
+        jmp     @next                   ; the next entry of this short name
+                                        ; (a middle form: "Sasuke Katana")
 
 ; x = entry a * 6
 EntryOfs:

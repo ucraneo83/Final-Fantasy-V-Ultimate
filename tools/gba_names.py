@@ -64,6 +64,13 @@ ATTACK_OLD = {152: "End", 153: "Skill", 154: "Howl", 155: "Circle",
               **{i: 4666 + i for i in range(156, 169)}}
 
 
+# names wider than an item list's 64 pixels in the menu font -> a form
+# that fits (the 8-letter short name stays the last resort)
+MIDDLE = {"Sorceror's Mantle": "Sorcer. Mantle", "Assassin's Dagger": "Assassin Dagger",
+          "Dragon's Whisker": "Dragon Whisker", "Sasuke's Katana": "Sasuke Katana",
+          "Medal of Smiting": "Smiting Medal"}
+
+
 def shorten(s, n):
     if len(s) <= n:
         return s
@@ -271,7 +278,17 @@ def main():
         cut = short[:-1]
         if len(cut) >= 3 and cut not in pairs and cut not in real:
             pairs[cut] = long_
-    items = sorted(pairs.items(), key=lambda kv: run_hash(kv[0]))
+    # a middle form for the names a little too wide for the 8 cells of the
+    # item lists (64 pixels), tried after the full name and before the
+    # 8-letter one: a second entry of the same short name
+    items = []
+    MIDDLE_ENC = {enc(k): enc(v) for k, v in MIDDLE.items()}
+    for short, long_ in pairs.items():
+        items.append((short, long_))
+        mid = MIDDLE_ENC.get(long_)
+        if mid:
+            items.append((short, mid))
+    items.sort(key=lambda kv: run_hash(kv[0]))
     fulls = {}
     for _, long_ in items:
         fulls.setdefault(long_, len(fulls))

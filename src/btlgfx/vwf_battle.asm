@@ -119,6 +119,8 @@ V_RI            = BV_VAR + 78
 V_IDLEN         = BV_VAR + 80
 V_MAYD          = BV_VAR + 94           ; a row may be ROW_DIRTY (BvIdle_ext scans)
 V_PFIRST        = BV_VAR + 96           ; no ROW_PEND row below it (SendRows starts there)
+V_CUTS          = BV_VAR + 98           ; CutName: monster slot * 2
+V_PLAST         = BV_VAR + 100          ; no ROW_PEND row above it (SendRows stops there)
 
 BV_MAGIC        = $5642
 
@@ -163,6 +165,7 @@ Reset:
         stz     V_MAYD
         lda     #128
         sta     V_PFIRST
+        stz     V_PLAST
         stz     V_THI
         lda     #$ffff
         sta     V_TLO
@@ -372,25 +375,7 @@ BvNmiSend_ext:
         lda     $7edbd3
         and     #$00ff
         jne     @done
-; bytes that still fit in this vblank (the battle nmi gets here late)
-        shorta
-        lda     f:$002137               ; latch the counters
-        lda     f:$00213d
-        xba
-        lda     f:$00213d
-        and     #$01
-        xba
-        longa
-        cmp     #225
-        bcc     :+
-        cmp     #BV_ENDLINE
-        bcc     :++
-:       lda     #BV_ENDLINE             ; not in vblank: nothing
-:       eor     #$ffff
-        sec
-        adc     #BV_ENDLINE             ; lines left
-        asl7                            ; 128 bytes a line (dma 170 less the
-        sta     V_BUDGET                ; setup of each transfer)
+        jsr     Budget
         lda     V_RAW
         beq     @tiles
         lda     V_RAWSIZE
@@ -681,6 +666,34 @@ SendTiles:
 
 ; ---------------------------------------------------------------------------
 
+; [ V_BUDGET: bytes that still fit in this vblank ]
+
+; (the battle nmi gets here late)
+
+.a16
+Budget:
+        shorta
+        lda     f:$002137               ; latch the counters
+        lda     f:$00213d
+        xba
+        lda     f:$00213d
+        and     #$01
+        xba
+        longa
+        cmp     #225
+        bcc     :+
+        cmp     #BV_ENDLINE
+        bcc     :++
+:       lda     #BV_ENDLINE             ; not in vblank: nothing
+:       eor     #$ffff
+        sec
+        adc     #BV_ENDLINE             ; lines left
+        asl7                            ; 128 bytes a line (dma 170 less the
+        sta     V_BUDGET                ; setup of each transfer)
+        rts
+
+; ---------------------------------------------------------------------------
+
 ; [ send the pending rows that fit V_BUDGET bytes ]
 
 .a16
@@ -690,9 +703,13 @@ SendRows:
         jcs     @all                    ; on late, a top band of 9 lines)
 @loop:  lda     BV_ROWST,x
         and     #ROW_PEND
-        beq     @next
+        jeq     @next
         stx     V_K                     ; first row
         stz     V_CNT
+; the scan up to here took its time (40 rows: 4 lines), which the budget
+; of the nmi's start did not count: with the nmi in late (line 245) the
+; rows were sent past the end, a top band of 10 lines. measured again
+        jsr     Budget
 @take:  lda     BV_ROWST,x
         and     #ROW_PEND
         beq     @send
@@ -735,13 +752,17 @@ SendRows:
         jsr     Dma
         longa
         plx
-        cpx     #128
+        cpx     V_PLAST
+        beq     :+
         bcs     @all
-        brl     @loop
+:       brl     @loop
 @next:  inx
-        cpx     #128
-        jne     @loop
+        cpx     V_PLAST                 ; nothing pending past V_PLAST: a scan
+        beq     :+                      ; on to row 127 cost up to 12 lines
+        bcs     @all                    ; after the last row was sent
+:       jmp     @loop
 @all:   stz     V_ANYPEND
+        stz     V_PLAST
         lda     #128
         sta     V_PFIRST
         rts
@@ -816,7 +837,10 @@ ConvertRegion:
         cpx     V_PFIRST
         bcs     @pf1
         stx     V_PFIRST
-@pf1:   inc     V_ROW
+@pf1:   cpx     V_PLAST
+        bcc     @pl1
+        stx     V_PLAST
+@pl1:   inc     V_ROW
         lda     V_ROW
         sec
         sbc     V_R0
@@ -859,7 +883,10 @@ ConvertRow:
         cpx     V_PFIRST
         bcs     @pf2
         stx     V_PFIRST
-@pf2:
+@pf2:   cpx     V_PLAST
+        bcc     @pl2
+        stx     V_PLAST
+@pl2:
         lda     V_ROW
         asl6
         sta     V_ROWO
@@ -1063,6 +1090,7 @@ ConvertRow:
         sta     V_LEN
         jsr     Measure
         jsr     LongName
+        jsr     CutName
         lda     V_PEN
         clc
         adc     #7
@@ -1254,7 +1282,7 @@ LongName:
         iny
         cpy     #BV_MAXT
         bne     :-
-        rts                             ; longer than a run: keep the short
+        jmp     @next                   ; longer than a run: the next entry
 :       lda     V_HASH
         pha
         lda     V_PEN
@@ -1283,7 +1311,98 @@ LongName:
         sta     V_HASH
         lda     #BV_STR
         sta     V_STRP
-        rts
+        jmp     @next                   ; the next entry of this short name
+                                        ; (a middle form: "Sasuke Katana")
+
+; [ a name cut by the window over it ]
+
+; the command window covers the monster names after 5 cells, and the cells
+; left were the start of the 8-letter short name ("OmegM" of "OmegMk.II",
+; "GilTu" of "GilTurtl"). a run with no blank after it that starts a
+; monster's short name and stops before its end shows the full name
+; instead, as many letters as fit its cells ("Omega M", "Gil Tur")
+
+.a16
+CutName:
+        lda     V_STRP
+        cmp     #BV_STR
+        bne     @no                     ; a full name was found
+        lda     V_N
+        cmp     V_ALLOW
+        bne     @no                     ; blanks follow: not cut
+        cmp     #3
+        bcc     @no
+        cmp     #8
+        bcs     @no
+        lda     V_J
+        cmp     #32
+        bcs     @no                     ; the row's end
+        stz     V_CUTS
+@slot:  ldx     V_CUTS
+        lda     f:$7e4038,x             ; the slot's name id
+        cmp     #$0200
+        bcs     @next
+        asl3
+        tax
+        ldy     #0
+@cmp:   lda     f:MonsterName,x
+        and     #$00ff
+        sta     V_LT
+        cpy     V_N
+        beq     @more
+        lda     BV_STR,y
+        and     #$00ff
+        cmp     V_LT
+        bne     @next
+        inx
+        iny
+        bra     @cmp
+@more:  lda     V_LT                    ; the name goes on past the run?
+        cmp     #$00ff
+        bne     @take
+@next:  lda     V_CUTS
+        inc2
+        sta     V_CUTS
+        cmp     #16
+        bcc     @slot
+@no:    rts
+
+@take:  ldx     V_CUTS                  ; the whole short name
+        lda     f:$7e4038,x
+        asl3
+        tax
+        ldy     #0
+:       lda     f:MonsterName,x
+        shorta
+        sta     BV_STR,y
+        longa
+        inx
+        iny
+        cpy     #8
+        bne     :-
+:       dey                             ; without the blanks at its end
+        lda     BV_STR,y
+        and     #$00ff
+        cmp     #$00ff
+        beq     :-
+        iny
+        sty     V_LEN
+        lda     V_ALLOW
+        pha
+        lda     #BV_MAXT
+        sta     V_ALLOW
+        stz     V_GAP
+        jsr     Measure
+        jsr     LongName                ; its full name (up to a run's size)
+        pla
+        sta     V_ALLOW
+@trim:  lda     V_ALLOW                 ; the letters that fit the cells
+        asl3
+        cmp     V_PEN
+        bcs     @no
+        dec     V_LEN
+        jsr     Measure
+        bra     @trim
 
 ; x = entry a * 6
 EntryOfs:
@@ -1588,7 +1707,10 @@ Evict:
         cpx     V_PFIRST
         bcs     @pf3
         stx     V_PFIRST
-@pf3:   phx
+@pf3:   cpx     V_PLAST
+        bcc     @pl3
+        stx     V_PLAST
+@pl3:   phx
         txa
         asl6
         tax
