@@ -51,6 +51,25 @@ F_PAL           := $19f8                ; 32 bytes: the palette it took
 F_USED          := $1a18                ; 8 bytes: palettes on the screen
 F_I             := $1a20                ; scratch (the nmi keeps off the direct page)
 F_OFS           := $1a22                ; word: the portrait's offset in FaceGfx
+
+; the letters' shadow (below)
+S_ADDR          := $1a24                ; word: vram of the block the shadow is of
+S_CIN           := $1a26                ; word: bit r: the block before it has a
+                                        ; letter pixel in its last column, row r
+S_COUT          := $1a28                ; word: the same of this block
+S_BITS          := $1a2a                ; words: scratch
+S_PREV          := $1a2c
+S_L             := $1a2e
+S_R1            := $1a30
+S_TMP           := $1a32
+S_SEND          := $1a34                ; the shadow rows wait for the nmi
+S_CLR           := $1a35                ; the page is being cleared: 1, then 2
+SH_L            := $1a36                ; 13 rows: plane 0 of the left 8 pixels
+SH_R            := $1a43                ; 13 rows: of the right 8 pixels
+DLG_BLOCK       := $19a3                ; the 16-pixel block being drawn: 12 rows
+                                        ; of its left byte, 12 of its right byte
+DLG_VRAM        = $3000                 ; the text's tiles (26 x 8, tiles $300-)
+DLG_VSIZE       = $0d00
 F_MAGIC_VALUE   = $a5
 F_MAGIC2_VALUE  = $3c
 
@@ -75,6 +94,7 @@ FaceGfx:
 .segment "ex_code"
 
 .export FaceCode_ext, FaceApply_ext, FaceClose_ext, FaceNmi_ext, FaceFrame_ext
+.export ShadowNmi
 
 ; ---------------------------------------------------------------------------
 
@@ -88,6 +108,10 @@ FaceGfx:
         cmp     #F_MAGIC2_VALUE
         beq     @done
 @clear: stz     F_REQ
+        stz     S_SEND
+        stz     S_CLR
+        stz     S_ADDR
+        stz     S_ADDR+1
         stz     F_TARGET
         stz     F_SHOWN
         stz     F_LOAD
@@ -153,11 +177,38 @@ FaceGfx:
 .proc FaceNmi_ext
         lda     F_MAGIC
         cmp     #F_MAGIC_VALUE
-        bne     @done
+        jne     @done
         lda     F_MAGIC2
         cmp     #F_MAGIC2_VALUE
-        bne     @done
-        lda     F_LOAD
+        jne     @done
+; the page clear zeroes plane 1 of the text's tiles (the letters), 20 lines
+; of the vertical blank; plane 0 (the shadow's holes) is set again in the nmi
+; after it
+        lda     S_CLR
+        beq     @tiles
+        cmp     #2
+        beq     :+
+        inc     S_CLR
+        bra     @tiles
+:       stz     S_CLR
+        stz     hVMAINC                 ; (step after the low byte)
+        stz     hMDMAEN
+        stz     hDMA0::CTRL
+        lda     #<hVMDATAL
+        sta     hDMA0::HREG
+        ldx     #DLG_VRAM
+        stx     hVMADDL
+        ldx     #.loword(FillPlane0)
+        stx     hDMA0::ADDR
+        lda     #^FillPlane0
+        sta     hDMA0::ADDR_B
+        ldx     #DLG_VSIZE
+        stx     hDMA0::SIZE
+        lda     #$01
+        sta     hMDMAEN
+        lda     #$80
+        sta     hVMAINC
+@tiles: lda     F_LOAD
         beq     @done
         stz     F_LOAD
         lda     #$80
@@ -193,6 +244,17 @@ FaceGfx:
 @done:  rtl
 .endproc
 
+; plane 0 of the text's tiles: set in the words of planes 0/1 (8 a tile),
+; the low bytes of the words of planes 2/3 stay clear
+.pushseg
+.segment "ex_text"
+FillPlane0:
+.repeat DLG_VSIZE / 16
+        .res    8, $ff
+        .res    8, $00
+.endrep
+.popseg
+
 ; ---------------------------------------------------------------------------
 
 ; [ every frame, main thread (WaitVBlank): the portrait and its sprites ]
@@ -201,13 +263,17 @@ FaceGfx:
         php
         shorta
         longi
-        lda     F_MAGIC
-        cmp     #F_MAGIC_VALUE
-        bne     @out                    ; no page was loaded yet
-        lda     F_MAGIC2
-        cmp     #F_MAGIC2_VALUE
-        bne     @out
-        lda     F_TARGET
+        jsr     FaceInit
+        lda     $a5
+        beq     :+
+        lda     #1                      ; the page is cleared in the next nmi
+        sta     S_CLR
+:       lda     $a7
+        beq     :+
+        phx                             ; a block of letters goes to vram in
+        jsr     ShadowBlock             ; the next nmi: its shadow with it
+        plx
+:       lda     F_TARGET
         ora     F_SHOWN
         beq     @out
         phx
@@ -514,4 +580,154 @@ HiLarge:
         cmp     #6
         bne     @loop
         rts
+.endproc
+
+; ===========================================================================
+
+; The letters' shadow. Advance's dialogue letters have a shadow: the letter
+; one pixel right, one down and both, where the letter is not (105 of its
+; 141 glyphs exactly, the others but for a pixel at the glyph's edge).
+;
+; The text's tiles are 4bpp with plane 0 set (colour 1, the window's blue);
+; the game draws a letter by setting plane 1 too (colour 3, white), 16
+; pixels of 12 rows at a time (DLG_BLOCK, sent by the nmi when $a7 is set).
+; The shadow is colour 0 there: plane 0 cleared, which lets the black
+; backdrop through (the window's rows show nothing else below bg1). For each
+; block sent, 13 rows of plane 0 follow it (the letters' rows and one more),
+; made from the block here; the rightmost column's letter pixels go on to
+; the next block's first column (S_COUT). The page clear sets plane 0 again
+; (FaceNmi_ext).
+
+; [ main thread: the shadow of the block that waits to be sent ]
+
+.a8
+.i16
+.proc ShadowBlock
+        longa
+        lda     $a9                     ; the block's vram address
+        cmp     S_ADDR
+        beq     @have                   ; the same block again (more letters)
+        sec
+        sbc     #$0040
+        cmp     S_ADDR
+        bne     :+
+        lda     S_COUT                  ; the block after the last one
+        bra     :++
+:       lda     #0                      ; a new line
+:       sta     S_CIN
+        lda     $a9
+        sta     S_ADDR
+@have:  stz     S_COUT
+        stz     S_PREV
+        lda     S_CIN
+        sta     S_BITS
+        ldx     #0
+@row:   lda     #0
+        cpx     #12
+        bcs     :+                      ; (the row below the letters)
+        shorta
+        lda     DLG_BLOCK,x             ; left byte
+        xba
+        lda     DLG_BLOCK+12,x          ; right byte
+        longa
+:       sta     S_L
+        lsr                             ; one pixel right
+        ror     S_COUT                  ; (its last column: for the next block)
+        lsr     S_BITS
+        bcc     :+
+        ora     #$8000                  ; (the block before's last column)
+:       sta     S_R1
+        ora     S_PREV                  ; and the row above, as it is and right
+        sta     S_TMP
+        lda     S_L
+        eor     #$ffff
+        and     S_TMP                   ; where no letter is: the shadow
+        eor     #$ffff                  ; plane 0: clear there
+        shorta
+        sta     SH_R,x
+        xba
+        sta     SH_L,x
+        longa
+        lda     S_L
+        ora     S_R1
+        sta     S_PREV
+        inx
+        cpx     #13
+        bne     @row
+        lsr     S_COUT                  ; 13 bits rotated in: row 0 to bit 0
+        lsr     S_COUT
+        lsr     S_COUT
+        lda     #0
+        shorta
+        lda     #1
+        sta     S_SEND
+        rts
+.endproc
+
+; ---------------------------------------------------------------------------
+
+; [ nmi, after the block's letters were sent (DlgNmiUndo_ext): its shadow ]
+
+; a8; the block's tiles: upper left at S_ADDR, lower left + 16 words, upper
+; right + 32, lower right + 48; the letters' rows are 2-7 and 0-5
+
+.a8
+.proc ShadowNmi
+        lda     S_SEND
+        jeq     @done
+        stz     S_SEND
+        stz     hVMAINC                 ; step after the low byte (plane 0)
+        stz     hMDMAEN
+        stz     hDMA0::CTRL
+        lda     #<hVMDATAL
+        sta     hDMA0::HREG
+        stz     hDMA0::ADDR_B
+        longa
+        lda     S_ADDR
+        clc
+        adc     #2
+        sta     hVMADDL
+        lda     #SH_L
+        sta     hDMA0::ADDR
+        lda     #6
+        sta     hDMA0::SIZE
+        shorta
+        lda     #$01
+        sta     hMDMAEN
+        longa
+        lda     S_ADDR
+        clc
+        adc     #16
+        sta     hVMADDL
+        lda     #7
+        sta     hDMA0::SIZE
+        shorta
+        lda     #$01
+        sta     hMDMAEN
+        longa
+        lda     S_ADDR
+        clc
+        adc     #34
+        sta     hVMADDL
+        lda     #SH_R
+        sta     hDMA0::ADDR
+        lda     #6
+        sta     hDMA0::SIZE
+        shorta
+        lda     #$01
+        sta     hMDMAEN
+        longa
+        lda     S_ADDR
+        clc
+        adc     #48
+        sta     hVMADDL
+        lda     #7
+        sta     hDMA0::SIZE
+        lda     #0
+        shorta
+        lda     #$01
+        sta     hMDMAEN
+        lda     #$80
+        sta     hVMAINC
+@done:  rts
 .endproc

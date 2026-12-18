@@ -1790,3 +1790,25 @@ three bugs found and fixed:
   renewed after a look; then 16 of 16. A scene of six characters with
   five speakers (event 134: Cid, Mid, Faris, Bartz, Galuf) and Enuo's
   (no portrait: its text is not indented).
+
+## R3: the dialogue letters' shadow (2026-12-18)
+- Advance's dialogue font has a shadow pixel value: the letter one pixel
+  right, one down and both, where the letter is not (105 of the 141
+  glyphs exactly, the rest but for a pixel at the glyph's edge). The SNES
+  window draws none.
+- The text's tiles are 4bpp, plane 0 set everywhere (colour 1, the
+  window's blue); the game sets plane 1 for a letter (colour 3), 16
+  pixels of 12 rows at a time ($19a3, sent when $a7 is set). The shadow is
+  colour 0: plane 0 cleared, the black backdrop showing (nothing else is
+  drawn under bg1 in the window's rows).
+- src/ex/face_u.asm, no new hook in bank C0: in the main thread's frame
+  hook (WaitVBlank) the shadow of the block that waits is made from the
+  block (ShadowBlock: 13 rows, the last one below the letters; the
+  block's last column carries to the next block's first), and the nmi
+  sends its plane 0 after the letters (ShadowNmi, from DlgNmiUndo_ext).
+  The page clear zeroes plane 1 with one dma of 20 lines; plane 0 is set
+  again in the nmi after it (a pattern, since the dma also crosses the
+  words of planes 2/3: a fixed $ff there turned the window white).
+- Seen: letters with their shadow on portrait and plain pages, pages
+  clearing without leftovers (a frame every 12 over six pages), a yes/no
+  question. Suite 15 of 16 with the opening's picture to renew, then 16.

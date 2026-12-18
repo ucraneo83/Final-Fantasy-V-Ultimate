@@ -169,6 +169,7 @@ NextLineTbl:
 .proc DlgNmiUndo_ext
         php
         shorta
+        jsr     ShadowNmi               ; the letters' shadow (face_u.asm)
         lda     wDlgFlush
         beq     :+
         stz     wDlgFlush
