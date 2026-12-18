@@ -1657,3 +1657,44 @@ three bugs found and fixed:
 - Tests on the final build: suite 16/16 on 38C6728C (tail calls, the 16
   visions); on 503E524A (the old-save change) the save, load, menu_save,
   menu_main and battle_world cases; make check matches.
+
+## R4: Enuo's and Neo Shinryu's own graphics; the Void background (2026-12-18)
+- **Which picture a monster has was taken from its name.** Advance's new
+  monsters named as an SNES monster drew that monster's graphics, and the
+  ones with a 1 x 1 entry in Advance's graphics table got a stand-in
+  (Shinryu, Neo Exdeath). The table (0x130790, tiles and palette per
+  monster id) is what Advance goes by, and it reads differently:
+  - Enuo's sprite is there (14 x 17 tiles), on monsters $18C (the body of
+    the first phase, unnamed) and $18F ("Enuo", the second). $18D
+    ("Enuo") and the hands $18E are hidden controllers with the empty
+    tile of the SNES's own hidden parts (SNES 363), as "Neo Shinryu"
+    ($196) is: the dragon seen is $185, Shinryu's tiles with a new
+    palette. The old rule drew a Neo Exdeath part for $18C, $18E and
+    $185 (name 304/305) and Shinryu for the two controllers.
+  - 21 more monsters drew another monster: the six summons fought in the
+    Cloister ($190-$195), $19A-$19F, $1A9, $1AA, $1AD, $1C6 and the
+    Guardian's launchers ($188, $189: the SNES launchers' marker tile
+    with the Guardian's palette).
+  tools/gba_monsters.py now takes the SNES monster with the same (tiles,
+  palette) entry, and converts everything else (GFX_STANDIN is gone; a
+  picture shared by two monsters is stored once).
+- **17 rows.** Enuo is 136 lines tall; the SNES draws 16 rows of tiles
+  per monster (and so does every loop behind it). The last row is left
+  out and Enuo stands 2 rows lower (y 4 in formation $257), its feet at
+  the command window's edge: on Advance's 160-line screen the window
+  hides more of it. The picture is pixel for pixel Advance's otherwise.
+  (Shrinking it to 128 lines by seam carving was tried and looked close,
+  but changed the art.)
+- **The Void (background 31, an SNES one) showed stray tiles** in the
+  final battle and in Enuo's: its tile set is $960 bytes, the loader
+  copies $1000 from the decompression buffer ($7fc000) and its map uses
+  tiles past the set's end. The SNES game happened to leave zeros there;
+  Ultimate's field and backgrounds leave data. BattleBGU_ext clears
+  $7fc000-$7fefff before an SNES background (31, the deck 18, the
+  ending's) is decompressed. Compared with the original ROM (the same
+  forced battle, 30 pictures): no stray tiles there, none here now.
+- Seen: Enuo (both phases, the outline as it appears, the dissolve), Neo
+  Shinryu (gold and blue, no crystal beside it), and the first picture of
+  each of Advance's 41 event battles (85-93, 112-143) for the monsters
+  whose picture changed. The four crystals of stage 6 have no name in
+  Advance's data either.

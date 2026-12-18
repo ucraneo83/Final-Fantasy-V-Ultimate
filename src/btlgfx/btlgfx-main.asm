@@ -37699,10 +37699,7 @@ BattleBGU_ext:
         lda     $04f0
         cmp     #$01b1                  ; the ending's scenes (credits) use
         bne     :+                      ; the SNES backgrounds: their layout
-        shorta0                         ; and tiles are not Advance's
-        clc
-        rtl
-        .a16
+        jmp     BBGSnes                 ; and tiles are not Advance's
 :       lda     $bca6
         lsr3
         sta     $70
@@ -37716,6 +37713,21 @@ BattleBGU_ext:
         sta     $73
         ora     $72
         bne     :+
+; an SNES background (the deck, 18; the Void, 31): its tiles are copied
+; from the decompression buffer ($1000 bytes at $7fc000 + the set's
+; offset), but the sets are shorter (the Void's: $960 bytes) and its map
+; uses tiles past the end, which showed what the buffer held before
+; (Advance's maps and backgrounds leave data there; the SNES game left
+; zeros). the buffer is cleared first
+BBGSnes:
+        phb
+        lda     #0
+        sta     f:$7fc000
+        ldx     #$c000
+        ldy     #$c002
+        lda     #$2ffd
+        mvn     #$7f,#$7f               ; $7fc000-$7fefff
+        plb
         shorta0
         clc
         rtl

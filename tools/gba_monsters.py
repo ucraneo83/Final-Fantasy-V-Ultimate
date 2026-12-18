@@ -23,10 +23,10 @@ its new ordinary monsters 256-280 (n = id - 256); others empty.
 
   monster_gfxprop_u.dat    512 x 5   graphics properties: the SNES's 384
                                      (read from src/gfx/gfx-main.asm), then
-                                     for 384-511 the SNES monster named as
-                                     the new one (the Cloister rematches),
-                                     else a stand-in until Advance's own
-                                     graphics are converted (GFX_STANDIN)
+                                     for 384-511 the SNES monster with the
+                                     same entry in Advance's graphics table
+                                     (rematches, summons, hidden parts),
+                                     else Advance's graphics converted
 
   monster_gfx_new.dat      Advance's graphics of the new designs (its
                            table 0x130790: LZ77 4bpp tiles and a 16-colour
@@ -110,12 +110,6 @@ def ai_convert(b):
         out.append(0xFF)
         i += 1
     return bytes(out)
-
-
-# stand-in SNES graphics by Advance's name id (until its graphics are in)
-GFX_STANDIN = {384: 92, 386: 139, 388: 115, 392: 124, 393: 102, 394: 201,
-               396: 206, 397: 253, 398: 361, 401: 334, 402: 216, 403: 213,
-               404: 359}
 
 
 def lz77(g, p):
@@ -216,22 +210,37 @@ def main():
     nlarge = len(open(sys.argv[5], "rb").read()) // 32
     npal = len(open(sys.argv[6], "rb").read()) // 16
     gfx, pals, small, large = bytearray(), bytearray(), bytearray(), bytearray()
+    # which picture a monster has is in Advance's graphics table, not in
+    # its name: the same (tiles, palette) pair as an SNES monster's entry
+    # means that monster's graphics (the Cloister rematches; the summons;
+    # the empty tile of the hidden controllers: "Enuo", "Neo Shinryu", the
+    # hands); anything else is converted (new designs; an SNES design with
+    # a new palette: Neo Shinryu's body, the Guardian's launchers)
+    def entry(k):
+        return g[0x130790 + 8 * k:0x130798 + 8 * k]
+    snes_entry = {}
+    for s_id in range(383, -1, -1):
+        snes_entry[bytes(entry(s_id if s_id < 256 else 512 + s_id - 256))] = s_id
+    done = {}
+    tall = set()
     for s_id in range(384, 512):
         k = gba_index(s_id)
         if k is None:
             gp += gp[0:5]
             continue
-        base = 0x14D228 + 36 * k if k < 512 else 0x14B2A8 + 36 * (k - 512)
-        name = g[base + 30] | g[base + 31] << 8
-        if name < 384:
-            gp += gp[5 * name:5 * name + 5]
+        e = bytes(entry(k))
+        if e in snes_entry:
+            src = snes_entry[e]
+            gp += gp[5 * src:5 * src + 5]
             continue
         tiles, w, h, pal = gba_gfx(g, k)
-        if w * h <= 1:
-            # Neo Shinryu and Enuo: Advance draws them its own way (a 1 x 1
-            # dummy here): the SNES stand-in (Shinryu, Neo Exdeath)
-            src = GFX_STANDIN.get(name, 0)
-            gp += gp[5 * src:5 * src + 5]
+        if h > 16:
+            # 17 rows (Enuo, 136 lines): the SNES draws 16; the last row is
+            # left out and the monster stands with its feet at the window's
+            # edge (positions below), as most of it does on Advance's screen
+            tall.add(s_id)
+        if e in done:
+            gp += done[e]
             continue
         big = w > 8 or h > 8
         size = 16 if big else 8
@@ -255,8 +264,9 @@ def main():
         pidx = npal + len(pals) // 16
         pals += pal
         assert off < 0x8000 and idx < 256 and pidx < 1024
-        gp += bytes([off >> 8, off & 0xFF, (0x80 if big else 0) | 0x20 | pidx >> 8,
-                     pidx & 0xFF, idx])
+        done[e] = bytes([off >> 8, off & 0xFF, (0x80 if big else 0) | 0x20 | pidx >> 8,
+                         pidx & 0xFF, idx])
+        gp += done[e]
     open(os.path.join(out, "monster_gfxprop_u.dat"), "wb").write(gp)
     open(os.path.join(out, "monster_gfx_new.dat"), "wb").write(gfx)
     open(os.path.join(out, "monster_pal_new.pal"), "wb").write(pals)
@@ -286,7 +296,10 @@ def main():
             m = r[4 + 2 * slot] | r[5 + 2 * slot] << 8
             mons.append(0xD6 + m - 256 if m in NEW_NORMAL else m & 0xFF)
         bp += r[0:4] + mons + r[20:24]
-        p8 = g[0x15408C + 8 * f:0x15408C + 8 * f + 8]
+        p8 = bytearray(g[0x15408C + 8 * f:0x15408C + 8 * f + 8])
+        for i in range(8):
+            if r[23] & 0x20 and mons[i] != 0xFF and 256 + mons[i] in tall:
+                p8[i] = p8[i] & 0xF0 | 4        # 16 rows down to row 20
         pos += bytes(0 if (b == 0x12 and mons[i] == 0xFF) else b for i, b in enumerate(p8))
     open(os.path.join(out, "battle_prop_new.dat"), "wb").write(bp)
     open(os.path.join(out, "monster_pos_new.dat"), "wb").write(pos)

@@ -344,8 +344,11 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
 - Monster graphics: 0x130790, 736 pairs of pointers per monster id (bosses
   512 + k): LZ77 tiles (header 1, tile count, 4bpp, the w x h rectangle row
   by row, empty tiles included) and a palette (header 3, 16 colours); size
-  in tiles at 0x145D40 (4 bytes: w, h, flags). Neo Shinryu and Enuo have a
-  1 x 1 dummy (drawn another way). 0x11795C is attack animation graphics.
+  in tiles at 0x145D40 (4 bytes: w, h, flags). A monster's picture is its
+  entry here, not its name: "Enuo" ($8D), its hands ($8E) and "Neo
+  Shinryu" ($96) are hidden controllers with the 1 x 1 empty tile of the
+  SNES's hidden parts; the bodies seen are $8C/$8F (Enuo, 14 x 17) and $85
+  (Shinryu's tiles, a new palette). 0x11795C is attack animation graphics.
 
 ## New maps (P5.2, started 2026-12-09)
 
