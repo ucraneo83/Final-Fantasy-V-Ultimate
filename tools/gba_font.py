@@ -30,6 +30,9 @@ import ff5u_charmap  # noqa: E402
 
 DLG_FONT = 0x3ED9B0
 FIRST, LAST = 0x20, 0xFF
+# blank letters of 16 and 8 pixels: the indent of a page with a portrait
+# (tools/gba_dlg_import.py; codes no glyph and no menu letter uses here)
+INDENT = {0xF0: 16, 0xF1: 8}
 
 
 def read_font(g, f):
@@ -69,6 +72,7 @@ def main():
     assert height == 12, "the dialogue renderer needs a 12-row font"
     codes = ff5u_charmap.glyph_codes(g, len(glyphs), font)
     by_code = {c: i for i, c in codes.items()}
+    assert not set(INDENT) & set(by_code)
     gfx, widths = bytearray(), bytearray()
     for code in range(FIRST, LAST + 1):
         i = by_code.get(code)
@@ -78,7 +82,7 @@ def main():
             widths.append(w)
         else:
             gfx += bytes(24)
-            widths.append(0)
+            widths.append(INDENT.get(code, 0))
     open(sys.argv[2], "wb").write(gfx)
     open(sys.argv[3], "wb").write(widths)
 

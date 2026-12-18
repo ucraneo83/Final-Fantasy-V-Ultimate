@@ -484,6 +484,7 @@ DLG_DAKUTEN := $1c00
 
 ; proportional menu text
 .include "vwf_menu.asm"
+.include "face_u.asm"
 
 ; PSX movies through MSU-1 (opening before the title, ending before The End)
 .include "movie.asm"

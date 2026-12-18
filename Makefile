@@ -122,7 +122,10 @@ EX_SRC := $(wildcard src/ex/*)
 EX_GBA_DATA = $(GBA_BUILD)/battle_ult.asm $(GBA_BUILD)/jobs_ult.asm $(GBA_BUILD)/dlg_font.bin $(GBA_BUILD)/dlg_width.bin \
 	$(GBA_BUILD)/dlg_en.bin $(GBA_BUILD)/dlg_en_ptrs.bin $(GBA_BUILD)/menu_text_en.asm \
 	$(GBA_BUILD)/names_en.asm $(GBA_BUILD)/desc_en.asm $(GBA_BUILD)/menu_vwf_font.bin \
-	$(GBA_BUILD)/battle_text_en.asm
+	$(GBA_BUILD)/battle_text_en.asm $(GBA_BUILD)/portraits_u.bin
+$(GBA_BUILD)/portraits_u.bin: $(GBA_ROM) tools/gba_portraits.py tools/gba_monsters.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_portraits.py $(GBA_ROM) $@
 $(GBA_BUILD)/battle_text_en.asm: $(GBA_ROM) tools/gba_battle_text.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_battle_text.py $(GBA_ROM) $@

@@ -58,6 +58,8 @@ inc_lang "text/job_desc_%s.inc"
 .import PlayMovie_ext
 .import DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .import DlgFlush_ext, DlgNmiUndo_ext, DlgInsertItem_ext, DlgInsertSpell_ext
+.import FaceCode_ext, FaceApply_ext, FaceClose_ext, FaceNmi_ext  ; ex/face_u.asm
+.import FaceFrame_ext
 .import MapTitleEn_ext
 .import DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 .endif
@@ -9220,6 +9222,9 @@ _c04d06:
 .proc TfrSprites
         lda     $5c
         bne     Done
+.if ::ULTIMATE
+        jsl     FaceNmi_ext             ; the dialogue portrait's sprites
+.endif
         stz     hOAMADDL
         stz     hMDMAEN
         stz     hDMA0::CTRL
@@ -9372,6 +9377,9 @@ HexToDecTblHi:
 ; ---------------------------------------------------------------------------
 
 .proc WaitVBlank
+.if ::ULTIMATE
+        jsl     FaceFrame_ext           ; the dialogue portrait (x, y, p kept)
+.endif
         stz     $51
 :       lda     $51
         beq     :-
@@ -13490,7 +13498,11 @@ _c07241:
         lda     f:Dlg,x
 .endif
         beq     @83fa
+.if ::ULTIMATE
+        jsr     UltLoadDlg
+.else
         jsr     LoadDlgText
+.endif
         ldy     $06
         sty     $ab
 @83c3:  jsr     _c08d3b
@@ -13612,6 +13624,19 @@ _c08459:
         cpy     #DLG_WIDTH
         bne     _842b
         rts
+
+.if ULTIMATE
+; dialogue code $18 n: portrait n at the left of this page (ex/face_u.asm)
+UltDlgFace:
+        jsl     FaceCode_ext
+        bra     _c08459
+
+; the page is loaded: its portrait, or none
+UltLoadDlg:
+        jsr     LoadDlgText
+        jsl     FaceApply_ext
+        rts
+.endif
 
 _c08466:
         ldx     $b1
@@ -14067,7 +14092,11 @@ DlgCmdTbl:
         .addr   _c08493,_c084af,_c084e9,_c0850d,_c0850d,_c0850d,_c0850d,_c0850d
         .addr   _c0850d,_c0850d,_c0850d,_c0850d,_c08466,_c0850d,_c0850d,_c08466
         .addr   _c08aea,_c08ab7,_c08a85,_c0850d,_c0850d,_c0850d,_c0850d,_c08477
+.if ULTIMATE
+        .addr   UltDlgFace,_c0850d,_c0850d,_c0850d,_c0850d,_c0850d,_c08a5f,_c08a6a
+.else
         .addr   _c0850d,_c0850d,_c0850d,_c0850d,_c0850d,_c0850d,_c08a5f,_c08a6a
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -15304,6 +15333,9 @@ _c09440:
 ; [  ]
 
 _c094a8:
+.if ULTIMATE
+        jsl     FaceClose_ext           ; the portrait goes first
+.endif
         lda     $b4
         sec
         adc     $0ad9
@@ -19540,7 +19572,11 @@ EventCmd_ad:
         lda     f:Dlg,x   ; dialog
 .endif
         beq     @bb8a
+.if ::ULTIMATE
+        jsr     UltLoadDlg
+.else
         jsr     LoadDlgText
+.endif
         ldy     $06
         sty     $ab
 @bb6c:  jsr     _c08d3b
@@ -20672,7 +20708,11 @@ EventCmd_f0:
         lda     f:Dlg,x
 .endif
         beq     @c300       ; branch if end of string
+.if ::ULTIMATE
+        jsr     UltLoadDlg
+.else
         jsr     LoadDlgText
+.endif
         ldy     $06
         sty     $ab
 @c2e2:  jsr     _c08d3b

@@ -1737,3 +1737,56 @@ three bugs found and fixed:
   a pending row is found, and the scan stops at the last pending row
   (V_PLAST) instead of row 127. (Charging the scan to the budget row by
   row was tried first: it made the scan twice as slow, bands of 16 lines.)
+
+## R3: dialogue portraits (2026-12-18)
+- Advance draws the speaker's portrait at the left of the dialogue window
+  and starts the text after it. Its art: 14 portraits of 32 x 40 (Bartz,
+  Lenna, Galuf, Faris, Krile, Boko, Cid, Mid, Dorgann, Kelger, Xezat, King
+  Tycoon, Gilgamesh, Exdeath), a table of six pointers each at 0x1446E8
+  (three LZ77 tile sets of 20 tiles and three palettes: the dialogue's, a
+  grey and a blue one). In its script the codes $0A5-$0B2 pick the
+  portrait, which stays on every box of the speaker up to $0D1 (1113 of
+  the 2305 dialogue entries have one; 1875 pages).
+- Data (tools/gba_portraits.py -> build/gba/portraits_u.bin, 800 bytes a
+  portrait, bank E4): the tiles as the two tile rows of six 16 x 16
+  sprites, and the palette.
+- Text (tools/gba_dlg_import.py): a page with a portrait starts with
+  `$18 n` and each of its lines with `$F0 $F0 $F1`, blank letters of 16,
+  16 and 8 pixels (tools/gba_font.py): 40 pixels in, 168 left for the
+  line (Advance's boxes are wrapped again to that; 766 boxes reflowed
+  in all, 20 split). The dialogue data grew 14 KB past bank E3: ex_text
+  now starts at $E42000.
+- Engine (src/ex/face_u.asm; four hooks in bank C0, which has 27 bytes
+  left): the window is bg1 tiles over the map; bg2 and the sprites are
+  masked in its rectangle by window 2 (hdma: $7f6a8a its edges, $7f6abb
+  the sprites' mask setting, an entry of 16 lines a tile row). The
+  portrait is six sprites of priority 3 in the window's first three rows
+  (lines 8-47 of the window, level with the first text line as on
+  Advance): in those rows the sprites' mask setting is the one used
+  outside the window, and every other sprite reaching into them is hidden
+  each frame (none can be seen there). Tiles: sprite tiles $1E0-$1FB
+  (vram $7e00, $7f00), free on every map looked at, the world maps too.
+  Palette: one no sprite on the screen uses (3 to 0 first; 4 to 7 are
+  their copies with colour math), saved and put back. If all eight are in
+  use the page shows no portrait (its indent stays).
+  - `$18 n` in the page loader asks (FaceCode_ext); after the page is
+    loaded the request becomes the page's portrait (FaceApply_ext, at the
+    three callers of LoadDlgText); closing the window drops it
+    (FaceClose_ext in _c094a8).
+  - The work is done in the main thread, where it waits for the frame
+    (FaceFrame_ext in WaitVBlank); the nmi only sends the 24 tiles
+    (FaceNmi_ext in TfrSprites). A first version did the pass over the
+    128 sprites in the nmi: 27 lines of the vertical blank, and the
+    letters, sent after it, never reached the screen.
+- Not on a world map in mode 7 (the scenes that start there, Bartz and
+  Boko at the meteor among them, load a map of their own and show
+  them).
+- Seen: the opening (Lenna, King Tycoon, top and bottom window), Bartz
+  ("???"), Boko and Lenna at the meteor; a speaker's second box keeps
+  the portrait; the window closing leaves nothing behind.
+- Tests: suite 14 of 16 with the two pictures that had to change (the
+  opening's, with portraits now; the load's, where the world map's water
+  animation is a frame apart: the hook in WaitVBlank moves the timing),
+  renewed after a look; then 16 of 16. A scene of six characters with
+  five speakers (event 134: Cid, Mid, Faris, Bartz, Galuf) and Enuo's
+  (no portrait: its text is not indented).

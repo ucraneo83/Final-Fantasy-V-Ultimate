@@ -7,12 +7,16 @@ dialogue id -> GBA text id, made by tools/gba_dlg_align.py) is committed.
 Encoding (field renderer, src/ex/ex-main.asm):
   $00 end, $01 new line, $02 Bartz's name, $0C short wait, $0F close the page
   without a key press, $10 gil, $11 item, $12 spell, $17 n wait n,
+  $18 n the speaker's portrait n (first byte of a page; src/ex/face_u.asm),
   letters, digits and symbols in the FF5 Ultimate encoding
-  (tools/ff5u_charmap.py; $FF space, $C7 em dash).
-A page is 4 lines; a line holds at most 208 px and 59 bytes.
+  (tools/ff5u_charmap.py; $FF space, $C7 em dash; $F0 and $F1 blanks of 16
+  and 8 pixels, tools/gba_font.py).
+A page is 4 lines; a line holds at most 208 px and 59 bytes. On a page with
+a portrait every line starts 40 pixels in ($F0 $F0 $F1) and holds 168 px.
 
 GBA codes: $08E new line, $0B7 wait for a key (end of a box), $0D1 end of a
-speaker's box, $0A5-$0B2 portraits (dropped), $0B3 name, $0B4 item, $0B5 gil,
+speaker's box, $0A5-$0B2 the speaker's portrait (shown on every box up to
+$0D1), $0B3 name, $0B4 item, $0B5 gil,
 $0B6 spell, $0B8 close without a key (kept only where the Japanese entry has
 {page}), $0B9 short wait, $0BA-$0BD timed waits (the Japanese {wait:n} values
 are kept when both have as many waits), $0C7 em dash, $0CB/$0CC buttons.
@@ -34,8 +38,12 @@ import gba_font      # noqa: E402
 import ff5u_charmap  # noqa: E402
 
 BASE_BANK = 0xE1         # dialogue data starts at E1/0000 (cfg/ff5-ult.cfg)
-LINE_PX = 208
-LINE_BYTES = 59
+WIDTH = 208
+BYTES = 59
+LINE_PX, LINE_BYTES = WIDTH, BYTES   # (convert sets them for each box)
+FACES = True                         # portraits on (False: text only)
+FACE_PX = 40                         # a portrait page's indent
+INDENT = bytes([0xF0, 0xF0, 0xF1])   # 16 + 16 + 8 pixels (tools/gba_font.py)
 LINES = 4
 EM_DASH = ff5u_charmap.EM_DASH
 GCODE = {}            # GBA glyph -> FF5U code
@@ -59,10 +67,16 @@ class Line:
 
 
 def gba_boxes(codes):
-    """Split a GBA string into boxes (lists of lines of tokens)."""
+    """Split a GBA string into boxes (lists of lines of tokens) and the
+    portrait of each (None: no portrait)."""
     boxes, box, line = [], [], []
+    faces, face = [], None
     for c in codes:
-        if 0xA5 <= c <= 0xB2 or c == 0xD1:
+        if 0xA5 <= c <= 0xB2:
+            face = c - 0xA5
+            continue
+        if c == 0xD1:
+            face = None
             continue
         if c == 0x8E:
             box.append(line)
@@ -70,18 +84,20 @@ def gba_boxes(codes):
         elif c == 0xB7:
             box.append(line)
             boxes.append(box)
+            faces.append(face)
             box, line = [], []
         else:
             line.append(c)
     if line or box:
         box.append(line)
         boxes.append(box)
+        faces.append(face)
     # a box starting with a new line right after the previous box: the GBA
     # writes "{0B7}{08E}" between boxes; drop that leading empty line
     for b in boxes[1:]:
         if len(b) > 1 and not b[0]:
             b.pop(0)
-    return boxes
+    return boxes, faces
 
 
 def convert(codes, jp, widths, space_w, log):
@@ -91,8 +107,15 @@ def convert(codes, jp, widths, space_w, log):
     keep_page = "{page}" in jp
     wait_i = 0
     out = bytearray()
-    boxes = gba_boxes(codes)
+    boxes, faces = gba_boxes(codes)
     for bi, box in enumerate(boxes):
+        face = faces[bi] if FACES else None
+        LINE_PX = WIDTH - (FACE_PX if face is not None else 0)
+        LINE_BYTES = BYTES - (len(INDENT) if face is not None else 0)
+        head = bytes([0x18, face]) if face is not None else b""
+        lead = INDENT if face is not None else b""
+        if face is not None:
+            STATS["portraits"] += 1
         # tokens per line
         lines = []
         tail = bytearray()       # waits / page flag: placed at the end of the box
@@ -176,16 +199,22 @@ def convert(codes, jp, widths, space_w, log):
             per = (len(fitted) + npages - 1) // npages
             for p in range(npages - 1):
                 chunk = fitted[p * per:(p + 1) * per]
+                out += head
                 for li, toks in enumerate(chunk):
                     if li:
                         out.append(0x01)
+                    if toks:
+                        out += lead
                     for kind, v in toks:
                         out += bytes([v]) if kind in ("c", "var") else v
                 out += bytes([0x01] * (LINES + 1 - len(chunk)))
             fitted = fitted[(npages - 1) * per:]
+        out += head
         for li, toks in enumerate(fitted):
             if li:
                 out.append(0x01)
+            if toks:
+                out += lead
             for kind, v in toks:
                 out += bytes([v]) if kind in ("c", "var") else v
         last = bi == len(boxes) - 1
@@ -200,7 +229,7 @@ def convert(codes, jp, widths, space_w, log):
 
 
 ch_code = {}
-STATS = {"reflowed": 0, "split": 0}
+STATS = {"reflowed": 0, "split": 0, "portraits": 0}
 
 
 def main():
