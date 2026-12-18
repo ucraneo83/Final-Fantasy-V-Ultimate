@@ -16590,6 +16590,11 @@ _c0a365:
 ; +b1: event index
 
 _c0a380:
+.if ::ULTIMATE
+        jsl     UltTailCall_ext         ; carry set: done, nothing pushed
+        bcc     @a380
+        rts
+.endif
 @a380:  longa
         ldy     $d4         ; event stack pointer
         lda     #$0001
@@ -22927,6 +22932,7 @@ TreasureProp:
 ; d8/e000
 InitNPCSwitch:
 .if ULTIMATE
+.export InitNPCSwitch                   ; ex-main.asm OldSave
         .incbin "init_npc_switch_u.dat" ; advance's (switches 936-1023 new)
 .else
         .incbin "init_npc_switch.dat"
@@ -23874,6 +23880,48 @@ ProphecyTextGfx:
 .if ULTIMATE
 ; ===========================================================================
 .segment "field_ex"
+
+; [ event command $cd followed by $ff: a tail call ]
+; the snes keeps 8 levels of calls and blocks ($1126-$1165); advance's
+; dark arts chain (the cloister's old man, events 2095-2198: "if art n is
+; learned, call the next test") nests up to 16 calls and overwrote what
+; followed. a call that is the script's last command now replaces the
+; caller: the callee's $ff returns where the caller's would. (not when the
+; $ff is the end of the enclosing block: that block must still end there)
+.a8
+.i16
+UltTailCall_ext:
+        ldy     #$0003
+        lda     [$d6],y
+        cmp     #$ff
+        bne     @no
+        longa
+        ldx     $d4
+        beq     @tail
+        lda     $d6
+        clc
+        adc     #$0003
+        cmp     $1142,x                 ; the enclosing block ends at the $ff
+        beq     @no16
+@tail:  lda     $df                     ; event index
+        asl
+        clc
+        adc     $df
+        tax
+        lda     f:EventScriptPtrs,x
+        sta     $d6
+        lda     f:EventScriptPtrs+2,x
+        and     #$00ff
+        sta     $d8
+        lda     $06
+        shorta
+        sec
+        rtl
+@no16:  lda     $06
+        shorta
+@no:    clc
+        rtl
+
 
 ; [ random battle check: carry clear = battle ]
 ; as the SNES (_c0cc52, compare with the counter's high byte) with

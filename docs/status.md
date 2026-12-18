@@ -1609,3 +1609,51 @@ three bugs found and fixed:
 - Seen, not fixed (R4): Enuo, Neo Shinryu and the background of Enuo's
   fight are stand-ins (Neo Exdeath's, Shinryu's); the monster-name window
   cut by the command window ("OmegM").
+
+## R2: the Dark Arts "fortune teller" is the Cloister's old man (2026-12-18)
+- An earlier note took Quelb's werewolves (map 281, scripts 686-690) for
+  the Dark Arts fortune tellers: their scripts and lines are Advance's
+  ordinary ones (Drakenvale, Tsuze). The visions come from the old man at
+  the Cloister (NPC 959, map 543 (39,7)) once $021A is set: event 2095
+  picks one of 16 starting points at random, and each chain of "if Dark
+  Art n is learned, call the next test" ends on a hint for one not yet
+  learned ("Lurking deep within the Underground Waterway...", "Swimming
+  around the sunken Tower of Walse...") or on "it seems you have already
+  obtained all their powers".
+- **Only the first of the 16 visions was in the build.** Advance's $74 n
+  is the SNES's $F1 (jump to one of n + 1 options of 4 bytes, each "call;
+  end"), but the importer stopped reading a script at its first end ($77):
+  event 2095 had one option, so the random jump usually landed past the
+  script, and a second talk showed nothing. tools/gba_events.py (tokens)
+  reads on through the options; events 2095 and 2106 have all of theirs
+  now (the other $F1 uses are SNES events, unchanged).
+- **With all ten Dark Arts learned the scene hung.** The chain nests up to
+  16 calls; the SNES keeps 8 levels of calls and blocks ($1126-$1165), so
+  the ninth wrote over the next arrays (the line repeated, empty windows
+  opened and closed). A call that is a script's last command is now a
+  tail call (UltTailCall_ext, field-main.asm, from _c0a380): the callee's
+  $ff returns where the caller's would, so the chain stays at depth 0. Not
+  when that $ff ends an enclosing block, which must still end there.
+  Bank C0 had no room left (the hook is 7 bytes; the routine is in
+  field_ex).
+- Played: no Dark Arts, three (0-2) and all ten; each talk shows another
+  vision, talked to again and again (about 30 talks per run); with all
+  ten one line and the event ends. The event stack stays at 0.
+- **A save of the SNES game had none of Advance's NPCs.** Advance's NPC
+  switches 936-1023 (InitNPCSwitch bytes 117-127, all 0 in the SNES's
+  table) start on in a New Game, but an SNES save loaded in Ultimate kept
+  them off: Omega Mk.II, the Cloister's old man and the shards stayed
+  hidden. OldSave (ex-main.asm, run when a slot's Ultimate block is all
+  $FF) now copies those 11 bytes from InitNPCSwitch. Tested: the side
+  quests save (2005, slot 4) loads with $0AC9-$0AD3 = the table's bytes.
+- Event sweep (a script outside the repo: every event 1940+ with a map
+  trigger or NPC, 180 events, each run from its spot with the maxed party,
+  GOD, WIN, X-Fight first and A presses for 3000 frames): no event ran on
+  past its own calls and none went past the SNES's 8 levels. The 13 it
+  flagged at first were A presses starting the next event (a neighbouring
+  horde, the pit's triggers, the doors' tile changes of 2089/2090, which
+  tools/story_events.py lists as garbage because it does not size $F3/$F4)
+  and the statue's flicker after its fight still running at the cutoff.
+- Tests on the final build: suite 16/16 on 38C6728C (tail calls, the 16
+  visions); on 503E524A (the old-save change) the save, load, menu_save,
+  menu_main and battle_world cases; make check matches.

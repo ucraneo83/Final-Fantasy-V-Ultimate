@@ -192,7 +192,10 @@ class Advance:
                 for i in range(n - 1)] + [b""]
 
     def tokens(self, b):
-        out, i = [], 0
+        # $74 n (the SNES's $F1): a random jump to one of n + 1 options of 4
+        # bytes after it, each "call; end" ($61 s $77): the script goes on
+        # past those ends (the old man's 16 visions, event 2095)
+        out, i, rand_end = [], 0, 0
         while i < len(b):
             o = b[i]
             if o in (0x75, 0x76):
@@ -202,8 +205,10 @@ class Advance:
             if not n:
                 break
             out.append(b[i:i + n])
+            if o == 0x74:
+                rand_end = i + 2 + 4 * (b[i + 1] + 1)
             i += n
-            if o == 0x77:
+            if o == 0x77 and i >= rand_end:
                 break
         return out
 

@@ -495,6 +495,7 @@ DLG_DAKUTEN := $1c00
 ;   Advance's ($0990, CharName's first), then drawn as after a letter ]
 .export NameDefault_ext
 .import CharName, NameRedrawU
+.import InitNPCSwitch                   ; field-main.asm
 .a8
 NameDefault_ext:
         ldx     #0
@@ -820,11 +821,17 @@ OldSave:
         sta     $0990,x
 :       dex
         bpl     @name
+        ldx     #NPC_SWITCH_NEW - 1     ; advance's npc switches (936-1023):
+:       lda     f:InitNPCSwitch+117,x   ; never set by the snes, they start
+        sta     $0a54+117,x             ; as a new game's (Omega Mk.II, the
+        dex                             ; Cloister's old man, the shards...)
+        bpl     :-
         longa
         jsr     RenameOld5
 @done:  plp
         rts
 .a8
+NPC_SWITCH_NEW = 128 - 117
 
 ; [ is the Ultimate block of the slot at x (bank $30) all $ff? carry set ]
 ; (a save of the SNES game); keeps x and y
