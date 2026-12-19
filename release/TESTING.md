@@ -1,0 +1,64 @@
+# Final Fantasy V Ultimate: testing (RC1)
+
+ROM `ff5-ult.sfc`, CRC32 **49BE5DCF** (2026-12-19). Built from the private
+repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
+Japanese ROM (C1BC267D) from the same sources.
+
+## Checked by script (Mesen core, headless)
+
+- **Regression suite** (16 cases): the opening from the meteor (Boko, the
+  goblin battle, name entry, Lenna joins, dialogue portraits); random
+  battles in a dungeon and on the world map with the field checked after
+  each; battle timing (no lost key presses); every field menu (Job,
+  Ability, Item, Magic, Equip, Status, Config, Achievements, Save); saving
+  to a file and loading it after a fresh boot.
+- **Advance's 180 events**: each run from its own spot with a maxed party;
+  none crashed or overflowed the event stack.
+- **The Sealed Temple's 86 exits**: each stepped on from its four sides;
+  all lead where they should, or are shut by the story as in Advance
+  (the orb, the barred gate, the statue warp, the doorway figure, the
+  Crystal Room's doors).
+- **The endgame**: the final scene, Exdeath and Neo Exdeath, the crystal
+  prophecy, the epilogue, the staff roll, the four character scenes (full
+  names, their own backgrounds, Advance's jobs), "The End", the cleared
+  game's save and its load (a star on the file, loads on the last floor).
+- **New content one by one**: Enuo, Omega Mk.II, Neo Shinryu, the hordes,
+  the four job shards, the Cloister of the Dead (stages 1, 4, 5 and 6, the Medal of
+  Smiting), the old man's Dark Arts visions, the fortune tellers.
+- **Achievements** from battle (the three superbosses, Neo Exdeath with no
+  one KO'd) and "Forget Something?" (leaving the Rift after the tree scene).
+- **RAM audit**: nothing but Ultimate's own code writes its saved data.
+
+## Fixed from play-tests
+
+- Pirates' hideout: the map showed through the top of the dialogue window
+  (the portrait's lines took the colour window off).
+- Faris's cabin at night: the top of the window was darker (same cause).
+- Pirate ship deck: the tied-up party drew as peach blocks (a converted NPC
+  record loaded too many tiles).
+- Tule, entering and leaving: Faris's portrait flickered, with the old man's
+  sprite in it, on frames the field ran late; the old man also showed inside
+  the window for two frames before the portrait.
+
+## Please play-test
+
+1. A New Game through the opening: portraits, names, the first battles.
+2. Every menu, shops and inns.
+3. Vehicles: chocobo, ship, airship, submarine (no script covers them).
+4. World 3: the sea floor, Lethe Court, the Sealed Temple in story order
+   (soften potion and statue, the prisoner, the orb, the hordes, Enuo), the
+   Cloister of the Dead, the superbosses.
+5. The ending and the cleared save.
+6. The movies with MSU-1, if you have the files.
+
+For each problem: the place (map or screen), what you did and what you saw.
+A screenshot or a save helps most.
+
+## Known gaps
+
+- Menu layouts are the SNES ones with Advance's text, not Advance's own.
+- The Bestiary and Music Player are reached from Config; the title screen's
+  Extra choice (as FF6 Ultimate) is in progress.
+- In the ending's character scenes Advance's four jobs open with the
+  Freelancer's animation (what Advance shows there is not known).
+- Tested in Mesen only.

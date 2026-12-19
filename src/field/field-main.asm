@@ -9240,6 +9240,9 @@ _c04d06:
         sta     hMDMAEN
 Done:   rts
 .endproc
+.if ::ULTIMATE
+.export TfrSpritesDone := TfrSprites::Done ; (face_u.asm: its own sprite copy)
+.endif
 
 ; ---------------------------------------------------------------------------
 

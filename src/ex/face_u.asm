@@ -97,6 +97,16 @@ FACE_SAVE       = $7f5700               ; 2 x 384 bytes
 F_SAVED         = $7f5a10               ; the map's tiles are in FACE_SAVE
 F_REST          = $7f5a11               ; the nmi puts them back
 F_PALMAP        = $7f5a14               ; word: the map its palette is of
+; while a portrait shows, the nmi sends a finished copy of the sprite buffer
+; (made at the end of the field loop, after the portrait's sprites): on a
+; frame the loop runs late the nmi came while the game was rebuilding the
+; buffer, and the portrait's entries were empty or another sprite's (Tule:
+; Faris's portrait flickered with the old man in it)
+FACE_OAM        = $7f5b00               ; $220 bytes
+F_SHADOW        = $7f5a16               ; word: F_SHADOW_ON: FACE_OAM is ready
+F_SHADOW_ON     = $a55a                 ; (a word: bank $7f holds anything
+                                        ; after a battle or at power on)
+.import TfrSpritesDone
 F_SAVEMAP       = $7f5a12               ; word: the map they are of (a map
                                         ; loaded since has its own: an event
                                         ; changes maps before the portrait
@@ -198,6 +208,34 @@ FaceGfx:
         lda     F_MAGIC2
         cmp     #F_MAGIC2_VALUE
         jne     @done
+        longa                           ; the finished copy instead of the
+        lda     f:F_SHADOW              ; buffer, and the game's own send is
+        cmp     #F_SHADOW_ON
+        php
+        lda     #0
+        plp
+        shorta
+        bne     @noshadow
+        stz     hOAMADDL                ; (skipped: the same vertical blank)
+        stz     hOAMADDH
+        stz     hMDMAEN
+        stz     hDMA0::CTRL
+        lda     #<hOAMDATA
+        sta     hDMA0::HREG
+        ldx     #.loword(FACE_OAM)
+        stx     hDMA0::ADDR
+        lda     #^FACE_OAM
+        sta     hDMA0::ADDR_B
+        ldx     #$0220
+        stx     hDMA0::SIZE
+        lda     #$01
+        sta     hMDMAEN
+        longa
+        lda     #.loword(TfrSpritesDone - 1) ; return to its rts
+        sta     1,s
+        lda     #0
+        shorta
+@noshadow:
 ; the page clear zeroes plane 1 of the text's tiles (the letters), 20 lines
 ; of the vertical blank; plane 0 (the shadow's holes) is set again in the nmi
 ; after it
@@ -411,15 +449,44 @@ FillPlane0:
         cmp     F_GIVEUP
         beq     @done
         jsr     Show
+        lda     F_SHOWN                 ; (its rows show sprites from now:
+        beq     @done                   ; the band is cleared of the game's
+        jsr     HideBand                ; already, before its own sprites)
         bra     @done
-@same:  lda     F_LOAD
+@same:  jsr     HideBand
+        lda     F_LOAD
         bne     @done                   ; its tiles are not in vram yet
-        jsr     HideBand
         jsr     Sprites
+        jsr     Shadow
+        bra     @kept
 @done:  ply
         plx
-@out:   plp
+@out:   lda     #0                      ; the game's buffer (no portrait)
+        sta     f:F_SHADOW
+        sta     f:F_SHADOW + 1
+        plp
         rtl
+@kept:  ply
+        plx
+        plp
+        rtl
+
+; the finished buffer into FACE_OAM (F_SHADOW clear while copying: an nmi
+; then sends the game's buffer, complete at this point of the loop)
+Shadow: longa
+        lda     #0
+        sta     f:F_SHADOW
+        phb
+        ldx     #$0200
+        ldy     #.loword(FACE_OAM)
+        lda     #$021f
+        mvn     #$7e, #^FACE_OAM
+        plb
+        lda     #F_SHADOW_ON
+        sta     f:F_SHADOW
+        lda     #0
+        shorta
+        rts
 .endproc
 
 ; ---------------------------------------------------------------------------

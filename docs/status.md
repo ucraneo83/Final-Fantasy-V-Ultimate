@@ -2034,3 +2034,26 @@ three bugs found and fixed:
 - Checked: the three scenes (hideout from the New Game state, the cabin
   and the deck from the side-quests save, with the original ROM's deck
   side by side), suite 16/16, make check.
+
+## Play-test: Faris's portrait in Tule (2026-12-19)
+- User: entering Tule (Faris goes for a drink) and leaving it (Faris won't
+  be left behind), brief corruption on Faris's portrait.
+- Reproduced from the New Game state after the ship scene (event 1094, the
+  full party) and Tule's events 69 and 70, every frame captured: on frames
+  the field loop ran late (the pirates walking into the pub) the nmi sent
+  the sprite buffer while the game was rebuilding it: the portrait's entries
+  were empty or held another sprite (the old man showed in the portrait).
+  Also, for two frames after the page opened, the portrait's lines were
+  unmasked while its tiles were still on the way: the old man walked inside
+  the window.
+- face_u.asm: while the portrait shows, the nmi sends FACE_OAM, a copy of
+  the finished buffer made at the end of the field loop ($7f:5b00, F_SHADOW
+  a word $a55a), and returns to TfrSprites' rts (exported TfrSpritesDone);
+  the same vertical blank as the game's send. HideBand runs from the frame
+  the portrait is placed.
+- Checked: both scenes every frame (the portrait identical in all of them;
+  the old man shows only while the window grows, as in the original, run
+  side by side), suite 16/16 with the opening renewed, make check.
+- Bovedia (user: "same rules as FF3 Ultimate"): release/README.txt,
+  release/TESTING.md and the ROM at the root of "Espacio de Prueba", a new
+  version at every change.
