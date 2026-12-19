@@ -22,7 +22,6 @@
 .if ULTIMATE
 .import CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU, DarkArtsMonsters
 .import CannonIndex, CannonShots, FinisherRows, OathMonsters
-.import AchEscape_ext
 .import PredictOutcome, PredictRate, PredictHPPower, PredictHPStatus, PredictPower
 .import PredictMsg, CondemnTimer, CondemnAnim
 BattleCmdProp           := CmdPropU
@@ -12172,9 +12171,6 @@ CheckEscaped:
         lda BattleOver
         and #$01		;escaped
         beq CheckVictory
-.if ::ULTIMATE
-        jsl AchEscape_ext		;achievements (ex/achieve.asm)
-.endif
         lda #$02		;escaped flag
         sta BattleData::EventFlags
         lda #$80		;??

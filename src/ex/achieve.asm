@@ -25,7 +25,7 @@
 
 .import CallC2, _c2b2bd, _c2c16a, _c2a16e, _c2a0f6, _c2a106, _c0e60e
 .import _c0f5b2, _c0f5b9, _c0f58b, LoadMenuTilemap, _c2a06b, AchTitleScriptU
-.export AchFieldFrame_ext, AchEval_ext, AchEscape_ext, Achieve_ext
+.export AchFieldFrame_ext, AchEval_ext, Achieve_ext
 
 ; jsr menu-bank routine r (CallC2), keeping every register
 .macro c2call r
@@ -51,7 +51,9 @@ ACH_B_ENUO      = $01
 ACH_B_OMEGA2    = $02
 ACH_B_NEOSHIN   = $04
 ACH_B_LETTER    = $08                   ; Neo Exdeath, no one dead
-ACH_B_ESCAPE    = $10                   ; escaped Exdeath's last battles
+ACH_B_ESCAPE    = $10                   ; walked away from the final battle
+ACH_B_PEND      = $20                   ; on the last floor after the scene
+                                        ; (cleared when the battle begins)
 
 ; work variables: spare bytes of the live page (not part of the saved data)
 ACH_VAR         = SAVE_EX_LIVE + $340
@@ -103,6 +105,7 @@ K_TABLETS       = 11
 K_WEAPONS       = 12
 K_CHESTS        = 13                    ; chest flags >= param
 K_SUB           = 14                    ; the submarine
+K_WALK          = 15                    ; walked away from the final battle
 
 .macro ach_rec kind, addr, param
         .byte   kind
@@ -250,7 +253,7 @@ AchTbl:
         ach_kind K_MASTER, J_ORACLE             ; 75
         ach_kind K_MASTER, J_GLADIATOR          ; 76
         ach_kind K_MASTER, J_CANNON             ; 77
-        ach_boss ACH_B_ESCAPE                   ; 78
+        ach_kind K_WALK, 0                      ; 78
         ach_level 0, 75                         ; 79
         ach_level 1, 75                         ; 80
         ach_level 2, 75                         ; 81
@@ -272,7 +275,7 @@ AchTbl:
 AchKindTbl:
         .addr   AchNo, AchKFlag, AchKLevel, AchKGil, AchKGe16, AchKKills
         .addr   AchKBest, AchKMaster, AchKAllJobs, AchKKrile, AchKMap
-        .addr   AchKTablets, AchKWeapons, AchKChests, AchKSub
+        .addr   AchKTablets, AchKWeapons, AchKChests, AchKSub, AchKWalk
 
 ; the twelve legendary weapons (Sealed Castle Kuza, events 1585-1596):
 ; items 21, 11, 12, 31, 39, 47, 69, 78, 61, 55, 74, 81
@@ -822,31 +825,64 @@ AchKill:
 @done:  pla
         rts
 
-; [ battle: the party escaped (CheckEscaped); Exdeath's last battles count ]
-.a8
-AchEscape_ext:
-        php
-        longai
-        pha
-        phx
-        ldx     #7 * 2
-:       lda     f:$7e4020,x             ; BattleMonsterID
-        cmp     #MON_EXDEATH
-        beq     @hit
-        cmp     #MON_NEO_EXDEATH
-        beq     @hit
-        dex2
-        bpl     :-
-        bra     @done
-@hit:   shorta
+; [ K_WALK: "You escaped from the final battle" (its turn in the field's
+;   round, one achievement a frame: about every 1.6 s, as the others) ]
+
+; as the old Steam version (2015, the 2013 mobile game's port): the party
+; leaves the final area after Exdeath's tree scene and gets back to the
+; world map without fighting him (the battle itself cannot be fled). The
+; last floor (map 509) with flag $19F (event 1827's last command: the scene
+; seen) marks it; a world map (0-4) then gives the achievement. The final
+; battle's start clears the mark (ClearSnap_ext: the ending shows world
+; maps). Kept in the save block, so a save in the Rift keeps it.
+AR_FLAG         = $19f
+AR_LAST_FLOOR   = 509
+.a16
+AchWalkAway:
+        lda     f:$7e0ad6               ; map
+        and     #$03ff
+        cmp     #AR_LAST_FLOOR
+        bne     @away
+        lda     f:$7e0a14 + AR_FLAG / 8
+        and     #1 << (AR_FLAG & 7)
+        beq     @done
+        shorta
         lda     f:ACH_BOSS
-        ora     #ACH_B_ESCAPE
+        ora     #ACH_B_PEND
         sta     f:ACH_BOSS
         longa
-@done:  plx
+        rts
+@away:  cmp     #5
+        bcs     @done                   ; not a world map
+        shorta
+        lda     f:ACH_BOSS
+        bit     #ACH_B_PEND
+        beq     :+
+        and     #<~ACH_B_PEND
+        ora     #ACH_B_ESCAPE
+        sta     f:ACH_BOSS
+:       longa
+@done:  rts
+
+AchKWalk:
+        jsr     AchWalkAway
+        lda     f:ACH_BOSS
+        and     #ACH_B_ESCAPE
+        beq     :+
+        sec
+        rts
+:       clc
+        rts
+
+; [ the final battle begins (ClearSnap_ext): no walking away after it ]
+.a8
+AchFinalBattle:
+        pha                             ; (a: the battle, kept for the caller)
+        lda     f:ACH_BOSS
+        and     #<~ACH_B_PEND
+        sta     f:ACH_BOSS
         pla
-        plp
-        rtl
+        rts
 
 ; ---------------------------------------------------------------------------
 

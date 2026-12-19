@@ -1925,3 +1925,23 @@ three bugs found and fixed:
 - The escape achievement ("You escaped from the final battle", 78): the
   final battle says "Can't escape!" as the SNES game and Advance do, so it
   cannot be earned as things are. Left for the user to decide.
+
+## R5: "You escaped from the final battle" as the old Steam version (2026-12-18)
+- User: the achievement list is the 2013 mobile game's (the old Steam
+  version, 2015), not the Pixel Remaster. There the final battle cannot be
+  fled either ("Can't escape!", as here); players earn it by leaving the
+  final area after Exdeath's tree scene and getting back to the world map
+  (walking down the Rift's floors, then a teleport), not by fighting him
+  (Steam community thread "Forget Something? Achievement", 2015).
+- ex/achieve.asm: the battle escape hook is gone (battle-main.asm's
+  CheckEscaped as the SNES again). AchWalkAway (every field frame): on the
+  last floor (map 509) with flag $19F (event 1827's last command: the scene
+  seen) a mark is set ($20 in the save block's byte $1D); on a world map
+  (0-4) the mark gives the achievement ($10). The final battle's start
+  (ClearSnap_ext, battle 58) clears the mark, since the ending shows world
+  maps. In the save block, so a save in the Rift keeps it.
+- Tested from w3_rift_end with the maxed party: the scene, then down from
+  the tree and through the floor's exit to map 508 (the mark set when the
+  scene ended), a warp to the world map: the achievement. The whole
+  ending played to "The End": the mark set after the scene, cleared at
+  the battle, the achievement never given.

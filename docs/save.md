@@ -50,7 +50,7 @@ addressing; $31:6400 + slot x $400: each slot's copy (load/save copy it).
 | $02 | 1 | flags: $01 the game was cleared (ex/clear_save.asm; the file shows a star) |
 | $10 | 12 | achievements unlocked: bit n = achievement n (ex/achieve.asm) |
 | $1C | 1 | achievements: tablets seen (bits 0-3) |
-| $1D | 1 | achievements from battle: Enuo $01, Omega Mk.II $02, Neo Shinryu $04, Neo Exdeath with no one dead $08, escaped Exdeath $10 |
+| $1D | 1 | achievements from battle: Enuo $01, Omega Mk.II $02, Neo Shinryu $04, Neo Exdeath with no one dead $08, walked away from the final battle $10 (the last floor after the tree scene, then a world map); $20 marks the last floor seen after the scene, cleared when the final battle begins |
 | $1E | 2 | achievements: legendary weapons seen (bits 0-11) |
 | $40 | 646 | bestiary kills, u16 per entry (323) |
 | $300 | 64 | not saved data: the Bestiary's and the Achievements' work variables |

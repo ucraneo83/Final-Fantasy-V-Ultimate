@@ -49,6 +49,7 @@ ClearSnap_ext:
         shorta
         cmp     #CLR_BATTLE
         bne     @done
+        jsr     AchFinalBattle          ; (achieve.asm)
         longai
         pha
         phx
