@@ -27,6 +27,9 @@
 --         the field main loop (loop) runs, call the event battle routine
 --         (routine, _c0bde6) with A = event battle index; it returns to the loop
 -- VDUMP   1: at END also write vram.bin, wram.bin, cgram.bin and ppu.txt (SNES)
+-- GUARD   "lo-hi,..." (hex, SNES bus): writes into each range logged once per
+--         writer pc ("guard lo-hi pc=... addr=... f=..."), from GFROM (frame);
+--         GBUCKET n: once per pc every n frames instead (SNES)
 -- RAMUSE  frame: access counters restart there; at END OUT/ramuse.txt lists
 --         the work RAM ranges (16+ bytes) never read or written since (SNES)
 -- FIELD   "frame:action;action;..." (SNES) story-warp actions, done in order at
@@ -126,6 +129,24 @@ for _, e in ipairs(split(env("WRITES", ""), ",")) do
     local st = emu.getState()
     log(string.format("f%05d write %06X=%02X pc=%02X%04X", frame, addr, value, st["cpu.k"], st["cpu.pc"]))
   end, emu.callbackType.write, wa, wa, emu.cpuType.snes)
+end
+
+-- GUARD: every writer of each range, once per pc
+for _, e in ipairs(split(env("GUARD", ""), ",")) do
+  local lo, hi = e:match("(%x+)-(%x+)")
+  lo, hi = tonumber(lo, 16), tonumber(hi, 16)
+  local seen = {}
+  local gfrom = tonumber(env("GFROM", "0"))
+  local gbucket = tonumber(env("GBUCKET", "0"))
+  emu.addMemoryCallback(function(addr, value)
+    if frame < gfrom then return end
+    local st = emu.getState()
+    local pc = (st["cpu.k"] << 16) | st["cpu.pc"]
+    local key = pc * 65536 + (gbucket > 0 and frame // gbucket or 0)
+    if seen[key] then return end
+    seen[key] = true
+    log(string.format("guard %06X-%06X pc=%06X addr=%06X f=%d", lo, hi, pc, addr, frame))
+  end, emu.callbackType.write, lo, hi, emu.cpuType.snes)
 end
 
 -- VWRITES "addr,..." (hex, SNES vram byte address): writes logged with the

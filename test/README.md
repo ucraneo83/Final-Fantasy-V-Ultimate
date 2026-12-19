@@ -62,6 +62,15 @@ logged as CRASH) and the live map index (0 = came back to the world map).
 The addresses are in `rom/ff5-ult.dbg` (`FieldLoop`, `LoadMapNoFade`,
 `EntranceTriggerPtrs`). Run several jobs with different `MAPS` ranges.
 
+## Who writes a RAM range (R1c)
+
+`GUARD="lo-hi,..."` (hex, SNES bus) makes test/probe.lua log every writer of
+each range: `guard lo-hi pc=... addr=... f=...`, once per pc (`GBUCKET=n`:
+again every n frames). It passes through test/regress.py to every case.
+`python3 test/guard_report.py <logs or directories>` names each pc by its
+routine and segment. Large ranges slow the emulator a lot (a whole ending
+with $7F:0000-$54FF guarded ran at a third of the usual speed).
+
 ## Exit sweep (R2)
 
 `test/exit_sweep.lua` steps onto map exits for real: for each line of the

@@ -1984,3 +1984,14 @@ three bugs found and fixed:
   loop's first check); exits are matched on every completed step (StartMove
   clears the arrival flag $59), and an event trigger on the same tile runs
   first.
+
+## R1c: who writes Ultimate's RAM and SRAM (2026-12-19)
+- test/probe.lua GUARD (with GBUCKET), test/guard_report.py; the table is in
+  docs/save.md. Runs: the 16 suite cases and the whole ending.
+- Found: no other code writes Ultimate's persistent data ($7E:FF40-$FFFF,
+  the SRAM blocks); during battles only Ultimate's battle code writes the
+  battle text's $7F:0000-$54FF; the credits scenes' $7F:0100-$03FF is
+  written by the staff roll only after the last scene. Areas shared by
+  context (the menus' $7E:E000-$FF3F with the battle's graphics, the
+  dialogue state with the field's ram clears) start over when used.
+- No fault found; nothing to move.
