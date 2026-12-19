@@ -31,6 +31,8 @@ CLR_END_JOY     = $317b05               ; buttons down last frame
 CLR_MODE_SAVE   = $c1e1                 ; the next screen: the save screen
 CLR_MODE_LEAVE  = $c1e2                 ; the main menu next: leave the menu
 CLR_BATTLE      = 58
+CLR_START_X     = 30                    ; map 509 (event 1924 at 30,18:
+CLR_START_Y     = 22                    ; two steps up start the battle)
 CLR_TMP         = $317b06
 CLR_STAR        = $84                   ; * (the 8x8 font)                    ; event battle: Exdeath (the last)
 
@@ -57,6 +59,12 @@ ClearSnap_ext:
         lda     #CLR_SNAP_SIZE - 1
         mvn     #$7e, #^CLR_SNAP
         plb
+        lda     #CLR_START_X | CLR_START_Y << 8 ; the file starts on the last
+        sta     f:CLR_SNAP + $0ad8 - $0500 ; floor, below the trigger of the
+                                        ; last battle (the event moved the
+                                        ; party onto a tile that is a map exit
+                                        ; to the field loop: a loaded file
+                                        ; went out to the world map)
         lda     #SAVE_EX_MAGIC_VALUE
         sta     f:CLR_SNAP_MAGIC
         shorta
@@ -195,7 +203,7 @@ ClearSaveShow_ext:
 ; ---------------------------------------------------------------------------
 
 ; [ load/save screen: slot $f6 (menu dp) cleared the game: a star after the
-;   name (Advance: after "File"), column 8 of its name row (layer 1 buffer
+;   name (Advance: after "File"), right after the name (layer 1 buffer
 ;   $7e4000, row 8 + 6 x slot) ]
 .a16
 ClearStar:
@@ -221,8 +229,24 @@ ClearStar:
         clc
         adc     #8                      ; the name row
         asl6                            ; x $40
+        sta     f:CLR_TMP
+        ldx     #0                      ; the name shown (dp $f0-$f5): the
+:       lda     $f0,x                   ; star in its first blank, drawn with
+        and     #$00ff                  ; it as one run ("Bartz*"; a star in
+        cmp     #$00ff                  ; the buffer's blank cells after the
+        beq     @inname                 ; name was blanked as old text)
+        inx
+        cpx     #6
+        bne     :-
+        lda     f:CLR_TMP               ; six letters: after the name field
         tax
         lda     #$1000 | CLR_STAR
-        sta     f:$7e4000 + 7 * 2,x
+        sta     f:$7e4000 + 8 * 2,x
+        bra     @done
+@inname:
+        shorta
+        lda     #CLR_STAR
+        sta     $f0,x
+        longa
 @done:  plx
         rts

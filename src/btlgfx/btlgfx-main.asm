@@ -59,6 +59,7 @@ SpellListFlags = $2f3c
 .import BtlLabelTiles
 SchoolProp := SchoolPropU
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
+.import ProphecyEn
 BTLNAME_ITEM    = 0                     ; kinds of BtlGetName_ext (ex-main.asm)
 BTLNAME_ATTACK  = 1
 BTLNAME_JOB     = 2
@@ -34340,6 +34341,12 @@ _c1f7b7:
 ; [  ]
 
 _c1f7f1:
+.if ULTIMATE
+        phx                             ; english: centred by its pixels
+        jsl     ProphecyCentre_ext
+        plx
+        rts
+.else
 @f7f1:  phx
         stz     $74
         ldx     $bca0
@@ -34375,6 +34382,7 @@ _c1f7f1:
         sta     $f507
         plx
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -34385,6 +34393,8 @@ _c1f82b:
         sta     $dbf1
 .if LANG_EN
         ldx     #$73a0                  ; crystal prophecy text
+.elseif ULTIMATE
+        ldx     #near ProphecyEn        ; english (battle_text_en.asm)
 .else
         ldx     #near _d0e340
 .endif
@@ -34415,7 +34425,11 @@ _c1f82b:
         bne     @f843
         ldx     $f9df
         stx     $bca0
+.if ULTIMATE
+        lda     #^ProphecyEn
+.else
         lda     #^_d0e340
+.endif
         sta     $bca2
         jsr     _c1f7f1
         jsr     _c12971       ; draw big text string
@@ -37694,6 +37708,52 @@ HEAD_INFO       = 1362
 
 .a8
 .i16
+
+; [ the crystal prophecy: $f507 = start pixel of the line at [$bca0] ]
+; (_c1f7f1: the japanese counted 13 pixels a letter, 16 to the line)
+ProphecyCentre_ext:
+        php
+        longa
+        lda     $bca0
+        sta     $70
+        shorta
+        lda     $bca2
+        sta     $72
+        stz     $74                     ; width
+        stz     $75
+        ldy     #0
+@loop:  lda     [$70],y
+        beq     @end
+        cmp     #$01
+        beq     @end
+        cmp     #$20
+        bcs     :+
+        iny                             ; an escape and its byte
+        iny
+        bra     @loop
+:       longa
+        and     #$00ff
+        tax
+        lda     f:DlgFontWidth - $20,x
+        and     #$00ff
+        clc
+        adc     $74
+        sta     $74
+        shorta
+        iny
+        bra     @loop
+@end:   longa
+        lda     #208
+        sec
+        sbc     $74
+        bcs     :+
+        lda     #0
+:       lsr
+        shorta
+        sta     $f507
+        plp
+        rtl
+
 BattleBGU_ext:
         longa
         lda     $04f0

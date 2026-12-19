@@ -17,7 +17,7 @@
 .export DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .export DlgFlush_ext, DlgNmiUndo_ext
 .export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs, BtlGetName_ext
-.export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext
+.export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext, ProphecyEn
 .export DlgFontGfx, DlgFontWidth
 .export PlayMovie_ext
 .export BestKill_ext
@@ -865,7 +865,6 @@ OldPreviewName_ext:
         php
         longai
         phx
-        jsr     ClearStar               ; cleared game: a star (clear_save.asm)
         txa
         clc
         adc     #$0600
@@ -890,6 +889,7 @@ OldPreviewName_ext:
         ldx     #$01f0                  ; the name shown (menu dp $f0)
         jsr     RenameOld
         plx
+        jsr     ClearStar               ; cleared game: a star (clear_save.asm)
         plp
         rtl
 

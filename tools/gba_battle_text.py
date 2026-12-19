@@ -12,6 +12,11 @@ Variables: GBA {0C0}-{0C2} -> $10 n (number n of the message), {0C3} -> $12
 (ability), {0B3} -> $16 (Bartz), {0C7} -> em dash. The battle window shows
 one line: a GBA line break becomes a space.
 
+ProphecyEn: the crystal prophecy that scrolls over the stars after the last
+battle (btlgfx _c1f82b, 40 lines of one string each, $01 between them, $00
+at the end): Advance's texts 3149-3157, a GBA line break a new line, blank
+lines where the Japanese text has them.
+
 Usage: python3 -I gba_battle_text.py <gba> <out.asm>
 """
 import os
@@ -52,6 +57,42 @@ def main():
                 data = data[:-1]
             out.append(f"{label}_{i}:")
             out.append("        .byte   " + ",".join(f"${b:02x}" for b in bytes(data) + b"\x00"))
+    # the crystal prophecy: Advance's lines put where the Japanese text has
+    # its lines (the 40 lines scroll through a ring of 16: a line put where
+    # the Japanese has a blank shows again, dimmed, 13-15 lines later)
+    sp = ff5u_charmap.FIXED[" "]
+
+    def gl(t):
+        lines, cur = [], []
+        for c in gba_text.codes(g, ptrs[t]):
+            if c == 0x8E:
+                lines.append(cur)
+                cur = []
+            elif c < 0x8D:
+                cur.append(gc[c])
+            elif c == 0xC7:
+                cur.append(ff5u_charmap.EM_DASH)
+        out_ = []
+        for ln in lines + [cur]:
+            while ln and ln[-1] == sp:
+                ln = ln[:-1]
+            out_.append(ln)
+        return out_
+    sp = ff5u_charmap.FIXED[" "]
+    p2 = gl(3150)                        # 4 lines -> 3: the first two joined
+    p2 = [p2[0] + [sp] + p2[1]] + p2[2:]
+    place = {1: gl(3149), 4: p2, 13: gl(3152), 15: gl(3153), 17: gl(3154),
+             19: gl(3155), 22: gl(3156), 28: gl(3157)}
+    lines = [[] for _ in range(40)]
+    for at, para in place.items():
+        for k, ln in enumerate(para):
+            assert not lines[at + k], at
+            lines[at + k] = ln
+    data = bytearray()
+    for k, ln in enumerate(lines):
+        data += bytes(ln) + (b"\x01" if k < 39 else b"\x00")
+    out.append("ProphecyEn:")
+    out.append("        .byte   " + ",".join(f"${b:02x}" for b in data))
     open(sys.argv[2], "w").write("\n".join(out) + "\n")
 
 

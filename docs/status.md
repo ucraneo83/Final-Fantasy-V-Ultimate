@@ -1812,3 +1812,71 @@ three bugs found and fixed:
 - Seen: letters with their shadow on portrait and plain pages, pages
   clearing without leftovers (a frame every 12 over six pages), a yes/no
   question. Suite 15 of 16 with the opening's picture to renew, then 16.
+
+## R5: the endgame played (2026-12-18)
+- From w3_rift_end with the maxed party (GOD, WIN, X-Fight first): up the
+  last floor, the scene (Exdeath, the Void swallowing the towns, the Dawn
+  Warriors: "Dorgann: Now!", event 1827, $019F set), two steps up (event
+  1924: "Exdeath! You'd better get ready", battle 58), Exdeath ("NOOO!
+  WHY!?", "...forever!!!"), Neo Exdeath, the crystal prophecy over the
+  stars, the party in space, the epilogue's towns, the credits.
+- **The crystal prophecy after the last battle was garbage.** It scrolls
+  40 lines of one string over the stars (btlgfx _c1f82b, the big text
+  renderer, a ring of 16 lines). Ultimate drew the Japanese bytes
+  (_d0e340) with the English font. Advance has it as its texts 3149-3157
+  ("In the beginning, there was only the Void...", the four essences,
+  Hope, Courage, Care and devotion, the passion for knowledge, "light
+  will be born anew", "The four essences shall rise from the Void and
+  weave the light once again."). tools/gba_battle_text.py builds
+  ProphecyEn (battle_text_en.asm) with Advance's lines put on the
+  Japanese text's lines: a line where the Japanese has a blank showed up
+  again, dimmed, at the bottom when the ring came round (seen in a first
+  layout with the paragraphs one after the other). _c1f7f1 (its centring,
+  13 pixels a letter) is ProphecyCentre_ext in Ultimate: the pixel width
+  in the dialogue font, centred in 208. Bank C1 gave back the Japanese
+  routine's bytes for the call.
+- Compared with the original ROM (the same save, the same run, forced to
+  the last floor): the same scenes in the same order, the prophecy on the
+  same lines.
+- After the prophecy: the party in space, the epilogue (Tycoon, Walse,
+  Karnak, Bal, Lix, the Guardian Tree, "Lenna: Let's go!"), the staff roll
+  over the world (mode 7), the character scenes (each at level 99 with its
+  Learned: list), the stars, "The End".
+- **The cleared game's file went out to the world map when loaded.** The
+  file holds the save data kept when the last battle begins (ex/
+  clear_save.asm), and event 1924 had moved the party onto a tile of map
+  509 (30,16) whose property marks a map exit: the field loop's exit check
+  took the loaded party to the parent map (the world map, where the run's
+  save had been). ClearSnap_ext now puts the kept position at (30,22), two
+  steps below the battle's trigger (30,18). Tested with that file (the
+  position and its checksum set in the file): it loads on the last floor,
+  two steps up give "Exdeath! You'd better get ready" and the battle.
+- **The cleared file's star did not show.** The star ('*', code $84) was
+  put in the buffer after the name field, where the proportional menu
+  (vwf_menu.asm WriteCells) blanks the cells of a name's field that hold
+  menu letters as old text ($84 is a letter code there). It now goes into
+  the name itself (dp $f0-$f5, its first blank), so the name and the star
+  are one run: "Bartz*"; a six-letter name gets it after the field.
+  ClearStar is called after the old-save name conversion, not before.
+- Tested: from "The End" a press fades out to the save screen; file 4
+  saved (overwrite, Yes); the file's extended block has its magic and the
+  cleared flag; B leaves for the title; the load screen shows "Bartz*";
+  the save screen too.
+- Seen, not changed: the character scenes of the credits show the short
+  8x8 names ("LV99-Freelner", "Barehndd", "Two-Hndd", "Dual-Wld",
+  "Phrmclgy"); their backgrounds are drawn as the Japanese build draws
+  them.
+- **No battle achievement was ever given.** ex/achieve.asm compared the
+  dying monster's id (AchKill, from BestKill_ext) with name ids (Enuo 401,
+  Omega Mk.II 397, Neo Shinryu 398) and with Neo Exdeath's first slot
+  (334), which never dies: the battle ends when its four parts ($16B-$16E)
+  are dead. Traced the kills: Omega Mk.II $182, Neo Shinryu's body $185,
+  Enuo's second form $18F, Neo Exdeath's parts. Now those ids; "Neo
+  Exdeath with no one dead" when the last of the four parts dies and no
+  party member is dead. Tested on each fight (the bits of SAVE_EX_LIVE +
+  $1D: $02, $04, $01, $08). The escape one still checks the battle's slots
+  for Exdeath and Neo Exdeath (not tested: an escape from the last battle).
+- Harness: a savestate holds the battery save, so a test of the cleared
+  game's file needs a run that passes the last battle's start (its data
+  is kept in the battery save then); the .srm file is written when the run
+  ends.

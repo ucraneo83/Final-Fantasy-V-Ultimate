@@ -68,17 +68,20 @@ ACH_ROW         = ACH_VAR + 18          ; 0-8
 ACH_CELL        = ACH_VAR + 20
 ACH_KEY         = ACH_VAR + 22
 ACH_MASK        = ACH_VAR + 24
+ACH_TMPX        = ACH_VAR + 26          ; battle: the dying monster's slot * 2
 ACH_SRAM0       = (^SAVE_EX_LIVE) << 16    ; the save block bank, offset 0
 
 ACH_ROWS        = 9                     ; a page
 ACH_CHESTS      = 270                   ; of the 336 chest flags (80%)
 
 ; monsters (FF5U ids) and bestiary entries
-MON_NEO_EXDEATH = 334
+MON_NEO_EXDEATH = 334                   ; (escape: its battle's first slot)
+MON_NEO_PART0   = $16b                  ; the four parts that die: the battle
+MON_NEO_PART3   = $16e                  ; ends with the last of them
 MON_EXDEATH     = 275                   ; the last battle's first form
-MON_ENUO        = 401
-MON_OMEGA2      = 397
-MON_NEO_SHINRYU = 398
+MON_ENUO        = $18f                  ; monster ids (not name ids, 401, 397,
+MON_OMEGA2      = $182                  ; 398, which these were: no kill ever
+MON_NEO_SHINRYU = $185                  ; matched); the ones that die (traced)
 BEST_NEO_EXDEATH = 313
 BEST_SHINRYU    = 311
 BEST_OMEGA      = 310
@@ -768,9 +771,32 @@ AchKill:
         bne     :+
         lda     #ACH_B_NEOSHIN
         bra     @set
-:       cmp     #MON_NEO_EXDEATH
-        bne     @done
-        phx
+:       cmp     #MON_NEO_PART0
+        bcc     @done
+        cmp     #MON_NEO_PART3 + 1
+        bcs     @done
+        phx                             ; x: the dying one's slot * 2
+        phy
+        txa
+        sta     f:ACH_TMPX
+        ldx     #7 * 2                  ; the other parts: all dead?
+@part:  txa
+        cmp     f:ACH_TMPX
+        beq     @nextp
+        lda     f:$7e4020,x             ; BattleMonsterID
+        cmp     #MON_NEO_PART0
+        bcc     @nextp
+        cmp     #MON_NEO_PART3 + 1
+        bcs     @nextp
+        txa
+        asl6                            ; slot * $80
+        tay
+        lda     $2200 + $1a,y           ; its status 1
+        and     #$0080
+        beq     @alive
+@nextp: dex2
+        bpl     @part
+        ply
         ldx     #0                      ; party status 1 ($80: dead)
 :       lda     f:$7e201a,x
         and     #$0080
@@ -784,6 +810,9 @@ AchKill:
         plx
         lda     #ACH_B_LETTER
         bra     @set
+@alive: ply
+        plx
+        bra     @done
 @dead:  plx
         bra     @done
 @set:   shorta
