@@ -75,7 +75,8 @@ F_MAGIC2_VALUE  = $3c
 
 FACE_COUNT      = 14
 FACE_SIZE       = 800
-FACE_X          = 20                    ; screen position: x
+FACE_X          = 28                    ; screen position: x (8 from the inner
+                                        ; edge, as Advance; text just after)
 FACE_DY         = 8                     ; lines below its rows' first line
 FACE_TILE       = $e0                   ; tile $1e0
 FACE_VRAM       = $7e00

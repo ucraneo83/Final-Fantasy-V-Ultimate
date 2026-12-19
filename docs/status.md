@@ -1945,3 +1945,15 @@ three bugs found and fixed:
   scene ended), a warp to the world map: the achievement. The whole
   ending played to "The End": the mark set after the scene, cleared at
   the battle, the achievement never given.
+
+## R3: the portrait 8 pixels further right (2026-12-18)
+- User: the portraits were too close to the left border. Measured against
+  Advance (its opening, Lenna): its portrait sits about 8 pixels inside the
+  window frame and the text starts just after it; ours touched the frame
+  and left a wide gap before the text. FACE_X 20 -> 28 (face_u.asm): the
+  same margin as Advance, the text where it was.
+- Also learned: the battle seeds its random numbers with the sum of ram
+  $0000-$07cf, the stack included, so a change that moves code in the
+  extension bank changes old return addresses there and so the opening
+  goblin's damage: the suite's opening pictures change with no change of
+  timing (the R3 portrait build's shift was that too).
