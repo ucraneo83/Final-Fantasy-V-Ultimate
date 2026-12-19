@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
 
-Build `06134908` (CRC32 of `rom/ff5-ult.sfc`), branch `ccr-33b53179-uxuwfv`.
+Build `38901BBA` (CRC32 of `rom/ff5-ult.sfc`), branch `ccr-33b53179-uxuwfv`.
 Built from your own ROMs (`vanilla/` Japanese 1.0, `vanilla_gba/ff5a.gba`):
 `make rip`, then `make ff5-ult`. `make check` must still report the original
 Japanese ROM (C1BC267D).

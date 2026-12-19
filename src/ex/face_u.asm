@@ -85,6 +85,22 @@ OAM_BUF         := $0200
 HDMA_OBJSEL     := $7f6abc              ; pointers of the sprites' mask setting
 OBJSEL_IN       = $6d6c                 ; ... inside the window ($bb)
 OBJSEL_OUT      = $6d7c                 ; ... outside ($33)
+; the portrait's rows: sprites unmasked, the colour window as inside ($b3;
+; $33 also dropped window 2 from colour maths: a map's translucent water or
+; night shade showed inside the window there). 16 bytes, one a line, in a
+; part of bank $7f the field never touches (test/probe.lua RAMUSE)
+FACE_SEL        = $5a00                 ; (bank $7f, the hdma's indirect bank)
+FACE_SEL_VALUE  = $b3
+; the sprite tiles the portrait takes ($1e0-$1ff), kept while it shows and
+; put back when it goes: some maps' objects use them (the pirate ship)
+FACE_SAVE       = $7f5700               ; 2 x 384 bytes
+F_SAVED         = $7f5a10               ; the map's tiles are in FACE_SAVE
+F_REST          = $7f5a11               ; the nmi puts them back
+F_PALMAP        = $7f5a14               ; word: the map its palette is of
+F_SAVEMAP       = $7f5a12               ; word: the map they are of (a map
+                                        ; loaded since has its own: an event
+                                        ; changes maps before the portrait
+                                        ; goes, Faris's cabin -> the deck)
 
 .segment "ex_text"
 
@@ -209,8 +225,23 @@ FaceGfx:
         sta     hMDMAEN
         lda     #$80
         sta     hVMAINC
-@tiles: lda     F_LOAD
+@tiles: lda     f:F_REST
+        beq     :+
+        jmp     Restore
+:       lda     F_LOAD
         beq     @done
+        lda     f:F_SAVED
+        beq     @save
+        longa                           ; saved on another map: this map's
+        lda     f:$7e0ad6               ; tiles are the ones to keep
+        cmp     f:F_SAVEMAP
+        beq     :+
+        lda     #0
+        shorta
+@save:  jmp     Save                    ; (this nmi; the tiles the next one)
+.a16
+:       lda     #0
+        shorta
         stz     F_LOAD
         lda     #$80
         sta     hVMAINC
@@ -243,6 +274,96 @@ FaceGfx:
         lda     #$01
         sta     hMDMAEN
 @done:  rtl
+
+; the map's sprite tiles into FACE_SAVE (vram reads: $2139/$213a)
+Save:   lda     #$80
+        sta     hVMAINC
+        stz     hMDMAEN
+        lda     #$81                    ; b -> a, two registers
+        sta     hDMA0::CTRL
+        lda     #$39
+        sta     hDMA0::HREG
+        lda     #^FACE_SAVE
+        sta     hDMA0::ADDR_B
+        longa
+        lda     #.loword(FACE_SAVE)
+        sta     hDMA0::ADDR
+        lda     #384
+        sta     hDMA0::SIZE
+        lda     #FACE_VRAM
+        sta     hVMADDL
+        lda     hRVMDATAL            ; (the prefetch: the first word)
+        lda     #FACE_VRAM
+        sta     hVMADDL
+        shorta
+        lda     #$01
+        sta     hMDMAEN
+        longa
+        lda     #.loword(FACE_SAVE) + 384
+        sta     hDMA0::ADDR
+        lda     #384
+        sta     hDMA0::SIZE
+        lda     #FACE_VRAM + $100
+        sta     hVMADDL
+        lda     hRVMDATAL
+        lda     #FACE_VRAM + $100
+        sta     hVMADDL
+        lda     f:$7e0ad6
+        sta     f:F_SAVEMAP
+        lda     #0
+        shorta
+        lda     #$01
+        sta     hMDMAEN
+        lda     #1
+        sta     f:F_SAVED
+        rtl
+
+; FACE_SAVE back into vram
+Restore:
+        lda     #0
+        sta     f:F_REST
+        sta     f:F_SAVED
+        longa
+        lda     f:$7e0ad6
+        cmp     f:F_SAVEMAP
+        beq     :+
+        lda     #0
+        shorta
+        rtl                             ; another map: its own tiles
+.a16
+:       lda     #0
+        shorta
+        lda     #$80
+        sta     hVMAINC
+        stz     hMDMAEN
+        lda     #$01
+        sta     hDMA0::CTRL
+        lda     #<hVMDATAL
+        sta     hDMA0::HREG
+        lda     #^FACE_SAVE
+        sta     hDMA0::ADDR_B
+        longa
+        lda     #.loword(FACE_SAVE)
+        sta     hDMA0::ADDR
+        lda     #384
+        sta     hDMA0::SIZE
+        lda     #FACE_VRAM
+        sta     hVMADDL
+        shorta
+        lda     #$01
+        sta     hMDMAEN
+        longa
+        lda     #.loword(FACE_SAVE) + 384
+        sta     hDMA0::ADDR
+        lda     #384
+        sta     hDMA0::SIZE
+        lda     #FACE_VRAM + $100
+        sta     hVMADDL
+        lda     #0
+        shorta
+        lda     #$01
+        sta     hMDMAEN
+        rtl
 .endproc
 
 ; plane 0 of the text's tiles: set in the words of planes 0/1 (8 a tile),
@@ -306,8 +427,11 @@ FillPlane0:
 ; [ take the portrait off ]
 
 .proc Hide
-        lda     F_SLOT                  ; the palette back
-        longa
+        longa                           ; the palette back, on the same map
+        lda     f:$7e0ad6               ; only (another map loaded its own:
+        cmp     f:F_PALMAP              ; the cabin's went over the deck's)
+        bne     @nopal
+        lda     F_SLOT
         and     #$0007
         asl5
         tax
@@ -319,6 +443,8 @@ FillPlane0:
         iny
         cpy     #32
         bne     :-
+@nopal: lda     #0
+        shorta
         longa                           ; its rows mask the sprites again
         ldx     F_ROWX
         lda     #OBJSEL_IN
@@ -329,6 +455,8 @@ FillPlane0:
         shorta
         jsr     HideBand                ; and its sprites off
         stz     F_SHOWN
+        lda     f:F_SAVED               ; the map's tiles back (a portrait
+        sta     f:F_REST                ; shown right after cancels it)
         rts
 .endproc
 
@@ -439,9 +567,18 @@ FillPlane0:
         lda     F_BAND
         asl4
         sta     F_BAND
+        ldx     #15
+        lda     #FACE_SEL_VALUE
+:       sta     f:$7f0000 + FACE_SEL,x
+        dex
+        bpl     :-
+        lda     #0
+        sta     f:F_REST
         longa
+        lda     f:$7e0ad6
+        sta     f:F_PALMAP
         ldx     F_ROWX
-        lda     #OBJSEL_OUT
+        lda     #FACE_SEL
         sta     f:HDMA_OBJSEL,x
         sta     f:HDMA_OBJSEL+3,x
         sta     f:HDMA_OBJSEL+6,x

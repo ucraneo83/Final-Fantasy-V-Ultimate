@@ -106,6 +106,24 @@ def event_triggers(g, m, ncond):
     return b"".join(r for r in recs if u16(r, 2) < ncond)
 
 
+# main characters' graphics ($4B-$51): bits 14-15 of the script word are
+# the 16-tile blocks the SNES loads for the object (0: all 4, 64 tiles).
+# Advance has no use for them and leaves them 0, so its records load 64
+# tiles where the SNES load 48: every later object's tiles move, and on the
+# pirate ship's deck (map 42) the tied-up party showed filler tiles. Its
+# records get the SNES's count of the same map's record with that script
+# and graphic (the maps Advance changed; its new records keep theirs).
+NPC_BLOCKS = {}
+
+
+def npc_blocks(snes):
+    for m, recs in enumerate(snes):
+        for i in range(0, len(recs), 7):
+            r = recs[i:i + 7]
+            if 0x4B <= r[2] <= 0x51:
+                NPC_BLOCKS[(m, u16(r, 0) & 0x3FFF, r[2])] = u16(r, 0) & 0xC000
+
+
 def npcs(g, m, nscript):
     d = bytearray(gba_offset_table(g, NPC_INDEX, m))
     out = bytearray()
@@ -116,6 +134,10 @@ def npcs(g, m, nscript):
             struct.pack_into("<H", r, 0, w & 0xC000 | NPC_STANDIN)
         elif npc_script_empty(g, w & 0x3FFF):
             continue        # Advance's hidden objects with empty scripts
+        w = u16(r, 0)
+        k = (m, w & 0x3FFF, r[2])
+        if w & 0xC000 == 0 and k in NPC_BLOCKS:
+            struct.pack_into("<H", r, 0, w | NPC_BLOCKS[k])
         out += r
     return bytes(out)
 
@@ -244,6 +266,7 @@ def main():
                                          lambda m: event_triggers(g, m, ncond)) +
                          [event_triggers(g, m, ncond) for m in new],
                          inc_header("event_trigger"))
+    npc_blocks(snes_records("npc_prop", 7))
     lines += write_table(outdir, "npc_prop", "NPCProp", 7,
                          snes_or_advance(snes_records("npc_prop", 7), g, NPC_INDEX, 7,
                                          lambda m: npcs(g, m, nscript)) +

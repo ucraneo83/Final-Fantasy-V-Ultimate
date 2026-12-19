@@ -2005,3 +2005,32 @@ three bugs found and fixed:
   step, the ladder by its real path, 6 shut by the story, 2 in the void).
 - docs/release.md: what is in it, what was checked, what to play-test,
   known gaps (R4 menu layouts, the Advance jobs' ending animation).
+
+## Play-test of RC1: three field bugs (2026-12-19)
+- User's pictures: (1) the pirates' hideout entrance: the map showed
+  through the top right of the dialogue window; (2) Faris's cabin at night:
+  the top of the window darker than the bottom; (3) the ship's deck: peach
+  blocks where the tied-up party should be.
+- (1) and (2): the portrait's three window rows pointed the window-mask
+  hdma (WOBJSEL) at the game's $33 bytes, which unmask the sprites but also
+  take window 2 off colour maths, so a map's translucent water or night
+  shade reached into the window there. face_u.asm now uses its own 16
+  bytes of $b3 (sprites unmasked, colour window as inside the window) at
+  $7f:5a00, a part of bank $7f the field never touches (RAMUSE: the
+  opening, field, battle, dialogue).
+- Also in face_u.asm: the palette the portrait borrows goes back only on the
+  same map (an event that changes maps before the portrait goes put the
+  cabin's palette over the deck's), and the sprite tiles it takes
+  ($1e0-$1ff) are kept at $7f:5700 and put back when it goes, unless a map
+  was loaded since (a busy map's objects can reach those tiles).
+- (3) was not the portraits: map 42 is one of the 7 SNES maps whose NPC
+  records Ultimate takes from Advance, and its first record (Faris,
+  graphic $4D) lost the SNES's bits 14-15 of the script word. For the main
+  characters' graphics ($4B-$51) they are the 16-tile blocks the field
+  loads (0: all 4); 64 tiles instead of 48 moved every later object, and
+  the tied-up party (its pose frames) drew filler tiles. tools/gba_maps.py
+  gives such records the bits of the same map's SNES record with that
+  script and graphic: map 42 is the SNES's again.
+- Checked: the three scenes (hideout from the New Game state, the cabin
+  and the deck from the side-quests save, with the original ROM's deck
+  side by side), suite 16/16, make check.
