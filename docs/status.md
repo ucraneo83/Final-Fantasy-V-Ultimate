@@ -1957,3 +1957,30 @@ three bugs found and fixed:
   extension bank changes old return addresses there and so the opening
   goblin's damage: the suite's opening pictures change with no change of
   timing (the R3 portrait build's shift was that too).
+
+## R2: the Sealed Temple's exits stepped on (2026-12-18)
+- test/exit_sweep.lua (with test/exit_list.py): from the Lethe Court state
+  (w3_lethe: Advance's NPC switches as a New Game sets them, given to old
+  saves since b2c47aa), every exit of maps 512-546 approached from its four
+  sides and stepped on: 86 exits.
+- 77 reached their map by a real step (10 frames held: 63; doors need the
+  button held while they open: 48 frames, 14 more).
+- The ladder of map 532 to map 533 did not move from a warp (a warp puts
+  the party on the layer the map loads with); by the real path it works:
+  533 -> 532 (25,22) -> down -> 533 (38,8).
+- Shut by the story, as Advance's script has them: the orb of map 530
+  (NPC 964/948: with flag $20B, beating the prisoner of the dungeons,
+  event 1991 warps to map 539; without it "a strong magical barrier
+  prevents it", seen), the barred gate of map 512 (30,25) (events 2086/
+  2087/2134 at 30,26), the statue warp of map 524 (events 2040-2043
+  around it), the figure in map 529's doorway (event 2089), the Crystal
+  Room's two doors on map 543 (events 2057/2058/2061/2135/2147: the
+  hordes and Enuo).
+- Map 544 (the hordes' crystal maze): its records at (13,6) and (40,29)
+  lie in the void (layer-1 tile 01, properties 0: a step there would go
+  to the parent map); the room's events (1979-1985, 2092, 2128-2131) move
+  the party themselves. Not a fault.
+- Learned: property byte 2 = 0 is "exit to the parent map" (the sub-map
+  loop's first check); exits are matched on every completed step (StartMove
+  clears the arrival flag $59), and an event trigger on the same tile runs
+  first.

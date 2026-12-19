@@ -62,6 +62,25 @@ logged as CRASH) and the live map index (0 = came back to the world map).
 The addresses are in `rom/ff5-ult.dbg` (`FieldLoop`, `LoadMapNoFade`,
 `EntranceTriggerPtrs`). Run several jobs with different `MAPS` ranges.
 
+## Exit sweep (R2)
+
+`test/exit_sweep.lua` steps onto map exits for real: for each line of the
+list the state is loaded, the party put next to an exit, a direction held
+for one step, and the map read 200 frames later.
+
+    python3 test/exit_list.py 512-546 > exits.txt     # after make rip
+    OUT=out LOAD=state.mss EXITS=exits.txt HOLD=48 \
+        FIELDLOOP=<FieldLoop hex> LOADMAP=<LoadMapNoFade hex> \
+        mesenh <home> rom/ff5-ult.sfc test/exit_sweep.lua 3000
+
+`out/exits.txt`: "tag map x y button dest got [ok]", one screenshot each.
+An exit counts as working when one of its four sides reaches it. Not every
+miss is a fault: a warp lands on the layer the map loads with (ladders and
+bridges need the real arrival, through the exit that leads there), a tile
+with property byte 2 = 0 sends the party to the parent map (map 4 under
+the sea, from the void around a map), and doors, orbs and gates opened by
+the story stay shut.
+
 ### FORCECALL (2026-12-09)
 
 `FORCECALL="frame:a:loop:routine;..."` (hex): at that frame, when the field
