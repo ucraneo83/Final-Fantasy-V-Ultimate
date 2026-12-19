@@ -1995,3 +1995,13 @@ three bugs found and fixed:
   context (the menus' $7E:E000-$FF3F with the battle's graphics, the
   dialogue state with the field's ram clears) start over when used.
 - No fault found; nothing to move.
+
+## R6: release candidate 1 (2026-12-19)
+- Build 06134908 (make check: the original ROM). Suite 16/16; event sweep
+  of Advance's 180 events: 166 clean, 14 ending inside another event, all
+  the sweep's A presses starting the next one (an NPC, the empty event
+  1242, the orb's barrier, the pit's flag, a neighbouring horde), no crash
+  and no stack past 8 levels; exit sweep of maps 512-546 as in R2 (77 by a
+  step, the ladder by its real path, 6 shut by the story, 2 in the void).
+- docs/release.md: what is in it, what was checked, what to play-test,
+  known gaps (R4 menu layouts, the Advance jobs' ending animation).

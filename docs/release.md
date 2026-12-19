@@ -1,0 +1,56 @@
+# Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
+
+Build `06134908` (CRC32 of `rom/ff5-ult.sfc`), branch `ccr-33b53179-uxuwfv`.
+Built from your own ROMs (`vanilla/` Japanese 1.0, `vanilla_gba/ff5a.gba`):
+`make rip`, then `make ff5-ult`. `make check` must still report the original
+Japanese ROM (C1BC267D).
+
+## What is in it
+
+- The SNES game with Advance's English script, names, menus and fonts,
+  proportional text in the field menus, battle windows and the ending.
+- Advance's content: the four jobs (Necromancer, Oracle, Cannoneer,
+  Gladiator) and their shards, the Sealed Temple, the Cloister of the Dead
+  and its rematches, Omega Mk.II, Neo Shinryu, Enuo, the hordes, Advance's
+  edits to the SNES events, its NPCs, chests and fortune tellers.
+- Advance's battle backgrounds, monster graphics, dialogue portraits and
+  the letter shadow; the Bestiary; 95 achievements (the 2013 mobile / old
+  Steam list); the cleared game's save (a star on the file).
+- The PSX movies through MSU-1 (needs the .msu/.pcm files and an MSU-1
+  emulator or cart).
+
+## Checked on this build
+
+- Regression suite (test/regress.py): 16 cases (opening, battles, every
+  field menu, save, load, battle timing).
+- Event sweep of Advance's 180 events (first frames of each, no crash).
+- Exit sweep of the Temple's 35 maps (test/exit_sweep.lua).
+- The whole ending, from the Rift's last floor to the cleared game's save.
+- RAM audit (docs/save.md): no other code writes Ultimate's saved data.
+
+## What to play-test
+
+1. A New Game through the opening (portraits, names, first battles).
+2. Menus: Item, Magic, Equip, Status, Job, Config, Bestiary, Achievements,
+   Save; shops and inns.
+3. Vehicles: chocobo, ship, airship, submarine (not covered by the tests).
+4. World 3: the sea floor and Lethe Court, the Sealed Temple in story order
+   (soften potion and statue, the prisoner, the orb, the hordes, Enuo), the
+   Cloister of the Dead, the superbosses.
+5. The ending and the cleared save; "Forget Something?" (leave the Rift
+   after Exdeath's tree scene and reach the world map).
+6. Movies with MSU-1, if you have the files.
+
+Please note the place (map or screen), what you did and what you saw; a
+screenshot or a save next to it helps most.
+
+## Known gaps
+
+- Menu layouts are the SNES ones with Advance's text, not Advance's own
+  layouts (plan step R4).
+- In the ending's character scenes Advance's four jobs open with the
+  Freelancer's animation (what Advance shows there is not known).
+- The Sealed Temple was tested event by event and exit by exit, not played
+  in story order in one go.
+- "Greyed weapon icons" from an earlier play-test: the screen is not known
+  yet.
