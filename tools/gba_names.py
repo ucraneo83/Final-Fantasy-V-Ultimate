@@ -324,6 +324,11 @@ def main():
     open(os.path.join(out, "credits_label.inc"), "w").write(
         "; the ending's \"Learned:\" label (tools/gba_names.py)\n        .byte   "
         + ",".join(f"${b:02x}" for b in lab) + "\n")
+    # the codes the ending's character scenes add to a magic level ("White
+    # L1", btlgfx/credits_vwf.asm)
+    open(os.path.join(out, "credits_codes.inc"), "w").write(
+        "; the ending's character scenes (tools/gba_names.py)\n"
+        f"CreditsCharSp = ${cc[' ']:02x}\nCreditsCharL = ${cc['L']:02x}\n")
 
 
 if __name__ == "__main__":

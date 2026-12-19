@@ -6942,10 +6942,16 @@ _c130e5:
 ; ---------------------------------------------------------------------------
 
 _c13112:
+.if ULTIMATE
+        jsl     CreditsJob_ext          ; the ending's scenes: the full job
+        bcs     @313e                   ; name (credits_vwf.asm)
+        nop
+.else
         phy
         ldy     #$0001
         lda     [$70],y
         ply
+.endif
         sta     $7e
         lda     #$08
         sta     $80
@@ -20568,8 +20574,13 @@ _c1906f:
 _c1931a:
 @931a:  jsr     _c19360
         jsr     _c12dac
+.if ULTIMATE
+        jsl     CreditsLine_ext         ; full names (credits_vwf.asm)
+        nop
+.else
         lda     $ff03
         and     #$1f
+.endif
         longa
         asl6
         clc
@@ -37756,10 +37767,10 @@ ProphecyCentre_ext:
 
 BattleBGU_ext:
         longa
-        lda     $04f0
-        cmp     #$01b1                  ; the ending's scenes (credits) use
-        bne     :+                      ; the SNES backgrounds: their layout
-        jmp     BBGSnes                 ; and tiles are not Advance's
+        lda     $3eef                   ; the ending's scenes (credits: the
+        and     #$0080                  ; four of battles $51-$54) use the
+        beq     :+                      ; SNES backgrounds: their layout and
+        jmp     BBGSnes                 ; tiles are not Advance's
 :       lda     $bca6
         lsr3
         sta     $70
@@ -38109,9 +38120,9 @@ BattleBGUAnim0_ext:
 BattleBGUAnim_ext:
         pha
         longa
-        lda     $04f0
-        cmp     #$01b1                  ; credits: no Advance art (above)
-        bne     :+
+        lda     $3eef                   ; credits: no Advance art (above)
+        and     #$0080
+        beq     :+
         shorta0
         pla
         rtl
@@ -38170,6 +38181,7 @@ SpellListEntry_ext:
         rtl
 
 .include "vwf_battle.asm"
+.include "credits_vwf.asm"
 
 ; ===========================================================================
 

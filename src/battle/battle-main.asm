@@ -3212,9 +3212,14 @@ Ret:        rts
 
 _1490:
         ldx AttackerOffset
+.if ::ULTIMATE
+        jsl CreditsJobAnim_ext		;Advance's jobs: Freelancer's
+        nop2
+.else
         clc
         lda CharStruct::Job,X
         adc #$30
+.endif
         jsr GFXCmdAbilityAnim
         lda #$7F	;null attack
         sta AtkType
@@ -28050,6 +28055,22 @@ MonsterNameHi_ext:
         shorta
         lda f:MonsterNameHiU,X
         plx
+        rtl
+
+; [ the ending's character scenes: the job's animation ($30 + job, x =
+;   AttackerOffset) ]
+; the SNES has 22 ($30-$45); Advance's jobs 22-25 ran past them into other
+; animations (Bartz as a Necromancer: a scrambled scene that did not end):
+; they get the Freelancer's (what Advance shows there is not known)
+.a8
+.i16
+CreditsJobAnim_ext:
+        lda CharStruct::Job,X
+        cmp #22
+        bcc :+
+        lda #21
+:       clc
+        adc #$30
         rtl
 
 ; [ btlgfx: A = targetting byte of the spell in battle list slot X ]

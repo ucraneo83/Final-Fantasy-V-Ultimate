@@ -1880,3 +1880,48 @@ three bugs found and fixed:
   game's file needs a run that passes the last battle's start (its data
   is kept in the battery save then); the .srm file is written when the run
   ends.
+
+## R5: the ending's character scenes (2026-12-18)
+- The four scenes are event battles $51-$54 (event 1749: Krile, Faris,
+  Lenna, Bartz), flag $80 of $3eef (the battle group's "credits" flag);
+  only $51 is group $01b1. They draw in the 8x8 font: the header on bg1
+  (name, "LV99-" and the job, HP, MP, EXP: _d0e169) and the learned
+  abilities scrolling up on bg3 (_c1931a, one item every 16 frames into a
+  ring of 32). The names were the short 8-letter ones ("LV99-Freelner",
+  "Barehndd", "Phrmclgy", "Summn" and an "L" and a digit).
+- btlgfx/credits_vwf.asm: each ability and the job get the full name
+  (BtlGetName_ext) drawn in the GBA menu font (letters colour 3, shadow
+  colour 1: the 8x8 font's white and black):
+  - an ability: 11 tiles from column 21 (where the 8x8 name was), bg3 tiles
+    512+, 16 a ring slot (vram $5000-$57ff: past the 32x64 bg3 tilemap,
+    empty in these scenes); a magic level as "White L6", "Summon L5";
+  - the job: bg1 tiles $41-$4e (codes the 8x8 font leaves blank).
+  The tiles go through the battle's queued vram copy ($d0d6, the nmi's
+  _c1fd9c), the cells into $bcb1 as the 8x8 text's. Two hooks in bank C1,
+  same sizes: _c1931a's "lda $ff03 / and #$1f" and the start of _c13112
+  (the job escape; only with the credits flag).
+- Ram: bank $7f $0100-$03ff, measured untouched through a whole scene
+  (test/probe.lua RAMUSE). A first try at $7f $4000 blacked the scene:
+  that area is used there.
+- Learned: the battle graphics code does 16-bit maths with the high byte
+  of a left from before (the newline escape, the line's vram address): a
+  hook must return with it 0.
+- **Backgrounds**: BattleBGU_ext and BattleBGUAnim_ext tested group $01b1,
+  so the first three scenes got Advance's battle art in the credits'
+  layout: scrambled tiles behind Krile, Faris and Lenna. Both test the
+  credits flag now: Krile in the forest, Lenna in the library, as the
+  Japanese ROM (run to "The End" side by side).
+- **Advance's jobs in the scenes**: each scene starts with the job's
+  animation (command $54: ability animation $30 + job, 22 of them). Jobs
+  22-25 ran past them: Bartz as a Necromancer got a scrambled forest with
+  a winged sprite that had not ended by frame 111000. CreditsJobAnim_ext
+  gives them the Freelancer's ($45). What Advance shows for its four jobs
+  there is not known (its ending was not reached).
+- Seen: Lenna as Freelancer and as Mystic Knight (forced scene), the list
+  from Guard to Sprint (Equip Shields, Find Passages, Pharmacology, White
+  L6, Summon L5, Red L3), "Learned: 116" after it; the whole ending with
+  Bartz Necromancer, Lenna Mystic Knight, Krile Beastmaster, Faris
+  Cannoneer.
+- The escape achievement ("You escaped from the final battle", 78): the
+  final battle says "Can't escape!" as the SNES game and Advance do, so it
+  cannot be earned as things are. Left for the user to decide.
