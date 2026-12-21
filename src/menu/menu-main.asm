@@ -727,8 +727,13 @@ _a466:  jsr _c2e4df     ; get pointer to current cursor data
 ; [ menu state $10: move cursor left ]
 
 _c2a46e:
+.if ULTIMATE
+_a46e:  jsl LoadLeft_ext        ; (ex/extra.asm: the load screen's title row)
+        nop2
+.else
 _a46e:  jsr _c2e4df     ; get pointer to current cursor data
         lda $7606,x
+.endif
         bra _c2a47c
 
 ; ---------------------------------------------------------------------------
@@ -736,8 +741,13 @@ _a46e:  jsr _c2e4df     ; get pointer to current cursor data
 ; [ menu state $10: move cursor right ]
 
 _c2a476:
+.if ULTIMATE
+        jsl LoadRight_ext
+        nop2
+.else
         jsr _c2e4df     ; get pointer to current cursor data
         lda $7607,x
+.endif
 
 _c2a47c:
         pea $7e7e
@@ -4077,14 +4087,22 @@ _c2bd47:
         sta $2d13
         lda #$05
         jmp _c2a47c
-@bd90:  stz $62
+@bd90:
+.if ULTIMATE
+        jml LoadNewGame_ext     ; (ex/extra.asm) Extra, or back here
+.else
+        stz $62
         longa
+.endif
         stz $39
         jsr _c2a1f0     ; init config settings
         jsr _c2ff7d     ; update joypad config
         jmp CommonReturn     ; exit menu
 @bd9f:  jsr _c2e0c0     ; play sound effect (error)
         jmp _c2a4f0
+.if ULTIMATE
+LoadNewGameC2 = @bd90 + 4               ; (after the jml: the New Game)
+.endif
 
 _c2bda5:
         longa
@@ -12956,9 +12974,11 @@ _faf0:  phb
 .import Bestiary_ext
 .export NameRedrawU
 .import NameDefault_ext
-.export _c2a030, _c2e0c0, _c2a4f0, _c0f402, _c2f810, _c2f71c, _c2d447, _c2faf0
+.export _c2a030, _c2e0c0, _c2e0a8, _c2e0b0, _c2e0b8, _c2a4f0, _c0f402, _c2f810, _c2f71c, _c2d447, _c2faf0
 .import CfgFrame_ext, WinColor_ext
 .import Music_ext
+.import LoadLeft_ext, LoadRight_ext, LoadNewGame_ext, ExtraReturn_ext
+.export LoadNewGameC2
 .import ClearSaveShow_ext
 .export CallC2, _c2b2bd, _c2c16a, _c2a16e, _c2a0f6, _c2a106, _c0e60e
 .export _c0f5b2, _c0f5b9, _c0f58b, LoadMenuTilemap, _c2a06b
@@ -12987,10 +13007,9 @@ CallC2:                         ; jsl here: jsr to the menu-bank routine
         jmp ($01c7)
 @ret:   rtl
 BestReturnC2:                   ; back to Config (as leaving a screen: fade out,
-        sep #$20                ; nmi off, then the screen shown again)
-        jsr _c2b2bd
-        lda #$09
-        jmp _c2a06b
+        sep #$20                ; nmi off, then the screen shown again), or to
+        jsr _c2b2bd             ; the load screen's Extra (ex/extra.asm)
+        jml ExtraReturn_ext
 .endif
 
 ; [ menu nmi ]
@@ -15513,7 +15532,11 @@ _c3a978:
 ; c3/a9aa
 _c3a9aa:
         .word   $0038
+.if ULTIMATE
+        .byte   $17,$09,$28,$10,$00,$01,$00,$00
+.else
         .byte   $17,$09,$00,$10,$00,$01,$00,$00
+.endif
         .byte   $17,$05,$00,$32,$00,$02,$01,$01
         .byte   $17,$06,$00,$5e,$01,$03,$02,$02
         .byte   $17,$07,$00,$8a,$02,$04,$03,$03
@@ -15558,7 +15581,9 @@ _c3aa38:
         .byte   $20,$06,$68,$5e,$04,$06,$0e,$0d
         .byte   $20,$07,$68,$6a,$05,$07,$0e,$0d
         .byte   $20,$08,$68,$76,$06,$0a,$0e,$0d
-        .byte   $20,$09,$68,$8e,$0a,$09,$0e,$0d ; Bestiary (row 9)
+        .byte   $20,$09,$68,$8e,$0a,$08,$0e,$0d ; Bestiary (row 9, the last:
+                                        ; the Music Player is in the load
+                                        ; screen's Extra, ex/extra.asm)
         .byte   $20,$0a,$68,$9a,$08,$09,$0e,$0d ; Music Player (row 10)
         .byte   $20,$0b,$68,$82,$07,$08,$0e,$0d ; Window Color (row 8, one row)
         .byte   $20,$0c,$68,$82,$0b,$0b,$0e,$0d ; (G, B: not reached)
@@ -16557,7 +16582,11 @@ _c3b536:
 _c3b56a:
         .byte   $01,$00,$00
         .byte   $06,$02,$00,$01,$01,$1e,$05
+.if ULTIMATE
+        .byte   $04,$5b,$00,$07,$03,$00 ; "New Game" and "Extra" (menu text 91)
+.else
         .byte   $04,$5b,$00,$0d,$03,$00
+.endif
         .byte   $02,$ff,$00,$02,$07,$1c,$16
         .byte   $03,$0e,$00,$01,$06,$1e,$06
         .byte   $03,$0e,$00,$01,$0c,$1e,$06
@@ -16659,7 +16688,6 @@ _c3b66e:
         .byte   $04,$68,$00,$04,$14,$00         ; Auto-Dash
         .byte   $04,$6c,$00,$04,$16,$00         ; Window Color
         .byte   $04,$69,$00,$04,$18,$00         ; Bestiary
-        .byte   $04,$8b,$00,$04,$1a,$00         ; Music Player (label 139)
         .byte   $00
 .else
         .byte   $01,$00,$00
@@ -16705,7 +16733,6 @@ _c3b66e:
 .endif
 .if ULTIMATE
         .byte   $04,$69,$00,$04,$1c,$00  ; Bestiary (row 11)
-        .byte   $04,$8b,$00,$04,$1e,$00  ; Music Player (row 12, label 139)
 .endif
 .if !ULTIMATE
         .byte   $04,$6b,$00,$0f,$18,$00

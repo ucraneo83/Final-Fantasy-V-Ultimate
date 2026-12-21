@@ -933,6 +933,8 @@ Achieve_ext:
 AchOpen:
         shorta
         c2call  _c2b2bd                 ; fade out, nmi off
+AchOpenFaded:                           ; (extra.asm: already faded out)
+        shorta
         lda     #$09
         sta     $43                     ; menu state
         pea     $7e7e

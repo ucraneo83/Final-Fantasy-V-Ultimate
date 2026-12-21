@@ -9,12 +9,11 @@
 ; +-------------------------------------------------------------------------+
 
 ; Advance's Extra menu (title screen) has a music player; the SNES has no
-; title menu, so here it is Config's last row, under Bestiary (cursor id 10,
-; the second hidden controller row). It opens once a save file has cleared
+; title menu, so it is in the load screen's Extra (ex/extra.asm). It opens once a save file has cleared
 ; the game (any file's block, or the game being played); before that A buzzes.
 ; Advance's 68 titles in its order (tools/gba_music.py), nine a page in the
 ; Config window with the wider title window; up/down, left/right and L/R move,
-; A plays the song, B goes back to Config and the song that was playing when
+; A plays the song, B goes back to Extra and the song that was playing when
 ; the player opened starts again.
 
 .import _c2e0c0, _c2a4f0, ExecSound_ext

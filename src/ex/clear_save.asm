@@ -86,6 +86,7 @@ ClearBoot_ext:
         longa
         lda     #0
         sta     f:CLR_MODE
+        sta     f:$317b10               ; EX_RET (extra.asm): not in Extra
         plp
         rtl
 

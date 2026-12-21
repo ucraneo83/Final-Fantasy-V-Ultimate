@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `ff5-ult.sfc`, CRC32 **49BE5DCF** (2026-12-19). Built from the private
+ROM `ff5-ult.sfc`, CRC32 **28B7016C** (2026-12-19). Built from the private
 repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
@@ -27,6 +27,10 @@ Japanese ROM (C1BC267D) from the same sources.
   Smiting), the old man's Dark Arts visions, the fortune tellers.
 - **Achievements** from battle (the three superbosses, Neo Exdeath with no
   one KO'd) and "Forget Something?" (leaving the Rift after the tree scene).
+- **Extra on the load screen**: Bestiary for a chosen file (empty files
+  refused, each file its own counts), the Music Player (grey until a file has
+  cleared the game), back to the load screen, New Game and loading a file
+  afterwards (no counts carried over).
 - **RAM audit**: nothing but Ultimate's own code writes its saved data.
 
 ## Fixed from play-tests
@@ -57,8 +61,6 @@ A screenshot or a save helps most.
 ## Known gaps
 
 - Menu layouts are the SNES ones with Advance's text, not Advance's own.
-- The Bestiary and Music Player are reached from Config; the title screen's
-  Extra choice (as FF6 Ultimate) is in progress.
 - In the ending's character scenes Advance's four jobs open with the
   Freelancer's animation (what Advance shows there is not known).
 - Tested in Mesen only.

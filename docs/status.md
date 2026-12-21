@@ -2057,3 +2057,25 @@ three bugs found and fixed:
 - Bovedia (user: "same rules as FF3 Ultimate"): release/README.txt,
   release/TESTING.md and the ROM at the root of "Espacio de Prueba", a new
   version at every change.
+
+## P6: Extra on the load screen (2026-12-21)
+- User: a menu for the extras as FF6 Ultimate's; chosen: Bestiary per file
+  and the Music Player (locked until a file has cleared the game), the
+  Bestiary also stays in Config, the Music Player leaves it.
+- The load screen (menu state $0C) has "New Game" and "Extra" in its title
+  row (menu text 91); left/right move the hand (its cursor record's x, $28
+  or $80), A on Extra opens ex/extra.asm: the Achievements' window with two
+  lists (Bestiary / Music Player; files 1-4 with their level, "Empty" ones
+  grey and refused). The file's block goes to the live block for the
+  Bestiary (nothing is loaded at the title; New Game and loading a file set
+  it again). The Bestiary and the Music Player return here through
+  BestReturnC2 / ExtraReturn_ext. With no save files the game starts
+  without a load screen, as before, so Extra needs one.
+- Found while testing: the files' states were read 64 bytes apart instead
+  of 32 (an empty file 2 showed as a file); raw rep/sep in the new file did
+  not tell the assembler the register sizes (longa/shorta do).
+- Checked (build 28B7016C): every step in and out, an empty file, a cleared
+  file (counts, Music Player open, playing a song and back), New Game after
+  viewing a file (its counts zero, the file's own intact), loading a file,
+  Config's Bestiary. Suite 16/16 with Config's pictures renewed (one row
+  less); make check.

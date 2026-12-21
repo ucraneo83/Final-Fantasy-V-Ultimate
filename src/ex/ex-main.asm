@@ -581,6 +581,7 @@ BattleWrap_ext:
 ; the music player (P6): Advance's titles (tools/gba_music.py)
 .include "music_u.inc"
 .include "music.asm"
+.include "extra.asm"                    ; the load screen's Extra
 
 ; Config as Advance's (P6, the GBA menu look; tools/gba_config_u.py)
 .include "config_u.inc"

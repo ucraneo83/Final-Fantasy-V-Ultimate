@@ -324,6 +324,18 @@ def main():
     open(os.path.join(out, "credits_label.inc"), "w").write(
         "; the ending's \"Learned:\" label (tools/gba_names.py)\n        .byte   "
         + ",".join(f"${b:02x}" for b in lab) + "\n")
+    # the Extra screen (load screen, ex/extra.asm): its labels, $00-ended
+    def z(s):
+        return ",".join(f"${b:02x}" for b in enc(s) + b"\x00")
+    xl = ["; the Extra screen's labels (tools/gba_names.py)",
+          f"ExtraTxtTitle:  .byte {z('Extra')}",
+          f"ExtraTxtBest:   .byte {z(gba_str(4511))}",
+          f"ExtraTxtMusic:  .byte {z('Music Player')}",
+          f"ExtraTxtChoose: .byte {z('Choose a file')}",
+          f"ExtraTxtFile:   .byte {z('File')}",
+          f"ExtraTxtLv:     .byte {z('Lv')}",
+          f"ExtraTxtEmpty:  .byte {z(gba_str(4400).capitalize())}"]
+    open(os.path.join(out, "extra_u.inc"), "w").write("\n".join(xl) + "\n")
     # the codes the ending's character scenes add to a magic level ("White
     # L1", btlgfx/credits_vwf.asm)
     open(os.path.join(out, "credits_codes.inc"), "w").write(
