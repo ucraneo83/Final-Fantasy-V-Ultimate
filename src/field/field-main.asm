@@ -61,6 +61,7 @@ inc_lang "text/job_desc_%s.inc"
 .import FaceCode_ext, FaceApply_ext, FaceClose_ext, FaceNmi_ext  ; ex/face_u.asm
 .import FaceFrame_ext
 .import MapTitleEn_ext
+.import GradFldInit_ext, GradFldNmi_ext, GradFldOff_ext ; ex/grad_u.asm
 .import DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 .endif
 .import MapBG3Gfx, MapBG3GfxPtrs, MapGfx, MapGfxPtrs
@@ -461,6 +462,9 @@ SubMapLoop:
         lda     hRDNMI
         lda     hRDNMI
         stz     hMDMAEN
+.if ::ULTIMATE
+        jsl     GradFldOff_ext          ; ex/grad_u.asm
+.endif
         stz     $40
         lda     $47
         sta     hCGADSUB       ; addition/subtraction
@@ -580,10 +584,16 @@ _03f9:  lda     $a2
         jsr     _c01e14
         jmp     _0408
 _0405:  jsr     _c0996d       ; copy map animation graphics to vram
-_0408:  jsr     _c05e8a
+_0408:
+.if ::ULTIMATE
+        jsl     GradFldNmi_ext          ; ex/grad_u.asm (hdma, $5e)
+.endif
+        jsr     _c05e8a
         jsr     _c05f3e
+.if !::ULTIMATE
         lda     $5e         ; hdma enable
         sta     hHDMAEN
+.endif
         jsr     _c09a00
         jsr     _c09799       ; update palette animation
         jsr     _c04931
@@ -10112,6 +10122,9 @@ WorldMoveSpeed:
         jsr     _c054f6
         ldx     $0971                   ; set window color
         stx     $0c02
+.if ::ULTIMATE
+        jsl     GradFldInit_ext
+.endif
         jsr     _c0591a                   ; load map graphics
         lda     $55
         beq     @5792                   ; branch if not a world map
@@ -14884,8 +14897,13 @@ _c090f7:
         .byte   $d1,$d7,$d7,$d7,$d7,$d7,$d7,$d7,$d7,$d2
         .byte   $d5,$d9,$da,$ea,$eb,$ec,$d0,$d0,$d0,$d6
         .byte   $d5,$db,$dc,$fa,$fb,$fc,$d0,$d0,$d0,$d6
+.if ULTIMATE                            ; ($ef, $ff: "Gil", below)
+        .byte   $d5,$d0,$d0,$ed,$ee,$d0,$d0,$d0,$d0,$d6
+        .byte   $d5,$d0,$d0,$fd,$fe,$d0,$d0,$d0,$d0,$d6
+.else
         .byte   $d5,$d0,$d0,$ed,$ee,$ef,$d0,$d0,$d0,$d6
         .byte   $d5,$d0,$d0,$fd,$fe,$ff,$d0,$d0,$d0,$d6
+.endif
         .byte   $d3,$d8,$d8,$d8,$d8,$d8,$d8,$d8,$d8,$d4
 .else
         .byte   $d1,$d7,$d7,$d7,$d7,$d7,$d7,$d7,$d7,$d2
@@ -15035,8 +15053,13 @@ _c091ed:
 ; tile data for gp window
 _c09237:
         .byte   $d1,$d7,$d7,$d7,$d7,$d7,$d7,$d7,$d7,$d7,$d7,$d2
+.if ULTIMATE                            ; "Gil" (tools/gba_yesno.py)
+        .byte   $d5,$d0,$d0,$d0,$d0,$d0,$d0,$d0,$d0,$ef,$dd,$d6
+        .byte   $d5,$d0,$d0,$d0,$d0,$d0,$d0,$d0,$d0,$ff,$de,$d6
+.else
         .byte   $d5,$d0,$d0,$d0,$d0,$d0,$d0,$d0,$d0,$d0,$dd,$d6
         .byte   $d5,$d0,$d0,$d0,$d0,$d0,$d0,$d0,$d0,$d0,$de,$d6
+.endif
         .byte   $d3,$d8,$d8,$d8,$d8,$d8,$d8,$d8,$d8,$d8,$d8,$d4
 
 ; ---------------------------------------------------------------------------
@@ -15050,6 +15073,9 @@ _c09237:
         beq     :+                      ; branch if map title is disabled
         lda     #$01                    ; dialog window at top
         sta     $b4
+.if ::ULTIMATE
+        sta     f:$317b50               ; GR_KIND (ex/grad_u.asm)
+.endif
         jsr     DrawMapTitleWindow
         jsr     _c04ac1                 ; wait for keypress
         jsr     HideMapTitleWindow
@@ -15277,6 +15303,10 @@ _c093f9:
 ; [  ]
 
 _c09440:
+.if ULTIMATE
+        lda     #0
+        sta     f:$317b50               ; GR_KIND (ex/grad_u.asm)
+.endif
         jsr     _c08bd3
         lda     $b4
         sec

@@ -57,6 +57,7 @@ SpellListFlags = $2f3c
 .import BtlGetName_ext, DlgFontGfx, DlgFontWidth, JobName26, CmdMenuU
 .import SpellTargetting_ext, SchoolPropU, ItemModeFlags_ext, CondemnName9
 .import BtlLabelTiles
+.import GradBtlInit_ext, GradBtlNmi_ext
 SchoolProp := SchoolPropU
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
 .import ProphecyEn
@@ -1072,6 +1073,9 @@ _c104c9:
         stx     $7e13
         stx     $7e1b
         stx     $7e23
+.if ULTIMATE
+        jsl     GradBtlInit_ext         ; ex/grad_u.asm
+.endif
         ldx     #$5353
         stx     $7c6e
         stx     $7c70
@@ -3132,6 +3136,9 @@ _c117f0:
         sta     f:hBGMODE
         lda     $fefb
         sta     f:hTM
+.if ULTIMATE
+        jsl     GradBtlNmi_ext          ; ex/grad_u.asm
+.endif
         lda     $bc7f
         sta     f:hINIDISP
         ldx     $a2
@@ -3170,6 +3177,9 @@ _c11815:
         sta     f:hBG1SC
         lda     #$4a
         sta     f:hBG3SC
+.if ULTIMATE
+        jsl     GradBtlNmi_ext          ; ex/grad_u.asm
+.endif
         lda     $bc7f
         sta     f:hINIDISP
         jsr     _c1138e
@@ -3243,6 +3253,9 @@ _c118d2:
         jsr     _c1aca8
         jsr     _c115d1
         jsr     _c1162c
+.if ULTIMATE
+        jsl     GradBtlNmi_ext          ; ex/grad_u.asm
+.endif
         lda     $bc7f
         sta     f:hINIDISP
         jsr     _c1fff4

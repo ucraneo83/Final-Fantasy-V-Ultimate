@@ -583,6 +583,7 @@ BattleWrap_ext:
 .include "music.asm"
 .include "extra.asm"                    ; the load screen's Extra
 .include "menu_u.asm"                   ; menu screens as Advance (R4)
+.include "grad_u.asm"                   ; the other windows' gradient
 
 ; Config as Advance's (P6, the GBA menu look; tools/gba_config_u.py)
 .include "config_u.inc"

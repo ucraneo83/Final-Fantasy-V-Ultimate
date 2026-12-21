@@ -5,9 +5,9 @@ Japanese build has its kana), for the Ultimate build.
 
 usage: gba_yesno.py <gba rom> <window_jp.4bpp> <out.4bpp>
 
-The tiles hold two 24 x 16 words: "Yes" in $EA-$EC (top) and $FA-$FC
-(bottom), "No" in $ED-$EF and $FD-$FF, as the SNES English layout
-(src/field/field-main.asm, _c090f7). Colours: 1 background, 3 ink, as the
+The tiles hold words 16 high: "Yes" in $EA-$EC (top) and $FA-$FC (bottom),
+"No" below its Y in $ED-$EE and $FD-$FE (src/field/field-main.asm, _c090f7),
+and the gil window's "Gil" in $EF, $DD and $FF, $DE (_c09237). Colours: 1 background, 3 ink, as the
 Japanese glyph tiles.
 """
 import os
@@ -20,18 +20,22 @@ import gba_font  # noqa: E402
 FIRST = 0xD0            # window_*.4bpp holds tiles $D0-$FF
 
 
-def word(text, ascii_map, glyphs, w=24, h=16):
+def width(text, ascii_map, glyphs):
+    gl = {chr(c): i for i, c in ascii_map.items()}
+    return sum(glyphs[gl[ch]][0] for ch in text)
+
+
+def word(text, ascii_map, glyphs, w, x, h=16):
     img = [[1] * w for _ in range(h)]
     gl = {chr(c): i for i, c in ascii_map.items()}
-    total = sum(glyphs[gl[ch]][0] for ch in text)
-    x = (w - total) // 2
+    assert x >= 0 and x + width(text, ascii_map, glyphs) <= w + 1, text
     for ch in text:
-        width, rows = glyphs[gl[ch]]
+        cw, rows = glyphs[gl[ch]]
         for r, px in enumerate(rows):
-            for c in range(width):
+            for c in range(cw):
                 if c < len(px) and px[c] == 1 and 0 <= x + c < w and r + 2 < h:
                     img[r + 2][x + c] = 3
-        x += width
+        x += cw
     return img
 
 
@@ -52,11 +56,15 @@ def main():
     gfx = bytearray(open(sys.argv[2], "rb").read())
     _, glyphs = gba_font.read_font(g, gba_font.DLG_FONT)
     amap = ff5u_charmap.ascii_map(g)
-    for text, top, bottom in (("Yes", 0xEA, 0xFA), ("No", 0xED, 0xFD)):
-        img = word(text, amap, glyphs)
-        for k in range(3):
-            put_tile(gfx, top + k, img, 8 * k, 0)
-            put_tile(gfx, bottom + k, img, 8 * k, 8)
+    x = min((24 - width("Yes", amap, glyphs)) // 2, 17 - width("No", amap, glyphs))
+    for text, x, top, bottom in (
+            ("Yes", x, (0xEA, 0xEB, 0xEC), (0xFA, 0xFB, 0xFC)),
+            ("No", x, (0xED, 0xEE), (0xFD, 0xFE)),
+            ("Gil", 17 - width("Gil", amap, glyphs), (0xEF, 0xDD), (0xFF, 0xDE))):
+        img = word(text, amap, glyphs, 8 * len(top), x)
+        for k in range(len(top)):
+            put_tile(gfx, top[k], img, 8 * k, 0)
+            put_tile(gfx, bottom[k], img, 8 * k, 8)
     open(sys.argv[3], "wb").write(gfx)
 
 

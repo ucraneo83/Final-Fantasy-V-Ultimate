@@ -173,6 +173,51 @@ GradBuild_ext:
         longai
         phx
         phy
+        jsr     GrSetup
+        lda     #0
+        sta     f:GR_BAND
+        ldx     #0                      ; x: the table
+@band:  jsr     GrColor
+        shorta
+        lda     #$80 | GR_LINES
+        sta     f:GR_TBL,x
+        inx
+        ldy     #0
+@line:  phx
+        tyx
+        lda     f:GradEntries,x
+        plx
+        sta     f:GR_TBL,x              ; address (twice), colour
+        sta     f:GR_TBL + 1,x
+        lda     f:GR_OUT
+        sta     f:GR_TBL + 2,x
+        lda     f:GR_OUT + 1
+        sta     f:GR_TBL + 3,x
+        inx4
+        iny
+        cpy     #GR_LINES
+        bne     @line
+        longa
+        lda     f:GR_LVL
+        dec
+        sta     f:GR_LVL
+        lda     f:GR_BAND
+        inc
+        sta     f:GR_BAND
+        cmp     #GR_BANDS
+        jne     @band
+        shorta
+        lda     #0
+        sta     f:GR_TBL,x
+        longa
+        ply
+        plx
+        plb
+        plp
+        rtl
+
+; [ the channels of the window colour, their largest, the first level ]
+GrSetup:
         lda     f:$7e0971               ; the window colour
         and     #$001f
         sta     f:GR_C                  ; red
@@ -225,10 +270,11 @@ GradBuild_ext:
         clc
         adc     #5
         sta     f:GR_LVL
-        lda     #0
-        sta     f:GR_BAND
-        ldx     #0                      ; x: the table
-@band:  lda     f:GR_LVL                ; the shade: blue, green, red
+        rts
+
+; [ GR_OUT: the colour at GR_LVL (at least 0); x kept ]
+GrColor:
+        lda     f:GR_LVL                ; the shade: blue, green, red
         bpl     :+
         lda     #0
 :       sta     f:GR_LVL
@@ -248,43 +294,7 @@ GradBuild_ext:
         pla
         dey2
         bpl     @chan
-        shorta
-        lda     #$80 | GR_LINES
-        sta     f:GR_TBL,x
-        inx
-        ldy     #0
-@line:  phx
-        tyx
-        lda     f:GradEntries,x
-        plx
-        sta     f:GR_TBL,x              ; address (twice), colour
-        sta     f:GR_TBL + 1,x
-        lda     f:GR_OUT
-        sta     f:GR_TBL + 2,x
-        lda     f:GR_OUT + 1
-        sta     f:GR_TBL + 3,x
-        inx4
-        iny
-        cpy     #GR_LINES
-        bne     @line
-        longa
-        lda     f:GR_LVL
-        dec
-        sta     f:GR_LVL
-        lda     f:GR_BAND
-        inc
-        sta     f:GR_BAND
-        cmp     #GR_BANDS
-        jne     @band
-        shorta
-        lda     #0
-        sta     f:GR_TBL,x
-        longa
-        ply
-        plx
-        plb
-        plp
-        rtl
+        rts
 
 ; channel x (0, 2, 4) at least a
 GrMax:  cmp     f:GR_C,x

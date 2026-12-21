@@ -2054,7 +2054,7 @@ three bugs found and fixed:
 - Checked: both scenes every frame (the portrait identical in all of them;
   the old man shows only while the window grows, as in the original, run
   side by side), suite 16/16 with the opening renewed, make check.
-- Bovedia (user: "same rules as FF3 Ultimate"): release/README.txt,
+- Laniker, then named Bovedia (user: "same rules as FF3 Ultimate"): release/README.txt,
   release/TESTING.md and the ROM at the root of "Espacio de Prueba", a new
   version at every change.
 
@@ -2116,8 +2116,8 @@ three bugs found and fixed:
   Advance's, not measured equal. The palette dma uses the same channel: the
   nmi sets it up for each (GradPal_ext, GradNmi_ext).
   Table in SRAM $34:7500, past what battles keep there.
-- The shop froze on Buy (weapon, armor) in every Ultimate build before
-  this: _c2ab20 was disassembled with a 16 bits wide where it is 8, so the
+- The shop froze on Buy (weapon, armor; seen in 857F9445, the code is the
+  same in all builds before): _c2ab20 was disassembled with a 16 bits wide where it is 8, so the
   Japanese build matched but its two calls stayed as fixed addresses
   (instructions read as data), and in Ultimate, where the code moved, they
   led nowhere. Written out as code. A search of the other files' operands
@@ -2130,6 +2130,29 @@ three bugs found and fixed:
   a division by 0), fixed before any release.
 - Checked (build 1C23885F): Status with five characters and states, level 99;
   every field menu, Extra, load, save, the gauges, tutorial and loot menus;
-  shops: weapon, armor, item, magic: buy, sell, leave, 5 gil; each frame
+  shops: weapon and armor buy, item buy and sell, magic opened and left,
+  5 gil; each frame
   while the cursor moves (no flicker); suite 16/16 with the menus' pictures
   renewed; make check.
+
+## R4: the gradient in the field's and the battle's windows (2026-12-21)
+- As Advance (its dialogue and first battle captured and read row by row):
+  each window has the whole ramp, fitted to its height, not one across the
+  screen. ex/grad_u.asm: dialogue at the top and the bottom, map titles, the
+  inn's gil and yes / no; battle's message window and its lower windows and
+  lists. From the Window Color setting, by the same maths as the menus.
+- Hdma that writes cgram: channel 0 in the field, 4 in battle, the nmi's own
+  dma channels, set up after its last dma. Battle text has 4 palettes: one of
+  the 4 colours a line, in turn.
+- The field's nmi can end at line 8-18 of the picture (a page of text
+  cleared): the hardware has started its channels by then, so channel 0 is
+  also started by hand ($4308, $430A) at the right row. Without that the
+  window was flat for a frame at each page. Whether a channel enabled in
+  mid-frame sends its data on the first line is not certain on every console:
+  the code looks and corrects. Not tried on a real console.
+- Off while a fade or a flash changes the palette, and in the credits.
+- The inn's gil window said "gil" in Japanese: "Gil" (tools/gba_yesno.py).
+- Checked (build 79252195): every frame of the opening's dialogues with
+  portraits (no flat frame), inn, map title, item list, messages, back
+  attack, a green window colour, the final battle and the prophecy; suite
+  16/16 with the opening's and load's pictures renewed; make check.

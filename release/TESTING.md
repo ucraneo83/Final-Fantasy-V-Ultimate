@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `ff5-ult.sfc`, CRC32 **1C23885F** (2026-12-19). Built from the private
+ROM `ff5-ult.sfc`, CRC32 **79252195** (2026-12-21). Built from the private
 repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
@@ -32,7 +32,8 @@ Japanese ROM (C1BC267D) from the same sources.
   cleared the game), back to the load screen, New Game and loading a file
   afterwards (no counts carried over).
 - **Shops** (please try): choosing Buy in a weapon or armor shop froze the
-  game in every earlier build; fixed in this one.
+  game (seen in build 857F9445, likely in all before it); fixed since
+  1C23885F.
 - **RAM audit**: nothing but Ultimate's own code writes its saved data.
 
 ## Fixed from play-tests
@@ -63,8 +64,7 @@ A screenshot or a save helps most.
 ## Known gaps
 
 - Menus: the main menu does not show the place's name (Advance does); the
-  save screen shows the four files at once (Advance: one a page); battle and
-  dialogue windows are flat (the gradient is in the menus).
+  save screen shows the four files at once (Advance: one a page).
 - In the ending's character scenes Advance's four jobs open with the
   Freelancer's animation (what Advance shows there is not known).
 - Tested in Mesen only.
