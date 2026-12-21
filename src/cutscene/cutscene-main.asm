@@ -568,6 +568,59 @@ MainCursorU:
         .byte   $03,$04,$08,$b7,$0e,$0c,$0e,$0c
         .byte   $01,$09,$b0,$82,$06,$07,$08,$10   ; Achievements
 
+; The Item screen as Advance (R4): the list above the description. The
+; tilemaps stay as they are; the lines are shown in another order by raw
+; scroll tables ($ff, then count and offset per entry: ScrollTbl_ext,
+; ex/menu_u.asm; tilemap line = screen line + offset, 512 high).
+.export ItemScrollPartyU, ItemScrollMainU, ItemScrollListU, ItemWin1U, ItemHWU
+ItemScrollMainU:                        ; bg with the windows ($7100)
+        .byte   $ff
+        .byte   $07
+        .word   0
+        .byte   $04
+        .word   4
+        .byte   $14
+        .word   8
+        .byte   $7f                     ; the list's window: its 149 lines
+        .word   60
+        .byte   $16
+        .word   60
+        .byte   $04                     ; the description's window
+        .word   512 - 137
+        .byte   $0c
+        .word   512 - 133
+        .byte   $14
+        .word   512 - 129
+        .byte   $01
+        .word   512 - 216
+        .byte   0
+ItemScrollListU:                        ; the list's text ($7180): 12 px rows
+        .byte   $ff
+        .byte   $1b
+        .word   0
+.repeat 13, k
+        .byte   $0c
+        .word   40 + 4 * k
+.endrep
+        .byte   0
+ItemScrollPartyU:                       ; the party ("use on whom", bg2,
+        .byte   $ff                     ; $7080): all 36 lines up
+        .byte   $7f
+        .word   36
+        .byte   $7f
+        .word   36
+        .byte   0
+ItemHWU:                                ; _c3ac20 with bg2s scroll table on
+        .word   $000f
+        .byte   $1c,$00,$1c,$00,$00,$32,$0c,$00,$00,$80,$00,$2a,$4a,$8a,$ec
+ItemWin1U:                              ; the list's clip window (_c3acf2,
+        .word   $000d                   ; 36 lines up)
+        .byte   $27,$00,$00
+        .byte   $7f,$18,$e7
+        .byte   $05,$18,$e7
+        .byte   $01,$00,$00
+        .byte   $00
+
 ; the achievements' title window (ex/achieve.asm), over Config's
 AchTitleScriptU:
         .byte   $06,$0e,$00,$01,$01,$1e,$04     ; as wide as Config's list

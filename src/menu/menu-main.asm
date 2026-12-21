@@ -2306,8 +2306,13 @@ _c2af1b:
         .a16
 _af1b:  phb
         php
+.if ULTIMATE
+        jsl PartySpr_ext        ; (ex/menu_u.asm) the same; Item: 36 lines up
+        nop2
+.else
         ldx #near _c0f384
         jsr _c2d04c
+.endif
         ldx $8e
 @af25:  lda $0242,x
         ora #$2000
@@ -4765,9 +4770,13 @@ _c1f7:  ldy $e6
 ; +Y: HDMA table offset
 
 _c2c1fd:
+.if ULTIMATE
+_c1fd:  jsl ScrollTbl_ext       ; (ex/menu_u.asm) the same, and raw tables
+.else
 _c1fd:  phb
         php
         stz $85
+.endif
 @c201:  shorta
         lda $c30000,x
         beq @c23a
@@ -12983,6 +12992,9 @@ _faf0:  phb
 .export CallC2, _c2b2bd, _c2c16a, _c2a16e, _c2a0f6, _c2a106, _c0e60e
 .export _c0f5b2, _c0f5b9, _c0f58b, LoadMenuTilemap, _c2a06b
 .import Achieve_ext, MainMenuScriptU, MainCursorU
+.import ScrollTbl_ext, ItemScrollPartyU, ItemScrollMainU, ItemScrollListU, ItemWin1U
+.import ItemHWU, PartySpr_ext
+.export _c0f384, PartySprItemU, _c2d04c
 BestWaitC2:                     ; wait a frame (and the menu's per-frame work)
         php
         sep #$20
@@ -14776,6 +14788,10 @@ _c0f37c:
 ; c0/f384:
 _c0f384:
         .word   $5818,$5818,$7818,$7818,$9818,$9818,$b818,$b818
+.if ULTIMATE
+PartySprItemU:                          ; the Item screen: 36 lines up
+        .word   $3418,$3418,$5418,$5418,$7418,$7418,$9418,$9418
+.endif
 
 ; c0/f394:
 _c0f394:
@@ -15079,8 +15095,13 @@ _c0f679:
 
 _c0f691:
         .addr   0,      0,      _c3b363,_c3b3b7
+.if ULTIMATE
+        .addr   0,      ItemScrollPartyU,ItemScrollMainU,ItemScrollListU
+        .addr   ItemWin1U,_c3ad01,_c3a73c,ItemHWU  ; (cutscene-main.asm)
+.else
         .addr   0,      0,      _c3b8c9,_c3b8d1
         .addr   _c3acf2,_c3ad01,_c3a73c,_c3ac20
+.endif
 
 _c0f6a9:
         .addr   0,      0,      _c3b3d6,_c3b3f3
@@ -15442,6 +15463,46 @@ _c3a5a2:
 
 ; c3/a73c
 _c3a73c:
+.if ULTIMATE
+; Advance's layout (R4): the commands left of the title, the list above the
+; description (36 lines up)
+        .word   $0118
+        .byte   $0f,$01,$10,$10,$00,$00,$00,$02
+        .byte   $0f,$02,$28,$10,$01,$01,$00,$02
+        .byte   $0f,$03,$40,$10,$02,$02,$00,$03
+        .byte   $0f,$04,$78,$10,$03,$03,$02,$03
+        .byte   $10,$01,$08,$2a,$1a,$06,$20,$05
+        .byte   $10,$02,$78,$2a,$1a,$07,$04,$06
+        .byte   $10,$03,$08,$36,$04,$08,$05,$07
+        .byte   $10,$04,$78,$36,$05,$09,$06,$08
+        .byte   $10,$05,$08,$42,$06,$0a,$07,$09
+        .byte   $10,$06,$78,$42,$07,$0b,$08,$0a
+        .byte   $10,$07,$08,$4e,$08,$0c,$09,$0b
+        .byte   $10,$08,$78,$4e,$09,$0d,$0a,$0c
+        .byte   $10,$09,$08,$5a,$0a,$0e,$0b,$0d
+        .byte   $10,$0a,$78,$5a,$0b,$0f,$0c,$0e
+        .byte   $10,$0b,$08,$66,$0c,$10,$0d,$0f
+        .byte   $10,$0c,$78,$66,$0d,$11,$0e,$10
+        .byte   $10,$0d,$08,$72,$0e,$12,$0f,$11
+        .byte   $10,$0e,$78,$72,$0f,$13,$10,$12
+        .byte   $10,$0f,$08,$7e,$10,$14,$11,$13
+        .byte   $10,$10,$78,$7e,$11,$15,$12,$14
+        .byte   $10,$11,$08,$8a,$12,$16,$13,$15
+        .byte   $10,$12,$78,$8a,$13,$17,$14,$16
+        .byte   $10,$13,$08,$96,$14,$18,$15,$17
+        .byte   $10,$14,$78,$96,$15,$19,$16,$18
+        .byte   $10,$15,$08,$a2,$16,$1b,$17,$19
+        .byte   $10,$16,$78,$a2,$17,$1b,$18,$21
+        .byte   $86,$02,$00,$00,$00,$00,$00,$00
+        .byte   $86,$01,$00,$00,$00,$00,$00,$00
+        .byte   $1e,$01,$08,$3c,$1f,$1d,$1c,$1c
+        .byte   $1e,$02,$08,$5c,$1c,$1e,$1d,$1d
+        .byte   $1e,$03,$08,$7c,$1d,$1f,$1e,$1e
+        .byte   $1e,$04,$08,$9c,$1e,$1c,$1f,$1f
+        .byte   $86,$04,$00,$00,$00,$00,$00,$00
+        .byte   $86,$03,$00,$00,$00,$00,$00,$00
+        .byte   $24,$01,$00,$00,$22,$22,$22,$22
+.else
         .word   $0118
         .byte   $0f,$01,$40,$10,$00,$00,$00,$02
         .byte   $0f,$02,$58,$10,$01,$01,$00,$02
@@ -15478,6 +15539,7 @@ _c3a73c:
         .byte   $86,$04,$00,$00,$00,$00,$00,$00
         .byte   $86,$03,$00,$00,$00,$00,$00,$00
         .byte   $24,$01,$00,$00,$22,$22,$22,$22
+.endif
 
 ; c3/a856
 _c3a856:
@@ -15779,7 +15841,11 @@ _c3acf2:
 ; c3/ad01
 _c3ad01:
         .word   $000d
+.if ULTIMATE
+        .byte   $27,$00,$00             ; (the Item screen's list: 36 lines up)
+.else
         .byte   $4b,$00,$00
+.endif
         .byte   $7f,$08,$f7
         .byte   $09,$08,$f7
         .byte   $01,$00,$00
@@ -16352,12 +16418,21 @@ _c3b360:
 _c3b363:
         .byte   $01,$00,$00
         .byte   $02,$ff,$00,$02,$02,$1c,$08
+.if ULTIMATE
+        .byte   $03,$0e,$00,$19,$01,$06,$04     ; "Item", right (as Advance)
+        .byte   $04,$07,$00,$1a,$03,$00
+        .byte   $03,$0e,$00,$01,$01,$18,$04     ; Use, Sort, Rare
+        .byte   $04,$11,$00,$04,$03,$00
+        .byte   $04,$40,$00,$0a,$03,$00
+        .byte   $04,$41,$00,$11,$03,$00
+.else
         .byte   $03,$0e,$00,$01,$01,$06,$04
         .byte   $04,$07,$00,$02,$03,$00
         .byte   $03,$0e,$00,$07,$01,$18,$04
         .byte   $04,$11,$00,$0a,$03,$00
         .byte   $04,$40,$00,$10,$03,$00
         .byte   $04,$41,$00,$17,$03,$00
+.endif
         .byte   $03,$0e,$00,$01,$05,$1e,$06
         .byte   $06,$0e,$00,$01,$0b,$1e,$13
         .byte   $02,$00,$00,$03,$0d,$1a,$0f

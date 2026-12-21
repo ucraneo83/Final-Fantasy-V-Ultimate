@@ -582,6 +582,7 @@ BattleWrap_ext:
 .include "music_u.inc"
 .include "music.asm"
 .include "extra.asm"                    ; the load screen's Extra
+.include "menu_u.asm"                   ; menu screens as Advance (R4)
 
 ; Config as Advance's (P6, the GBA menu look; tools/gba_config_u.py)
 .include "config_u.inc"

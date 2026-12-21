@@ -2079,3 +2079,26 @@ three bugs found and fixed:
   viewing a file (its counts zero, the file's own intact), loading a file,
   Config's Bestiary. Suite 16/16 with Config's pictures renewed (one row
   less); make check.
+
+## R4: the Item screen as Advance (2026-12-21)
+- Advance's eight menu screens captured with a full party (the opening's
+  state, its EWRAM poked: characters at 0xDABC, 100 bytes each, byte 0 bit
+  $40 absent; items 0xDC4C u16, counts 0xDE6C; jobs 0xDF7C; job levels
+  0xDF80 + 52 n; gil 0xE0D4) and ours beside them. Job, Ability, Magic and
+  Equip are laid out as Advance's but for a few pixels. Item was not: its
+  title was at the left and the description above the list.
+- Now: Use, Sort, Rare, the title at the right, the list, the description
+  below; "use on whom" over the list with the description still showing.
+- How: the screens are tilemaps shown through per-line scroll tables, so
+  the tilemaps and the code that draws in them stay; the tables show the
+  lines in another order. The SNES's table format only steps forward:
+  ScrollTbl_ext (ex/menu_u.asm) also takes raw tables ($ff, then count and
+  offset). The clip windows, the cursor rows and the party's sprites are
+  36 lines up; bg2 (the party's window) got a table of its own.
+- Found while testing: after an item is used the party is drawn with an 8
+  bit a; the new hook took it for 16 bits and the screen broke (fixed).
+- Left as they are: the main menu's place name (its right column has 56
+  pixels, "Underground Passage" needs about 100); one save file a page.
+- Checked (build 857F9445): the list to its end, moving items, a potion used
+  twice, Sort, Rare, Cure from the Magic menu (the same party window, not
+  moved there); suite 16/16 with Item's pictures renewed; make check.

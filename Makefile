@@ -161,7 +161,7 @@ $(ULT_NAME_DATS) $(GBA_BUILD)/names_en.asm $(GBA_BUILD)/name_grid.inc $(GBA_BUIL
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) src/text $(GBA_BUILD)
 
 # Advance's bestiary: the entry of each monster (P6)
-$(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/extra_u.inc src/ex/extra.asm $(GBA_BUILD)/bestiary_u.inc $(GBA_BUILD)/achieve_u.inc $(GBA_BUILD)/music_u.inc $(GBA_BUILD)/config_u.inc
+$(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/extra_u.inc src/ex/extra.asm src/ex/menu_u.asm $(GBA_BUILD)/bestiary_u.inc $(GBA_BUILD)/achieve_u.inc $(GBA_BUILD)/music_u.inc $(GBA_BUILD)/config_u.inc
 $(GBA_BUILD)/config_u.inc: $(GBA_ROM) tools/gba_config_u.py tools/ff5u_charmap.py
 	$(PYTHON) -I tools/gba_config_u.py $(GBA_ROM) $(GBA_BUILD)
 $(GBA_BUILD)/music_u.inc: $(GBA_ROM) tools/gba_music.py tools/ff5u_charmap.py

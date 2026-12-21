@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `ff5-ult.sfc`, CRC32 **28B7016C** (2026-12-19). Built from the private
+ROM `ff5-ult.sfc`, CRC32 **857F9445** (2026-12-19). Built from the private
 repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
@@ -60,7 +60,9 @@ A screenshot or a save helps most.
 
 ## Known gaps
 
-- Menu layouts are the SNES ones with Advance's text, not Advance's own.
+- Menus: the Item screen has Advance's layout; Status keeps the SNES's
+  (the same information); the windows are flat, without Advance's gradient;
+  the main menu does not show the place's name (Advance does).
 - In the ending's character scenes Advance's four jobs open with the
   Freelancer's animation (what Advance shows there is not known).
 - Tested in Mesen only.
