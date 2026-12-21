@@ -47,6 +47,8 @@ ScrollTbl_ext:
         stz     $85
         stz     $86
         lda     f:$c30000,x
+        cmp     #$fe
+        beq     @far
         cmp     #$ff
         bne     @done
         inx                             ; raw: copied; the loader ends it
@@ -61,7 +63,68 @@ ScrollTbl_ext:
         iny3
         bra     :-
 @done:  rtl
+@far:   longa                           ; $fe: the raw table is in this bank
+        lda     f:$c30001,x
+        tax
+        shorta
+:       lda     f:StatScrollA_ext & $ff0000,x
+        beq     @end
+        sta     a:$0000,y
+        lda     f:StatScrollA_ext & $ff0000 + 1,x
+        sta     a:$0001,y
+        lda     f:StatScrollA_ext & $ff0000 + 2,x
+        sta     a:$0002,y
+        inx3
+        iny3
+        bra     :-
+@end:   ldx     #.loword(ScrollEndU)    ; the loader: an empty table
+        rtl
 
+; Status: screen line, lines, first tilemap line (offset = tilemap line -
+; screen line - 1: the first screen line shows line 1 at offset 0)
+.macro  sline   d, n, t
+        .byte   n
+        .word   ((t) - (d) - 1) & $01ff
+.endmacro
+.export StatScrollA_ext, StatScrollB_ext
+.import ScrollEndU
+StatScrollA_ext:
+        sline   0, 8, 0
+        sline   8, 8, 8                 ; the top window: its border
+        sline   16, 8, 24               ; name
+        sline   24, 12, 36              ; job
+        sline   36, 12, 52              ; job level
+        sline   48, 8, 72
+        sline   56, 8, 88               ; LV
+        sline   64, 12, 100             ; HP
+        sline   76, 12, 116             ; MP
+        sline   88, 16, 128             ; both windows' borders
+        sline   104, 8, 152             ; strength
+.repeat 8, k
+        sline   112 + 12 * k, 12, 164 + 16 * k
+.endrep
+        sline   208, 8, 288
+        sline   216, 8, 0
+        .byte   0
+StatScrollB_ext:
+        sline   0, 8, 0
+        sline   8, 8, 8                 ; the title window
+        sline   16, 16, 24
+        sline   32, 64, 40
+        sline   96, 8, 48               ; the bottom window
+        sline   104, 8, 64              ; "Command"
+        sline   112, 4, 60              ; (a blank line; a border tile's
+        sline   116, 4, 76              ; first lines are see-through)
+        sline   120, 8, 88
+        sline   128, 12, 100
+        sline   140, 12, 116
+        sline   152, 28, 132
+        sline   180, 8, 168             ; can equip / captured
+        sline   188, 28, 180
+        sline   216, 8, 0
+        .byte   0
+
+.a16
 ; [ the party beside its window ("use on whom", _c2af1b) ]
 
 .a16
@@ -74,6 +137,236 @@ PartySpr_ext:
         bne     :+
         ldx     #.loword(PartySprItemU)
 :       c2call  _c2d04c
+        rtl
+
+; ---------------------------------------------------------------------------
+
+; The windows' gradient, as Advance's menus: the window colour brighter at
+; the top of the screen (5 steps of 31) and darker to the bottom (11 steps),
+; a little of each channel in its neighbour (blue takes some green, ...).
+; Each window is filled with colour 1 of its layer's palette 0 (grey text 1;
+; the save screen also bg2's 4-7): hdma channel 1 writes one of these 12
+; colours a line, a new shade every 13 lines. The table is made when the
+; colour is set (_c2d447: every menu's start, and Config's gauges), in sram
+; past the field data that battles keep there (BattleWrap_ext: to $34:74FF).
+
+.export GradBuild_ext, GradPal_ext, GradNmi_ext
+
+GR_TBL          = $347500               ; 18 x 53 bytes + the end (to $78BA)
+GR_C            = $317b40               ; 3 words: the channels
+GR_MAX          = GR_C + 6              ; the largest of them
+GR_LVL          = GR_C + 8              ; this shade's level of it
+GR_OUT          = GR_C + 10             ; its colour
+GR_T            = GR_C + 12
+GR_BAND         = GR_C + 14
+GR_BANDS        = 18
+GR_LINES        = 13
+
+GradEntries:                            ; cgram: bg1-4 palettes 0 and 1, bg2 4-7
+        .byte   $01, $05, $21, $25, $41, $45, $61, $65, $31, $35, $39, $3d, $01
+
+.a16
+.i16
+GradBuild_ext:
+        php
+        phb
+        longai
+        phx
+        phy
+        lda     f:$7e0971               ; the window colour
+        and     #$001f
+        sta     f:GR_C                  ; red
+        lda     f:$7e0971
+        lsr5
+        and     #$001f
+        sta     f:GR_C + 2              ; green
+        lda     f:$7e0972
+        lsr2
+        and     #$001f
+        sta     f:GR_C + 4              ; blue
+; a zero (small) channel takes a part of its neighbours: red green / 2,
+; green 3/8 of blue or red / 4, blue red / 2 or green / 4
+        lda     f:GR_C                  ; (green first: from the plain ones)
+        pha
+        lda     f:GR_C + 2
+        pha
+        lda     f:GR_C + 4
+        pha
+        asl
+        adc     1,s
+        lsr3
+        ldx     #2
+        jsr     GrMax
+        lda     5,s
+        lsr2
+        jsr     GrMax
+        lda     3,s
+        lsr
+        ldx     #0
+        jsr     GrMax
+        lda     5,s
+        lsr
+        ldx     #4
+        jsr     GrMax
+        lda     3,s
+        lsr2
+        jsr     GrMax
+        pla
+        pla
+        pla
+        lda     f:GR_C                  ; the largest
+        cmp     f:GR_C + 2
+        bcs     :+
+        lda     f:GR_C + 2
+:       cmp     f:GR_C + 4
+        bcs     :+
+        lda     f:GR_C + 4
+:       sta     f:GR_MAX
+        clc
+        adc     #5
+        sta     f:GR_LVL
+        lda     #0
+        sta     f:GR_BAND
+        ldx     #0                      ; x: the table
+@band:  lda     f:GR_LVL                ; the shade: blue, green, red
+        bpl     :+
+        lda     #0
+:       sta     f:GR_LVL
+        lda     #0
+        sta     f:GR_OUT
+        ldy     #4
+@chan:  phx
+        tyx
+        lda     f:GR_C,x
+        plx
+        jsr     GrScale
+        pha
+        lda     f:GR_OUT
+        asl5
+        ora     1,s
+        sta     f:GR_OUT
+        pla
+        dey2
+        bpl     @chan
+        shorta
+        lda     #$80 | GR_LINES
+        sta     f:GR_TBL,x
+        inx
+        ldy     #0
+@line:  phx
+        tyx
+        lda     f:GradEntries,x
+        plx
+        sta     f:GR_TBL,x              ; address (twice), colour
+        sta     f:GR_TBL + 1,x
+        lda     f:GR_OUT
+        sta     f:GR_TBL + 2,x
+        lda     f:GR_OUT + 1
+        sta     f:GR_TBL + 3,x
+        inx4
+        iny
+        cpy     #GR_LINES
+        bne     @line
+        longa
+        lda     f:GR_LVL
+        dec
+        sta     f:GR_LVL
+        lda     f:GR_BAND
+        inc
+        sta     f:GR_BAND
+        cmp     #GR_BANDS
+        jne     @band
+        shorta
+        lda     #0
+        sta     f:GR_TBL,x
+        longa
+        ply
+        plx
+        plb
+        plp
+        rtl
+
+; channel x (0, 2, 4) at least a
+GrMax:  cmp     f:GR_C,x
+        bcc     :+
+        sta     f:GR_C,x
+:       rts
+
+; a = a * GR_LVL / GR_MAX, at most 31 (black stays black)
+GrScale:
+        sta     f:GR_T
+        cmp     #0                      ; (GR_MAX is 0 only when all are)
+        beq     @done
+        phx
+        lda     #0
+        ldx     #5                      ; 5 bits, the top one first
+@mul:   asl
+        pha
+        lda     f:GR_T
+        bit     #$0010
+        beq     :+
+        pla
+        clc
+        adc     f:GR_LVL
+        pha
+:       lda     f:GR_T
+        asl
+        sta     f:GR_T
+        pla
+        dex
+        bne     @mul
+        ldx     #0
+:       cmp     f:GR_MAX
+        bcc     :+
+        sec
+        sbc     f:GR_MAX
+        inx
+        bra     :-
+:       txa
+        cmp     #$0020
+        bcc     :+
+        lda     #$001f
+:       plx
+@done:  rts
+
+; [ nmi: channel 1 for the palette dma ($ca bit 1); a kept ]
+.a8
+GradPal_ext:
+        bit     #$02
+        beq     @done
+        pha
+        lda     #$02                    ; as _c0f5b9
+        sta     f:hDMA1::CTRL
+        lda     #<hCGDATA
+        sta     f:hDMA1::HREG
+        lda     #$00
+        sta     f:hDMA1::ADDR
+        sta     f:hDMA1::SIZE
+        sta     f:hCGADD
+        lda     #$73
+        sta     f:hDMA1::ADDR + 1
+        lda     #$7e
+        sta     f:hDMA1::ADDR_B
+        lda     #$02
+        sta     f:hDMA1::SIZE + 1
+        pla
+@done:  rtl
+
+; [ nmi, last: channel 1 for the gradient, the frame's hdma on ]
+GradNmi_ext:
+        lda     #$03
+        sta     f:hDMA1::CTRL
+        lda     #<hCGADD
+        sta     f:hDMA1::HREG
+        lda     #<GR_TBL
+        sta     f:hDMA1::ADDR
+        lda     #>GR_TBL
+        sta     f:hDMA1::ADDR + 1
+        lda     #^GR_TBL
+        sta     f:hDMA1::ADDR_B
+        lda     f:$7e750e
+        ora     #$02
+        sta     f:hHDMAEN
         rtl
 
 .a8

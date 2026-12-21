@@ -2102,3 +2102,34 @@ three bugs found and fixed:
 - Checked (build 857F9445): the list to its end, moving items, a potion used
   twice, Sort, Rare, Cure from the Magic menu (the same party window, not
   moved there); suite 16/16 with Item's pictures renewed; make check.
+
+## R4: Status as Advance, the windows' gradient, the shop (2026-12-21)
+- Status: a window with name, job and job level, LV / HP / MP and the
+  experience, one below with the attributes and the commands, the title at
+  the right. Equip Weight and "Can equip" / "Captured Monsters" stay on the
+  first page (Advance: a second one, with the equipment).
+- Gradient (GradBuild_ext, ex/menu_u.asm): hdma channel 1 writes the
+  windows' fill colour (12 cgram entries, one a line) in 18 shades of 13
+  lines, from the Window Color setting: 5 steps of 31 brighter at the top
+  to 12 darker at the bottom, each channel with a little of its neighbours,
+  after Advance's menu captured with six colours. The shades are near
+  Advance's, not measured equal. The palette dma uses the same channel: the
+  nmi sets it up for each (GradPal_ext, GradNmi_ext).
+  Table in SRAM $34:7500, past what battles keep there.
+- The shop froze on Buy (weapon, armor) in every Ultimate build before
+  this: _c2ab20 was disassembled with a 16 bits wide where it is 8, so the
+  Japanese build matched but its two calls stayed as fixed addresses
+  (instructions read as data), and in Ultimate, where the code moved, they
+  led nowhere. Written out as code. A search of the other files' operands
+  for the same pattern found no other place.
+- The shop's labels: the Japanese game joins words from two labels
+  ("have" + "-ing"); in English they overlapped. Now "Weapons", "Welcome!
+  How can I help you?", "Sell", "Quantity", "Equipped", "What item would
+  you like to sell?"; descriptions with lines of 28 letters.
+- Found while testing: a freeze at power on (the window colour is 0 there:
+  a division by 0), fixed before any release.
+- Checked (build 1C23885F): Status with five characters and states, level 99;
+  every field menu, Extra, load, save, the gauges, tutorial and loot menus;
+  shops: weapon, armor, item, magic: buy, sell, leave, 5 gil; each frame
+  while the cursor moves (no flicker); suite 16/16 with the menus' pictures
+  renewed; make check.

@@ -621,6 +621,26 @@ ItemWin1U:                              ; the list's clip window (_c3acf2,
         .byte   $01,$00,$00
         .byte   $00
 
+; Status as Advance (R4): the tables are in the extension bank ($fe, address)
+.import StatScrollA_ext, StatScrollB_ext
+.export StatScrollAU, StatScrollBU, StatWin1U, ScrollEndU
+ScrollEndU:
+        .byte   $00
+StatScrollAU:
+        .byte   $fe
+        .addr   .loword(StatScrollA_ext)
+StatScrollBU:
+        .byte   $fe
+        .addr   .loword(StatScrollB_ext)
+StatWin1U:                              ; where the second bg shows: the title
+        .word   $0010                   ; window, the bottom window right half
+        .byte   $08,$00,$00
+        .byte   $18,$b8,$ff
+        .byte   $40,$00,$00
+        .byte   $78,$80,$ff
+        .byte   $01,$00,$00
+        .byte   $00
+
 ; the achievements' title window (ex/achieve.asm), over Config's
 AchTitleScriptU:
         .byte   $06,$0e,$00,$01,$01,$1e,$04     ; as wide as Config's list

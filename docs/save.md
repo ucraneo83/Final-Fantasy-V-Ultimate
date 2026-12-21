@@ -71,6 +71,8 @@ addressing; $31:6400 + slot x $400: each slot's copy (load/save copy it).
 SRAM is 64 KB. While a battle runs, banks $32-$34 ($6000-$7FFF each, the last
 $6000-$74FF) hold the field's $7F:0000-$54FF (map layouts), which the battle's
 proportional windows use (BattleWrap_ext, ex-main.asm). Not part of any save.
+$34:7500-$78BA: the menu windows' gradient (GradBuild_ext, ex/menu_u.asm), made
+again at every menu's start. $31:7B30 and $7B40-$7B4F: that file's scratch.
 
 ## Who writes Ultimate's RAM and SRAM (R1c, 2026-12-19)
 
@@ -88,7 +90,8 @@ roll, the four character scenes, "The End", the cleared game's save).
 | $7E:FF40-$7E:FFFF | ULT_SAVE (saved at slot + $600) | none: only Ultimate code (ex, btl_ex, and Ultimate's lines in bank C0 `_c05cbd` UltChestIdx, C1 `_c1UltCursorClear`, C2 `Monster` kill table) | persistent; nothing else touches it |
 | $30:6600-$66BF, $6D00, $7400, $7B00 (+$BF) | ULT_SAVE's copy per slot | SaveSram_ext only | |
 | $31:6000-$7FFF | extended block, its copies, the cleared game's data | ex code only (achievements, bestiary, config, clear_save, SaveExClear) | |
-| $32-$34:$6000-$7FFF | the field's $7F:0000-$54FF during a battle | BattleWrap_ext only | |
+| $32:6000-$34:74FF | the field's $7F:0000-$54FF during a battle | BattleWrap_ext only | |
+| $34:7500-$78BA | the menu windows' gradient | GradBuild_ext only | apart from the battle's copy |
 | $7E:E000-$7E:FF3F | the field menus' proportional text (vwf_menu.asm) | the battle's graphics code (bank C1) and the title's program (ram code at $7F:8000) | other contexts; VwfInit_ext starts over at every menu |
 | $7E:FA00-$7E:FBFF | battle: BV_QLINE; menus: VWF_TILES/VWF_Q | each by its own context | as above |
 | $7F:0000-$7F:54FF | the battle's proportional windows (vwf_battle.asm) | in the field only: map layouts (`_c016b7`, `_c03cd3`, `LoadWorldTilemap`, `FillTilemap`, `ModBGTilemap`), the decompressor (`Decomp`) | during a battle only btl_ex writes there (checked every 200 frames); the field's data is saved to SRAM $32-$34 and back around each battle |

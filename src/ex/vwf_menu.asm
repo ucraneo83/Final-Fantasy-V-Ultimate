@@ -262,6 +262,8 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
         beq     :+
         cmp     #VWF_FIELDLEN
         beq     :+
+        cmp     #$00c9                  ; "!" ending a word is part of it (at a
+        beq     :-                      ; start it is a command mark: a tile)
         jsr     IsLetter
         bcc     :+
         lda     VWF_STR,x               ; two spaces end the run

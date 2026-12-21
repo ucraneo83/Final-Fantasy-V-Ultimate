@@ -53,7 +53,8 @@ TABLES = {
     "special_ability_name": lambda i: 5609 + (0x9D + i - 0x61 if 0x61 <= i <= 0x6A else i),
     "job_name": lambda i: 3597 + i if i < 20 else {20: 3621, 21: 3622}[i],
     "char_name": lambda i: [2934, 2930, 2931, 2932, 2933][i],
-    "shop_name": lambda i: 5601 + i,
+    # the shop title window has 5 cells: short forms of the last four
+    "shop_name": lambda i: (5601, 5602, 5603, 5604, "Access.", "Ninja", "Chemist", "Echigo")[i],
 }
 # attack names 152-168 (unused or reused in the Japanese ROM); Advance put
 # new attacks there, so these keep an English name of their own or repeat
@@ -133,7 +134,8 @@ def main():
             room = size - len(head)
             short = shorten(en, room)
             body = enc(short)
-            data += head + body + b"\xff" * (room - len(body))
+            pad = b"\x00" if name == "shop_name" else b"\xff"  # (ends the text)
+            data += head + body + pad * (room - len(body))
             if short != en and short:
                 pairs[body] = enc(en)
                 if name == "job_name":
@@ -315,6 +317,8 @@ def main():
         grid.append("        .byte   " + ",".join(f"${cc[ch]:02x}" for ch in r))
     # the FF5U code of "v" for the menus' job level label ("Lv", _c0ea74)
     grid.append(f"MenuCharV = ${cc['v']:02x}")
+    # "Sell" (the shop, _c0f514)
+    grid += [f"MenuTxtSell{k} = ${cc[ch]:02x}" for k, ch in enumerate("Sell")]
     # "Any" (_c0f7a8: a character who can equip anything)
     grid.append(f"MenuCharN = ${cc['n']:02x}")
     grid.append(f"MenuCharY = ${cc['y']:02x}")

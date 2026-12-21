@@ -46,7 +46,8 @@ MENU = {
     66: 2986, 67: 2992, 68: 2998, 69: 3004,
     70: 3013, 71: 4380, 72: [4381, 4382], 73: 4383, 74: 4384, 75: 4385,
     76: 4386, 77: 4387, 78: 4433, 79: "", 80: 4467, 81: 2980, 82: 4392,
-    83: 4393, 84: 4394, 85: [4395], 86: 4396, 87: 4397, 88: 4398, 89: 4399,
+    # 85 ("would you like to sell?") goes on 83's and 84's line: one text each
+    83: ("join", 4393, 4395), 84: ("join", 4394, 4395), 85: "", 86: 4396, 87: 4397, 88: 4398, 89: 4399,
     90: 4400, 91: [(0, 4401), (11, "Extra")], 92: [4402, 4404, 4403], 93: 4405, 94: 4483, 95: 4484,
     96: [4408, 4409], 97: [4410, 4411, 4412, 4413, 4414, 4415],
     98: [(0, 4416), (11, 4417), (18, 4418)],
@@ -70,7 +71,9 @@ MENU = {
 # 140 Unequip All (the Equip screen: the SNES writes "all" + "unequip"),
 # 141 Abilities learned: (Status: the SNES writes "learned" + "ability")
 # 142 Magic Defense (the SNES writes "magic" + "defense")
-EXTRA = ["Music Player", 4575, 4480, 4522]
+# 143 the same as 141 without its colon (it is drawn in a cell of its own, at
+# the end of the label's length in letters: past the window at column 16)
+EXTRA = ["Music Player", 4575, 4480, 4522, "Abilities learned"]
 
 def fields(jp):
     """(column, text) of each run of characters in a Japanese label."""
@@ -127,6 +130,8 @@ def main():
         return bytes(cc[ch] for ch in s)
 
     def part(p):
+        if isinstance(p, tuple) and p[0] == "join":
+            return lit(" ").join(gba(i).strip(b"\xff") for i in p[1:])
         if isinstance(p, tuple):
             return gba_line(*p)
         return b"" if p is None else gba(p) if isinstance(p, int) else lit(p)

@@ -1735,13 +1735,16 @@ _c2ab19:
 
 _c2ab20:
         jsr _c2ab36
-        lda $2801
-        and #$c903
-        ora $f0,s
-        ora #$8920
-        sbc $ef1620
+        .a8                     ; (it leaves a 8 bits wide)
+        lda $2801               ; shop type
+        and #$03
+        cmp #$03
+        beq @ab35               ; branch if an item shop
+        jsr _c2ef89             ; who can equip the selected item
+        jsr _c2ef16
         jsr _c2fad4     ; copy sprite data to vram
-        rts
+@ab35:  rts
+        .a16
 
 _c2ab36:
 _ab36:  lda $55
@@ -5765,9 +5768,15 @@ _c8a0:  shorta
         lda $051a,y
         and #$007f
         beq @c8bc
+.if ULTIMATE
+        lda #$1412
+        bra @c8bf
+@c8bc:  lda #$1412
+.else
         lda #$3b28
         bra @c8bf
 @c8bc:  lda #$3b3c
+.endif
 @c8bf:  jsr _c2c8de
         ldx $8e
         ldy $80
@@ -5914,7 +5923,11 @@ _c954:  phb
         cmp #$0063
         bmi @c9f2
         ldx #near _c0edf5
+.if ULTIMATE
+        ldy #$536e
+.else
         ldy #$5510
+.endif
         lda #$000d
         mvn #^_c0edf5,#$7e
 @c9f2:  lda $2715
@@ -5930,7 +5943,7 @@ _c954:  phb
 .if ULTIMATE
         adc #near MonsterName   ; moved (text-main.asm), Ultimate names
         tay
-        ldx #$56c8
+        ldx #$65e6
         lda #make_word 8, ^MonsterName
 .else
         adc #$5c00      ; D0/5C00 (monster names)
@@ -5946,10 +5959,17 @@ _c954:  phb
         sta $f9
         lda $2742
         sta $fb
+.if ULTIMATE
+        ldy #$65e4
+        jsr _c2d802
+        ldy #$6624
+        jsr _c2d7f6
+.else
         ldy #$5686
         jsr _c2d802
         ldy #$56c6
         jsr _c2d7f6
+.endif
 @ca34:  plp
         plb
         rts
@@ -7377,6 +7397,9 @@ _c2d447:
         .a16
 _d447:  php
         longa
+.if ULTIMATE
+        jsl GradBuild_ext       ; the windows' gradient (ex/menu_u.asm)
+.endif
         ldy $8e
 @d44c:  lda $0971       ; window color
         sta $7302,y
@@ -11672,7 +11695,11 @@ _f15b:  phb
         adc #near ShopName
         tay
         ldx #$50c4
+.if ULTIMATE
+        lda #make_word 8, ^ShopName
+.else
         lda #make_word 5, ^ShopName
+.endif
         jsr _c2e59d
         bit $2802
         bmi @f18c
@@ -11682,7 +11709,11 @@ _f15b:  phb
         lda #make_word 3, ^_c0faa0
 .else
         ldy #near _c0f514
+.if ULTIMATE
+        lda #make_word 4, ^_c0f514
+.else
         lda #make_word 2, ^_c0f514
+.endif
 .endif
         jsr _c2e59d
 @f18c:  plp
@@ -12960,6 +12991,14 @@ _fad4:  phb
 ; ---------------------------------------------------------------------------
 
 _c2faf0:
+.if ULTIMATE
+_faf0:  php                     ; (the nmi sets the channel up: between
+        shorta                  ; frames it runs the gradient)
+        lda #$02
+        tsb $ca
+        plp
+        rts
+.else
 _faf0:  phb
         php
         longa
@@ -12974,6 +13013,7 @@ _faf0:  phb
         plp
         plb
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -12993,7 +13033,8 @@ _faf0:  phb
 .export _c0f5b2, _c0f5b9, _c0f58b, LoadMenuTilemap, _c2a06b
 .import Achieve_ext, MainMenuScriptU, MainCursorU
 .import ScrollTbl_ext, ItemScrollPartyU, ItemScrollMainU, ItemScrollListU, ItemWin1U
-.import ItemHWU, PartySpr_ext
+.import GradBuild_ext, GradPal_ext, GradNmi_ext
+.import ItemHWU, PartySpr_ext, StatScrollAU, StatScrollBU, StatWin1U
 .export _c0f384, PartySprItemU, _c2d04c
 BestWaitC2:                     ; wait a frame (and the menu's per-frame work)
         php
@@ -13054,6 +13095,9 @@ _fb0c:  phb
         and #$03
         beq @fb43
         trb $ca
+.if ULTIMATE
+        jsl GradPal_ext         ; (the palette dma's channel)
+.endif
         sta hMDMAEN
 @fb43:  lda #$04
         bit $ca
@@ -13147,8 +13191,12 @@ _fb0c:  phb
         dec
         sta $0afc
 @fc0f:  shorta
+.if ULTIMATE
+        jsl GradNmi_ext         ; the same, with the gradient's channel
+.else
         lda $7e750e
         sta f:hHDMAEN
+.endif
         lda #$81
         sta f:hNMITIMEN
         lda $7e7525
@@ -14018,7 +14066,11 @@ _c0e94e:
 
 ; c0/e954
 _c0e954:
+.if ULTIMATE
+        .byte   $c4,$44,$1c,$00,$54,$00         ; (lines of up to 27 letters)
+.else
         .byte   $c4,$44,$17,$00,$45,$00
+.endif
 
 ; c0/e95a
 _c0e95a:
@@ -14380,13 +14432,23 @@ _c0ee21:
 
 ; c0/ee33
 _c0ee33:
+.if ULTIMATE
+        .word   $53f6,$536e,$52ee,$54da         ; abilities, next, EXP, strength
+        .word   $555a,$55da,$565a,$56d8
+        .word   $5758,$57da,$5858,$58da
+.else
         .word   $55d8,$5510,$5450,$6438
         .word   $64b8,$6538,$65b8,$6636
         .word   $66b6,$6736,$67b6,$6838
+.endif
 
 ; c0/ee4b
 _c0ee4b:
+.if ULTIMATE
+        .word   $62e6,$6366,$63e6,$6466
+.else
         .word   $61e6,$6266,$62e6,$6366
+.endif
 
 ; c0/ee53: dma data for vram transfer
 _c0ee53:
@@ -14493,9 +14555,15 @@ _c0ef85:
 
 ; c0/ef9d
 _c0ef9d:
+.if ULTIMATE
+        .word   0,0,$07dd,$00cc                 ; name
+        .word   $014c,$02cc,$01cc,$01d2         ; job, level, "Lv", its number
+        .word   $01d6,$034a,$03cc,$00da         ; ABP, HP, MP, status icons
+.else
         .byte   $00,$00,$00,$00,$dd,$07,$04,$01
         .byte   $84,$01,$1a,$01,$c6,$01,$cc,$01
         .byte   $d0,$01,$4c,$03,$8e,$03,$d0,$02
+.endif
 
 ; c0/efb5
 _c0efb5:
@@ -14952,7 +15020,11 @@ _c0f4f4:
 
 ; c0/f514: "うる" (sell)
 _c0f514:
+.if ULTIMATE
+        .byte   MenuTxtSell0,MenuTxtSell1,MenuTxtSell2,MenuTxtSell3,$00
+.else
         .byte   $89,$ab,$00
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -15085,8 +15157,13 @@ _c0f649:
 
 _c0f661:
         .addr   0,      0,      _c3b095,_c3b0d3
+.if ULTIMATE
+        .addr   0,      0,      StatScrollAU,StatScrollBU ; (cutscene-main.asm)
+        .addr   StatWin1U,0,    _c3a598,_c3abfe
+.else
         .addr   0,      0,      _c3b89a,_c3b8a0
         .addr   _c3ace6,0,      _c3a598,_c3abfe
+.endif
 
 _c0f679:
         .addr   0,      _c3b19f,_c3b1eb,_c3b237
@@ -16171,6 +16248,41 @@ _c3b07d:
 
 ; c3/b095
 _c3b095:
+.if ULTIMATE
+; as Advance (R4): the top window (name, job, level; LV, HP, MP; experience),
+; the bottom one with the attributes; its lines by StatScrollA (ex/menu_u.asm)
+        .byte   $05,$00,$50
+        .byte   $01,$00,$00
+        .byte   $06,$02,$00,$01,$01,$1e,$10
+        .byte   $06,$02,$00,$01,$11,$1e,$14
+        .byte   $04,$01,$00,$02,$0b,$80
+        .byte   $04,$03,$00,$02,$0d,$80
+        .byte   $04,$04,$00,$02,$0f,$80
+        .byte   $04,$2b,$00,$10,$0b,$00
+        .byte   $04,$2c,$00,$10,$0d,$00
+        .byte   $04,$8f,$00,$10,$0f,$00
+        .byte   $04,$21,$00,$02,$13,$00
+        .byte   $04,$29,$00,$0b,$13,$80
+        .byte   $04,$22,$00,$02,$15,$00
+        .byte   $04,$29,$00,$0b,$15,$80
+        .byte   $04,$23,$00,$02,$17,$00
+        .byte   $04,$29,$00,$0b,$17,$80
+        .byte   $04,$24,$00,$02,$19,$00
+        .byte   $04,$29,$00,$0b,$19,$80
+        .byte   $04,$25,$00,$02,$1b,$00
+        .byte   $04,$29,$00,$0b,$1b,$80
+        .byte   $04,$26,$00,$02,$1d,$00
+        .byte   $04,$29,$00,$0b,$1d,$80
+        .byte   $04,$27,$00,$02,$1f,$00
+        .byte   $04,$29,$00,$0b,$1f,$80
+        .byte   $04,$8e,$00,$02,$21,$00
+        .byte   $04,$29,$00,$0b,$21,$80
+        .byte   $04,$09,$00,$02,$23,$00
+        .byte   $04,$28,$00,$05,$23,$00
+        .byte   $04,$29,$00,$0b,$23,$80
+        .byte   $04,$2a,$00,$0f,$1f,$80
+        .byte   $00
+.else
         .byte   $05,$00,$50
         .byte   $01,$00,$00
         .byte   $06,$02,$00,$01,$02,$1e,$1b
@@ -16179,18 +16291,25 @@ _c3b095:
         .byte   $04,$04,$00,$03,$0e,$80
         .byte   $04,$2b,$00,$03,$10,$00
         .byte   $04,$2c,$00,$03,$13,$00
-.if ULTIMATE
-        .byte   $04,$8d,$00,$03,$16,$00         ; Abilities learned: (label 141)
-        .byte   $04,$00,$00,$07,$16,$00
-.else
         .byte   $04,$12,$00,$03,$16,$00
         .byte   $04,$06,$00,$07,$16,$00
-.endif
         .byte   $04,$2f,$00,$0c,$16,$00
         .byte   $00
+.endif
 
 ; c3/b0d3
 _c3b0d3:
+.if ULTIMATE
+; the title window, and the right half of the bottom window: the commands
+        .byte   $05,$00,$60
+        .byte   $01,$00,$00
+        .byte   $06,$02,$00,$01,$06,$1e,$14
+        .byte   $06,$02,$00,$17,$01,$08,$04
+        .byte   $04,$0a,$00,$19,$03,$80
+        .byte   $04,$49,$00,$12,$08,$00
+        .byte   $03,$0e,$00,$12,$09,$0a,$0a
+        .byte   $00
+.else
         .byte   $05,$00,$60
         .byte   $01,$00,$00
         .byte   $06,$0e,$00,$0f,$01,$10,$21
@@ -16202,17 +16321,6 @@ _c3b0d3:
         .byte   $04,$22,$00,$10,$12,$00
         .byte   $04,$23,$00,$10,$14,$00
         .byte   $04,$24,$00,$10,$16,$00
-.if ULTIMATE
-; the SNES writes "attack" and "defense" over the start of "magic power"
-; (kougeki + ryoku) and "magic" + "defense": one label each here
-        .byte   $04,$00,$00,$13,$18,$00
-        .byte   $04,$25,$00,$10,$18,$00
-        .byte   $04,$00,$00,$13,$1a,$00
-        .byte   $04,$26,$00,$10,$1a,$00
-        .byte   $04,$27,$00,$10,$1c,$00
-        .byte   $04,$8e,$00,$10,$1e,$00         ; Magic Defense (label 142)
-        .byte   $04,$00,$00,$13,$1e,$00
-.else
         .byte   $04,$24,$00,$13,$18,$00
         .byte   $04,$25,$00,$10,$18,$00
         .byte   $04,$24,$00,$13,$1a,$00
@@ -16220,7 +16328,6 @@ _c3b0d3:
         .byte   $04,$27,$00,$10,$1c,$00
         .byte   $04,$08,$00,$10,$1e,$00
         .byte   $04,$26,$00,$13,$1e,$00
-.endif
         .byte   $04,$09,$00,$10,$20,$00
         .byte   $04,$28,$00,$13,$20,$00
         .byte   $04,$29,$00,$19,$10,$80
@@ -16234,18 +16341,30 @@ _c3b0d3:
         .byte   $04,$29,$00,$19,$1e,$80
         .byte   $04,$29,$00,$19,$20,$80
         .byte   $00
+.endif
 
 ; c3/b185
 _c3b185:
+.if ULTIMATE
+        .byte   $05,$00,$60
+        .byte   $04,$13,$00,$12,$15,$00
+        .byte   $04,$2d,$00,$18,$15,$00
+.else
         .byte   $05,$00,$50
         .byte   $04,$13,$00,$03,$19,$00
         .byte   $04,$2d,$00,$09,$19,$00
+.endif
         .byte   $00
 
 ; c3/b195
 _c3b195:
+.if ULTIMATE
+        .byte   $05,$00,$60
+        .byte   $04,$7b,$00,$12,$15,$00
+.else
         .byte   $05,$00,$50
         .byte   $04,$7b,$00,$03,$19,$00
+.endif
         .byte   $00
 
 ; c3/b19f
@@ -16255,11 +16374,17 @@ _c3b19f:
         .byte   $04,$30,$00,$0c,$0a,$80
         .byte   $04,$29,$00,$10,$0a,$80
         .byte   $04,$0f,$00,$17,$0c,$00
+.if ULTIMATE
+        .byte   $04,$38,$00,$03,$0d,$00         ; "Quantity", "Equipped" (the
+        .byte   $04,$30,$00,$0c,$0d,$80         ; SNES joins two labels each)
+        .byte   $04,$37,$00,$03,$0f,$00
+.else
         .byte   $04,$37,$00,$04,$0d,$00
         .byte   $04,$38,$00,$03,$0d,$00
         .byte   $04,$30,$00,$0c,$0d,$80
         .byte   $04,$09,$00,$03,$0f,$00
         .byte   $04,$37,$00,$06,$0f,$00
+.endif
         .byte   $04,$30,$00,$0c,$0f,$80
         .byte   $00
 
