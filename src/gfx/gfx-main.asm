@@ -272,7 +272,11 @@ MiscSpriteGfx1:
 
 ; d4/9e50
 MiscSpriteGfx2:
+.if ULTIMATE
+        .incbin "battle_sprites2_ult.3bpp" ; the hand without its shadow
+.else
         .incbin "battle_sprites2.3bpp"
+.endif
 
 ; ------------------------------------------------------------------------------
 

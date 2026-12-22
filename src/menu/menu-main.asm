@@ -566,6 +566,11 @@ _a2e9:  shorta
 ; [ get pressed button index ]
 
 _c2a33a:
+.if ULTIMATE
+        jsl MenuPad_ext         ; (ex/menu_u.asm: also l and r)
+        rts
+        .res $1e - (* - _c2a33a)
+.else
 _a33a:  php
         longa
         ldx $8e
@@ -579,6 +584,7 @@ _a33a:  php
         and #$00ff
         plp
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -6206,6 +6212,8 @@ _c2cb95:
         and #$ff00
 .if LANG_EN
         ora #$0006
+.elseif ULTIMATE
+        ora #$0006              ; "Left Hand" takes 5 cells, "Right Hand" 6
 .else
         ora #$0004
 .endif
@@ -13063,7 +13071,8 @@ _faf0:  phb
 .export _c0f5b2, _c0f5b9, _c0f58b, LoadMenuTilemap, _c2a06b
 .import Achieve_ext, MainMenuScriptU, MainCursorU
 .import ScrollTbl_ext, ItemScrollPartyU, ItemScrollMainU, ItemScrollListU, ItemWin1U
-.import GradBuild_ext, GradPal_ext, GradNmi_ext
+.import GradBuild_ext, GradPal_ext, GradNmi_ext, MenuPad_ext
+.export _c0e7d2, _c0ea64
 .import ItemHWU, PartySpr_ext, StatScrollAU, StatScrollBU, StatWin1U
 .export _c0f384, PartySprItemU, _c2d04c
 BestWaitC2:                     ; wait a frame (and the menu's per-frame work)

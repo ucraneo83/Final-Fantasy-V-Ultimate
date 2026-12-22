@@ -386,3 +386,112 @@ GradNmi_ext:
         rtl
 
 .a8
+
+; ---------------------------------------------------------------------------
+
+; [ the index of the button pressed (replaces _c2a33a's body); L and R show the
+;   previous / next character in Equip, Status and Magic ]
+; a8 i16, dp $0100, b = $7e; called from the menu's loop (_c2a2e9: jsr, jsl)
+
+.export MenuPad_ext
+.import _c0e7d2, _c0ea64
+
+MP_STEP         = $317b34               ; scratch (sram, not saved)
+MP_CHAR         = $317b36
+
+MenuPad_ext:
+        php
+        longai
+        ldx     #0
+:       lda     $0a                     ; buttons pressed
+        and     f:_c0e7d2,x
+        bne     :+
+        inx3
+        cpx     #$0012
+        bne     :-
+:       lda     f:_c0e7d2 + 2,x
+        and     #$00ff
+        bne     @ret
+        lda     $0a
+        and     #$0030                  ; r, l
+        bne     @lr
+@ret:   plp
+        rtl
+@none:  longa
+        lda     #0
+        plp
+        rtl
+@lr:    and     #$0010
+        beq     :+
+        lda     #2                      ; r: + 1
+:       dec                             ; l: - 1
+        sta     f:MP_STEP
+        shorta
+        lda     $2d11                   ; from a job or ability change: this
+        ora     $2d12                   ; character's equipment first
+        bne     @none
+        lda     $43                     ; the menu state, the cursor's part
+        cmp     #$04
+        bne     :+
+        lda     $54                     ; Equip: the commands, the slots
+        cmp     #$08
+        beq     @go
+        cmp     #$07
+        beq     @go
+        bra     @none
+:       cmp     #$05
+        bne     :+
+        lda     $54                     ; Status
+        cmp     #$0a
+        beq     @go
+        bra     @none
+:       cmp     #$08
+        bne     @none
+        lda     $54                     ; Magic: the kinds
+        cmp     #$12
+        bne     @none
+@go:    longa
+        lda     $71
+        and     #$0003
+        sta     f:MP_CHAR
+        ldy     #3                      ; the three others
+@next:  lda     f:MP_CHAR
+        clc
+        adc     f:MP_STEP
+        and     #$0003
+        sta     f:MP_CHAR
+        asl
+        tax
+        lda     f:_c0ea64,x             ; the character's block
+        tax
+        shorta
+        lda     a:$0500,x
+        bit     #$40                    ; nobody here
+        bne     @skip
+        lda     $43
+        cmp     #$05                    ; Status opens for all
+        beq     @found
+        lda     a:$051a,x               ; as the main menu (_c2b429)
+        and     #$c2
+        beq     @found
+@skip:  longa
+        dey
+        bne     @next
+        jmp     @none
+.a8
+@found: lda     f:MP_CHAR
+        sta     $71
+        ora     #$08                    ; the main menu's cursor record
+        sta     $5a
+        stz     $74
+        plp
+        pla                             ; this call's return addresses (jsl,
+        pla                             ; jsr): on as a screen left with B
+        pla
+        pla
+        pla
+        c2call  _c2e0a8                 ; the cursor's sound
+        c2call  _c2b2bd                 ; fade out
+        shorta
+        lda     $43
+        jml     _c2a06b

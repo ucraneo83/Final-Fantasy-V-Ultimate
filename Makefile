@@ -205,6 +205,12 @@ $(GBA_BUILD)/battle_sprites1_ult.3bpp: $(GBA_ROM) src/gfx/battle_sprites1_jp.3bp
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_miss.py $(GBA_ROM) src/gfx/battle_sprites1_jp.3bpp $@
 
+# the hand without its shadow (tools/hand_sprite.py)
+$(OBJ_DIR)/gfx-ult.o: $(GBA_BUILD)/battle_sprites2_ult.3bpp
+$(GBA_BUILD)/battle_sprites2_ult.3bpp: src/gfx/battle_sprites2.3bpp tools/hand_sprite.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/hand_sprite.py src/gfx/battle_sprites2.3bpp $@
+
 $(GBA_BUILD)/small_font_en.2bpp: $(GBA_ROM) src/gfx/small_font_jp.2bpp tools/gba_small_font.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_small_font.py $(GBA_ROM) src/gfx/small_font_jp.2bpp $@

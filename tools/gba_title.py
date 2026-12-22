@@ -46,6 +46,9 @@ def main():
         for i in range(64):
             px[HAND_AT[1] + t // 2 * 8 + i // 8][HAND_AT[0] + t % 2 * 8 + i % 8] = \
                 hand[t * 32 + i // 2] >> 4 * (i & 1) & 15
+    for y in range(12, 16):             # without its shadow (hand_sprite.py)
+        for x in range(16):
+            px[HAND_AT[1] + y][HAND_AT[0] + x] = SHADOW if y == 12 and 4 <= x < 9 else 0
     out = bytearray()
     for t in range(128):
         for a, b in ((0, 1), (2, 3)):

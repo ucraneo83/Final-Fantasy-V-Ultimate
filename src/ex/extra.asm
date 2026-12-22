@@ -161,8 +161,6 @@ Extra_ext:
         longi
         plx
         longa
-        lda     #0
-        sta     f:CFG_EX
         txa
         plp
         shorta

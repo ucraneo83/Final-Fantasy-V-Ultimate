@@ -178,6 +178,8 @@ ClearSave:
 ClearSaveShow_ext:
         pha
         longa
+        lda     #0                      ; Config's name/help may be drawn
+        sta     f:CFG_EX                ; again (config_u.asm; the screen is off)
         lda     f:CLR_MODE
         cmp     #CLR_MODE_SAVE
         beq     @first

@@ -97,8 +97,6 @@ Bestiary_ext:
         sta     f:$7e0201
         jsl     BestOamC2
         longa
-        lda     #0
-        sta     f:CFG_EX
         plp
         jml     BestReturnC2
 

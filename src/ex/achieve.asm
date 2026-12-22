@@ -924,8 +924,6 @@ Achieve_ext:
         sta     f:$7e0201
         jsl     BestOamC2
         longa
-        lda     #0
-        sta     f:CFG_EX
         plp
         shorta                          ; back to the main menu
         c2call  _c2b2bd

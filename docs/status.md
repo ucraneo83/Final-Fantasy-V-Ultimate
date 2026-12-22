@@ -2250,3 +2250,31 @@ three bugs found and fixed:
 - Checked (build 87C8C1F2): the menu with and without saves, every way in and
   back; the staff roll against the build before; suite 18/18 (5 at once, 13
   after renewing pictures); make check.
+
+## Play-test: the exit of the Bestiary, icons, the hand, L and R (2026-12-22)
+- Leaving the Bestiary, the Music Player or Extra (from the title) and the
+  Achievements, "Battle Mode", "R 0 G 0 B 16" and "Set time flow of battle."
+  were drawn over the screen for the last two frames of its fade out: these
+  screens borrow Config's window (state 9) and let Config's text be drawn again
+  (CFG_EX) before the fade. It is cleared now only when the menu opens its
+  next screen, with the screen off (ClearSaveShow_ext, from _c2a06b).
+- The icons were black where the SNES font has grey: Advance's have white, grey
+  and the shadow, and a 2bpp tile over the window has room for two. The item
+  and magic icons are now Advance's shapes in solid white with a shadow on the
+  outside only; the three orbs keep their inner lines (gba_small_font.py).
+- The hand's shadow on the floor (in the SNES's and Advance's) is black and read
+  as a hole in the window's frame: taken away, the hand's outline closed below
+  (tools/hand_sprite.py for the menus and battle, gba_title.py for the title).
+- L and R show the previous / next character in Equip (commands and slots, not
+  while picking an item), Status and Magic (the kinds): MenuPad_ext. Absent
+  characters are passed over, and in Equip and Magic those the main menu
+  refuses. Not in Equip opened by a job or ability change.
+- "Left Hand" with a two-handed weapon is grey to its end (5 cells, not 4).
+- In game, FF6 Ultimate and Advance have only the Bestiary (Config's last row),
+  with the Music Player under the title's Extra: the same here already.
+- Tests: exit_bestiary, exit_color, exit_achievements, exit_extra (every frame of
+  the fade; the last two fail on 87C8C1F2), lr_equip, lr_magic, lr_status.
+- Checked (build B719C5F4): suite 25/25 (12 at once, 13 after renewing or adding
+  pictures: every changed area is a hand or an icon); the Music Player's exit
+  on both builds; L and R with one character, one KO'd, from the slots; the
+  hand in battle, the shop and the title; make check.

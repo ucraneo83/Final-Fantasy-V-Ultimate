@@ -80,9 +80,7 @@ Music_ext:
         cmp     #$0080
         bcs     :+
         jsr     MusPlaySong
-:       lda     #0
-        sta     f:CFG_EX
-        plp
+:       plp
         jml     BestReturnC2
 
 ; [ carry set: a save file (or the game played) cleared the game ]

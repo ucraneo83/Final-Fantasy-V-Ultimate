@@ -122,6 +122,36 @@ CASES = (
     + menu_case("menu_achievements", 7, False, "down")
     + menu_case("menu_save", 8, False, "down")
 )
+
+
+def exit_case(name, seq_, b, state="w3_world", env=None):
+    """Leaving a screen that borrows Config's window with B at frame b: every
+    frame of the fade out is looked at."""
+    return dict(name=name, state=state, end=b + 40,
+                env=dict(SEQ=seq(seq_, f"{b}:b"),
+                         SHOTS=",".join(str(f) for f in range(b - 1, b + 40)), **(env or {})),
+                shots=[], check="fade")
+
+
+# (Config's last rows: 9 down Window Color, 10 down the Bestiary)
+CONFIG = ["30:x"] + [f"{80 + 14 * i}:down" for i in range(4)] + ["180:a"]
+ROWS = lambda n: [f"{240 + 12 * i}:down" for i in range(n)]  # noqa: E731
+CASES += [
+    exit_case("exit_bestiary", seq(CONFIG, ROWS(10), "385:a"), 480),
+    exit_case("exit_color", seq(CONFIG, ROWS(9), "385:a"), 480),
+    exit_case("exit_achievements",
+              seq("30:x", [f"{80 + 14 * i}:down" for i in range(5)], "180:a"), 330),
+    # L and R: the next and previous character, and back to the main menu
+    dict(name="lr_equip", state="w3_world", end=700,
+         env=dict(SEQ="30:x,80:down,94:down,120:a,150:a,260:r,380:a,440:r,560:l,640:b"),
+         shots=[375, 555, 635, 699], check=None),
+    dict(name="lr_magic", state="w3_world", end=620,
+         env=dict(SEQ="30:x,80:down,110:a,140:a,260:r,380:l,500:l"),
+         shots=[375, 495, 615], check=None),
+    dict(name="lr_status", state="w3_world", end=620,
+         env=dict(SEQ="30:x,80:down,94:down,108:down,130:a,160:a,260:l,380:l,500:r"),
+         shots=[375, 495, 615], check=None),
+]
 # menu_main: just the main menu (the A on Item is a second picture)
 CASES = [c for c in CASES if c["name"] != "menu_main"] + [
     dict(name="menu_main", state="w3_world", end=200, env=dict(SEQ="30:x"),
@@ -141,6 +171,8 @@ SAVE_CASES = [
     dict(name="load", state=None, end=1700,
          env=dict(SEQ="700:start,740:a,990:a,1120:a", DUMP="500:600"),
          shots=[1700], check="load"),
+    # from the title: Extra, the Bestiary's file, back to Extra
+    exit_case("exit_extra", "560:start,620:down,690:a,860:a,960:a", 1100, None),
 ]
 
 
@@ -261,6 +293,28 @@ def check_airship(out, c):
     return [f"{slow} of {len(gaps)} steps of the airship took more than 2 frames"] if slow else []
 
 
+def check_fade(out, c):
+    """No pixel gets brighter than on the screen being left before the picture
+    is black (Config's help drew itself over it for two frames, 87C8C1F2)."""
+    import glob
+    from PIL import Image, ImageChops
+    fr = sorted(glob.glob(os.path.join(out, c["name"], "s_*.png")))
+    if not fr:
+        return ["no screenshots"]
+    first = Image.open(fr[0]).convert("RGB")
+    if first.getbbox() is None:
+        return ["the screen to leave was not shown"]
+    for f in fr[1:]:
+        im = Image.open(f).convert("RGB")
+        if im.getbbox() is None:
+            return []
+        box = ImageChops.subtract(im, first).point(lambda v: 255 if v > 16 else 0).getbbox()
+        if box:
+            return [f"{os.path.basename(f)}: something is drawn while the screen fades out, "
+                    f"x {box[0]}-{box[2] - 1}, y {box[1]}-{box[3] - 1}"]
+    return ["the screen did not fade out"]
+
+
 def check_load(out, c):
     a = dumps(os.path.join(out, "save")).get(0x500)
     b = dumps(os.path.join(out, "load")).get(0x500)
@@ -362,6 +416,8 @@ def main():
         shutil.copy(srm, os.path.join(out, "save", "saved.srm"))
         sc[1]["env"]["SRM"] = os.path.join(out, "save", "saved.srm")
         run_case(rom, states, out, sc[1])
+        sc[2]["env"]["SRM"] = sc[1]["env"]["SRM"]
+        run_case(rom, states, out, sc[2])
         cases = cases + sc
     lines, bad = [], 0
     from PIL import Image
@@ -380,6 +436,8 @@ def main():
             fails += check_timing(out, c)
         elif c["check"] == "speed":
             fails += check_speed(out, c)
+        elif c["check"] == "fade":
+            fails += check_fade(out, c)
         elif c["check"] == "airship":
             fails += check_airship(out, c)
         for s in c["shots"]:

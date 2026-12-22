@@ -9,9 +9,11 @@ colour 1 = background, 3 = letter. Tiles $00-$1F (window and gauge pieces),
 $E0-$E2, $E3-$F4 (icons) and $F6-$FE are kept; every GBA glyph is drawn at
 its FF5U code (tools/ff5u_charmap.py), letter in colour 3, the GBA shadow in
 colour 2 (black, as Advance's: the menu palettes), centred in the 8-pixel cell.
-The Japanese icons were drawn with that colour grey: those mostly white keep
-their shape in white with it as the dark side; those mostly grey (hammers,
-rings...) are drawn the other way round.
+Advance's icons have a third shade, grey, which a 2bpp tile has no room for
+(its shadow is black): the item and magic icons ($E3-$F4) are Advance's shapes
+in solid white with a shadow as the letters'; the three orbs keep their inner
+lines. The status icons ($3A-$40) keep the Japanese shapes,
+their grey as the dark side (the mostly grey ones the other way round).
 
 Usage: python3 -I gba_small_font.py <gba> <small_font_jp.2bpp> <out.2bpp>
 """
@@ -42,7 +44,27 @@ def tile(rows, width):
     return bytes(out)
 
 
-ICONS = [*range(0x3A, 0x41), *range(0x9A, 0xB7), *range(0xE0, 0xF5)]
+STATUS = {0xAF: 0x3A, 0xB0: 0x3B, 0xB1: 0x3C, 0xB2: 0x3D, 0xB3: 0x3E, 0xB4: 0x3F, 0xB5: 0x40}
+# the item and magic icons: code -> Advance's glyph (by its FF5U code)
+ITEM = {0xE3: 0x9C, 0xE4: 0xAC, 0xE5: 0xAD, 0xE6: 0xAE, 0xE7: 0x9A, 0xE8: 0x9B,
+        0xE9: 0x9F, 0xEA: 0xA1, 0xEB: 0xA2, 0xEC: 0xA3, 0xED: 0xA4, 0xEE: 0xA5,
+        0xEF: 0xA6, 0xF0: 0xA7, 0xF1: 0xA8, 0xF2: 0xA9, 0xF3: 0xAA, 0xF4: 0xAB}
+# glyphs drawn shade by shade (1 white, 2 dark, 3 grey) -> letter 1, shadow 2
+SHADES = {0xAD: {1: 1, 2: 2, 3: 1}, 0xAC: {1: 1, 2: 1, 3: 2}, 0xAE: {1: 2, 2: 2, 3: 1}}
+
+
+def shape(code, rows):
+    """the glyph's white and grey in white, a shadow right of and below it, not
+    in its own gaps (a helmet or an armour would be more black than white)"""
+    px = [(list(r) + [0] * 8)[:8] for r in rows[:8]]
+    if code in SHADES:
+        return [[SHADES[code].get(p, 0) for p in r] for r in px]
+    on = [[p in (1, 3) for p in r] for r in px]
+
+    def shadow(x, y):
+        beside = x and on[y][x - 1] or y and on[y - 1][x]
+        return beside and not (any(on[y][:x]) and any(on[y][x + 1:]))
+    return [[1 if on[y][x] else 2 if shadow(x, y) else 0 for x in range(8)] for y in range(8)]
 
 
 def icon(t):
@@ -64,12 +86,16 @@ def main():
         if c < 0x20 or (0xE3 <= c <= 0xF4) or (0xF6 <= c <= 0xFE):
             continue
         font[c * 16:(c + 1) * 16] = tile(rows, w)
-    glyph = {codes[i] for i in range(len(glyphs))}
-    for c in ICONS:
-        if c in (0xAD, 0xE5):           # black magic: a dark orb
-            continue
-        if c not in glyph or 0xE3 <= c <= 0xF4:
-            font[c * 16:(c + 1) * 16] = icon(font[c * 16:(c + 1) * 16])
+    for c in range(0x3A, 0x41):
+        font[c * 16:(c + 1) * 16] = icon(font[c * 16:(c + 1) * 16])
+    by = {c: rows for (_, rows), c in zip(glyphs, map(codes.get, range(len(glyphs))))}
+    for c in range(0x9A, 0xB7):
+        if c in STATUS:
+            font[c * 16:(c + 1) * 16] = font[STATUS[c] * 16:(STATUS[c] + 1) * 16]
+        else:
+            font[c * 16:(c + 1) * 16] = tile(shape(c, by[c]), 8)
+    for c, src in ITEM.items():
+        font[c * 16:(c + 1) * 16] = font[src * 16:(src + 1) * 16]
     # the battle's small "HP"/"MP" label halves (the Japanese font's $5D-$5F,
     # where the FF5U codes put the letters m, h, p): kept at the spare codes
     # LABEL_CODES for the battle's BG2 labels (gba_names.py BtlLabelTiles)

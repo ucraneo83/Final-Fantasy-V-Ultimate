@@ -16,7 +16,9 @@
 ; (state 9), when the cursor's row changed or the screen was drawn again (the
 ; name cell blank), it draws them and asks for the bg3 transfer. The
 ; Bestiary, Music Player, Achievements and gauge screens set CFG_EX while
-; they use the Config window (nothing drawn then).
+; they use the Config window (nothing drawn then); it is cleared only when the
+; menu opens its next screen (ClearSaveShow_ext, from _c2a06b, the screen off):
+; cleared before the fade out, Config's help showed over them for two frames.
 
 .import _c0f402, _c2f810, _c2f71c, _c2d447, _c2faf0
 .export CfgFrame_ext, WinColor_ext
@@ -237,8 +239,6 @@ WinColor_ext:
         sta     f:$7e0201
         jsl     BestOamC2
         longa
-        lda     #0
-        sta     f:CFG_EX
         plp
         jml     BestReturnC2
 
