@@ -66,6 +66,12 @@ ADV_EVENTS = (1547, 1548, 33, 537, 1077, 1093, 1151, 1896, 1903,
 # SNES events patched with one of Advance's commands: (before these bytes,
 # insert these) -- the first occurrence
 EVENT_PATCHES = {1924: (bytes.fromhex("bdba1c"), bytes.fromhex("de14"))}
+# waits shortened so that a scene keeps the SNES's length, and its music's
+# time, with the English text (event: offset, the SNES's wait, the new one).
+# 38, the prologue: 450 frames given to its dialogues (gba_dlg_import.py)
+EVENT_WAITS = {38: ((0x50, 0x75, 0x73), (0x6F, 0x75, 0x72), (0x73, 0x72, 0x71), (0x76, 0x74, 0x71),
+                    (0x80, 0x73, 0x71), (0x86, 0x74, 0x71), (0x8C, 0x74, 0x71), (0x9C, 0x73, 0x71),
+                    (0xAE, 0x74, 0x71))}
 # SNES events Advance changed where the SNES's stay (reviewed with
 # tools/event_diff.py, R2a): its staging for the 240x160 screen (object
 # moves a tile off, camera and party positions of map loads 1-3 tiles off,
@@ -497,6 +503,12 @@ def main():
     for e, (at, ins) in EVENT_PATCHES.items():
         i = events[e].index(at)
         events[e] = events[e][:i] + ins + events[e][i:]
+    for e, waits in EVENT_WAITS.items():
+        b = bytearray(events[e])
+        for at, old, new in waits:
+            assert b[at] == old, (e, hex(at), hex(b[at]))
+            b[at] = new
+        events[e] = bytes(b)
     for e in range(SNES_EVENTS, EVENTS):
         v = adv.map[e]
         events.append(tr.script(adv.scripts[v - 1], f"event {e}") if v else b"\xff")

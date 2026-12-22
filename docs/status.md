@@ -2298,3 +2298,28 @@ three bugs found and fixed:
   frame of moving and turning pages (each turn is one change); the main menu,
   Job, Equip and the field afterwards the same as after Config; suite 26/26 (24
   at once, the redesigned screen's two after renewing pictures); make check.
+
+## The prologue in time with its music (2026-12-22, the user's report)
+- From New Game to the meteor one song plays (the Opening Theme, event 38) and
+  the scenes run by themselves. In build 6F0F1D02 they ran 1127 frames (19 s)
+  late from the take-off on. Every step of the script took the original's time
+  except three dialogues that close by themselves: 22, 23, 24 (1023, 660 and
+  530 frames for 467, 316 and 304).
+- Two causes. The English text has 8 pages where the Japanese has 4, each with
+  its pause. And the pauses were too long: Advance's codes $0BA-$0BD are 1, 2,
+  3 and 4 units of 64 frames (measured on Advance: $0BB 128 frames, $0BC 192),
+  the importer had 1, 3, 4 and 6. This also stretched 28 other dialogues, most
+  of them in the last battle's prophecy and the epilogue.
+- Now (tools/gba_dlg_import.py): the right units, which give the Japanese
+  totals nearly everywhere; PAGE_WAITS sets the castle's pages and brings the
+  last battle's and the epilogue's to the Japanese totals. The castle's pages
+  keep about Advance's pace: 450 frames come from the scene's idle waits
+  (tools/gba_events.py, EVENT_WAITS).
+- Advance itself is late here: it kept the SNES's script with its longer text.
+  The SNES is the measure.
+- Event 588 (Bartz's childhood) waits for a key on every page, as Advance.
+- Checked (build 79D35DA6) against the original from the song's start: the
+  take-off 5589 frames (5588), the ship 8410 (8408), the shrine 11065 (11071),
+  the meteor's sound 13579 (13579), the next song 13853 (13853), the end of the
+  scene one frame apart; the epilogue's event 330 within 20 frames of 6300.
+  Suite 27/27 with the new case prologue, which fails on 6F0F1D02; make check.

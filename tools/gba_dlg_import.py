@@ -47,7 +47,18 @@ INDENT = bytes([0xF0, 0xF0, 0xF1])   # 16 + 16 + 8 pixels (tools/gba_font.py)
 LINES = 4
 EM_DASH = ff5u_charmap.EM_DASH
 GCODE = {}            # GBA glyph -> FF5U code
-WAIT_DEFAULT = {0xBA: 1, 0xBB: 3, 0xBC: 4, 0xBD: 6}
+# Advance's timed waits in the SNES's units of 64 frames (measured: $0BB is 128
+# frames, $0BC 192; with these the totals are the Japanese ones nearly always)
+WAIT_DEFAULT = {0xBA: 1, 0xBB: 2, 0xBC: 3, 0xBD: 4}
+# the prologue's castle: its script runs in time with the Opening Theme and
+# English takes 7 pages for 3. The waits of each page, (units of 64 frames,
+# short waits of 60): with the waits tools/gba_events.py takes from the script
+# (EVENT_WAITS) the wind drake leaves on the same frame as in the original
+PAGE_WAITS = {22: ((1, 1), (2, 1), (2, 1), (1, 1)), 23: ((1, 1), (2, 1)), 24: ((1, 1), (1, 2)),
+              # the last battle, the epilogue: the Japanese totals
+              1692: ((1, 0), (1, 0), (1, 0), (1, 0), (3, 0)), 1722: ((3, 0), (2, 0)), 1741: ((1, 0), (2, 0)),
+              1757: ((2, 0), (2, 0)), 1762: ((1, 0), (2, 0)), 1785: ((3, 0), (3, 0)),
+              2133: ((1, 0), (1, 0)), 2134: ((1, 0), (1, 0))}
 VAR_PX = {0x02: 36, 0x10: 30, 0x11: 80, 0x12: 60}   # name, gil, item, spell
 BUTTONS = {0xCB: "B", 0xCC: "X"}
 
@@ -100,10 +111,11 @@ def gba_boxes(codes):
     return boxes, faces
 
 
-def convert(codes, jp, widths, space_w, log):
+def convert(codes, jp, widths, space_w, log, page_waits=None):
     jp_waits = [int(n) for n in re.findall(r"\{wait:(\d+)\}", jp)]
     gba_waits = [c for c in codes if 0xBA <= c <= 0xBD]
     use_jp_waits = len(jp_waits) == len(gba_waits)
+    assert page_waits is None or len(page_waits) == len(gba_waits)
     keep_page = "{page}" in jp
     wait_i = 0
     out = bytearray()
@@ -140,9 +152,13 @@ def convert(codes, jp, widths, space_w, log):
                 elif c == 0xB9:
                     toks.append(("ctl", bytes([0x0C])))
                 elif 0xBA <= c <= 0xBD:
-                    n = jp_waits[wait_i] if use_jp_waits else WAIT_DEFAULT[c]
+                    if page_waits:
+                        n, short = page_waits[wait_i]
+                        tail += bytes([0x17, n]) + bytes([0x0C]) * short
+                    else:
+                        n = jp_waits[wait_i] if use_jp_waits else WAIT_DEFAULT[c]
+                        tail += bytes([0x17, n])
                     wait_i += 1
-                    tail += bytes([0x17, n])
                 elif c == 0xB8:
                     if keep_page:
                         tail += b"\x0f"
@@ -263,7 +279,7 @@ def main():
             enc = cache[j]
         else:
             enc = convert(list(gba_text.codes(g, ptrs[j])), jp[i], widths,
-                          widths[ch_code[" "]], log)
+                          widths[ch_code[" "]], log, PAGE_WAITS.get(i))
         # keep each entry inside one bank
         if (len(data) & 0xFFFF) + len(enc) > 0x10000:
             data += bytes(0x10000 - (len(data) & 0xFFFF))

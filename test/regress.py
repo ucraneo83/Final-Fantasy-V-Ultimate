@@ -179,6 +179,11 @@ SAVE_CASES = [
          shots=[1700], check="load"),
     # from the title: Extra, the Bestiary's file, back to Extra
     exit_case("exit_extra", "560:start,620:down,690:a,860:a,960:a", 1100, None),
+    # New Game: the castle scene keeps time with its song
+    dict(name="prologue", state=None, end=6750,
+         env=dict(SRM="none", SEQ="700:start,760:a",
+                  TRACE="song=@EventCmd_b4,sfx=@EventCmd_b5"),
+         shots=[], check="prologue"),
 ]
 
 
@@ -321,6 +326,22 @@ def check_fade(out, c):
     return ["the screen did not fade out"]
 
 
+def check_prologue(out, c):
+    """The wind drake takes off 5588 frames after the Opening Theme starts, as
+    in the original (6715 in 6F0F1D02: the English pages' pauses were too long,
+    and the whole prologue up to the meteor late by as much)."""
+    import re
+    t = {}
+    for l in open(os.path.join(out, c["name"], "log.txt")):
+        m = re.match(r"f(\d+) (song|sfx) ", l)
+        if m:
+            t.setdefault(m.group(2), []).append(int(m.group(1)))
+    if len(t.get("sfx", [])) < 2 or not t.get("song"):
+        return [f"the wind drake did not take off by frame {c['end']}"]
+    n = t["sfx"][1] - t["song"][0]
+    return [] if abs(n - 5588) <= 4 else [f"the take-off is {n} frames after the song's start, not 5588"]
+
+
 def check_load(out, c):
     a = dumps(os.path.join(out, "save")).get(0x500)
     b = dumps(os.path.join(out, "load")).get(0x500)
@@ -424,6 +445,7 @@ def main():
         run_case(rom, states, out, sc[1])
         sc[2]["env"]["SRM"] = sc[1]["env"]["SRM"]
         run_case(rom, states, out, sc[2])
+        run_case(rom, states, out, sc[3])
         cases = cases + sc
     lines, bad = [], 0
     from PIL import Image
@@ -442,6 +464,8 @@ def main():
             fails += check_timing(out, c)
         elif c["check"] == "speed":
             fails += check_speed(out, c)
+        elif c["check"] == "prologue":
+            fails += check_prologue(out, c)
         elif c["check"] == "fade":
             fails += check_fade(out, c)
         elif c["check"] == "airship":
