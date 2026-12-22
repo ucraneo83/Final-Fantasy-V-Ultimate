@@ -45,6 +45,7 @@ CfgFrame_ext:
         pha
         phx
         phy
+        jsr     ShopFrame               ; (shop_u.asm)
         lda     $43                     ; menu state (dp $0100)
         and     #$00ff
         cmp     #$0009

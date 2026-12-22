@@ -2182,3 +2182,31 @@ three bugs found and fixed:
   (measured on two maps).
 - Checked (build 6A1AB154): the above; the 15 summons and 54 white, black and
   time spells with the gradient; suite 18/18; make check.
+
+## The shop's dance and marks, spell names (2026-12-21)
+- The user asked whether the shop's characters react as in FF6. Advance's do
+  (captured by pointing its "Boko, wait here" event at a shop): in weapon and
+  armor shops who can equip the item dances and shows a mark, up, down or
+  equal; the others stand, with no mark.
+- ex/shop_u.asm. The dance is the original's raised arms after buying ($750F,
+  17 frames each pose: also Advance's time), now while choosing too. The
+  marks: sprites 24-27, tiles and colours read from Advance (tools/
+  gba_shop.py), up and down moving 3 pixels every 28 frames as there. The
+  SNES's step forward stays, so they are at the right of each character.
+- The rule is Advance's code (0x080520E0): attack, or defense, against the
+  piece in its place. One weapon in hand: that one; who can use two ($0521 bit
+  0): the weaker hand, an empty one 0. Brave Blade and Chicken Knife in hand
+  count with the battles fled ($09B5).
+- Spell names: the tables have 5 letters, and a table gives the full name of
+  each short form. "Blzzr", "Thndr" and "Poisn" were two names each, so the
+  lists and the magic shops showed Blizzara, Thundara and Poison for Blizzard,
+  Thunder and Poisona. They have their own forms now, and the build stops
+  when two names share one.
+- "Spellblade" is 41 pixels wide, a battle command has 40: "Spellbld.".
+- Not ported: Advance's second description line made from a weapon's
+  properties ("Can be used two-handed."), and its Held / Equipped counts beside
+  the list (the SNES shows them after choosing the item).
+- Checked (build 81911CD3): 288 marks in weapon and armor shops with random
+  equipment against the rule computed apart from Advance's tables; buying,
+  too little gil, going back, selling, item and magic shops, leaving; suite
+  18/18; make check.

@@ -20,6 +20,9 @@ inc_lang "text/ability_desc_%s.inc"
 
 .export ExecMenu_ext, UpdateJoypad_ext, _c2a006, _c2a008
 .if ULTIMATE
+.if ULTIMATE
+.import ShopMarks_ext, ShopOff_ext
+.endif
 .import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .import OldPreviewName_ext, OldConfirmNames_ext, SaveSram_ext, LoadSram_ext, GetJobData_ext, SetJobData_ext, JobName26
@@ -1685,6 +1688,9 @@ _c2aabb:
         jsr LoadMenuTilemap
         lda #$0004
         jsr _c2eee7
+.if ULTIMATE
+        jsl ShopOff_ext
+.endif
         jsr _c2a16e     ; reset sprite data
         jsr _c2fad4     ; copy sprite data to vram
         jsr _c2e66f
@@ -1817,8 +1823,10 @@ _aba0:  shorta
         trb $7500
         lda #$04
         tsb $ca
+.if !ULTIMATE                           ; (they dance on)
         stz $750f
         stz $751e
+.endif
         rts
 
 _c2abb2:
@@ -11396,8 +11404,12 @@ _ef16:  phb
         cmp #$0004
         bne @ef23
         shorta
+.if ULTIMATE
+        jsl ShopMarks_ext       ; $2886; the dance and the marks (ex/shop_u.asm)
+.else
         lda $f1
         sta $2886
+.endif
         plp
         plb
         rts

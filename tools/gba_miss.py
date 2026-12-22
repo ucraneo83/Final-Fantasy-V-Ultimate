@@ -43,9 +43,10 @@ def tile3(t):
     return bytes(v for y in range(8) for v in (pl[0][y], pl[1][y])) + bytes(pl[2])
 
 
-gba, src, out = sys.argv[1:]
-d = lz77(open(gba, "rb").read(), MISS)
-assert len(d) == 72
-s = bytearray(open(src, "rb").read())
-s[TILE * 24:(TILE + 2) * 24] = tile3(d[8:40]) + tile3(d[40:72])
-open(out, "wb").write(s)
+if __name__ == "__main__":
+    gba, src, out = sys.argv[1:]
+    d = lz77(open(gba, "rb").read(), MISS)
+    assert len(d) == 72
+    s = bytearray(open(src, "rb").read())
+    s[TILE * 24:(TILE + 2) * 24] = tile3(d[8:40]) + tile3(d[40:72])
+    open(out, "wb").write(s)

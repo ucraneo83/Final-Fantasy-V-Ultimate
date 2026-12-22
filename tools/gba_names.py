@@ -69,12 +69,30 @@ ATTACK_OLD = {152: "End", 153: "Skill", 154: "Howl", 155: "Circle",
 # that fits (the 8-letter short name stays the last resort)
 MIDDLE = {"Sorceror's Mantle": "Sorcer. Mantle", "Assassin's Dagger": "Assassin Dagger",
           "Dragon's Whisker": "Dragon Whisker", "Sasuke's Katana": "Sasuke Katana",
-          "Medal of Smiting": "Smiting Medal"}
+          "Medal of Smiting": "Smiting Medal",
+          # one pixel wider than the battle commands' 5 cells
+          "Spellblade": "Spellbld."}
+
+
+# short forms of 5 letters that would be another name's too ("Blzzr" was both
+# Blizzard and Blizzara: the lists showed the last one for both)
+SHORT = {("Blizzara", 5): "Blzra", ("Thundara", 5): "Thnda", ("Poisona", 5): "Psona"}
+
+
+class Pairs(dict):
+    """short -> full names: a short form belongs to one name"""
+    def __setitem__(self, short, full):
+        if self.get(short, full) != full:
+            raise SystemExit(f"gba_names: one short form for two names: "
+                             f"{bytes(short).hex()} (add it to SHORT)")
+        super().__setitem__(short, full)
 
 
 def shorten(s, n):
     if len(s) <= n:
         return s
+    if (s, n) in SHORT:
+        return SHORT[s, n]
     words = s.split(" ")
     if len("".join(words)) <= n:
         return "".join(words) if len(words) < 3 else "".join(words)
@@ -111,7 +129,7 @@ def main():
         return bytes(cc.get(ch, 0xFF) for ch in s)
 
     full = {}
-    pairs = {}
+    pairs = Pairs()
     job_pairs = {}
     for name, fn in TABLES.items():
         js = json.load(open(os.path.join(src, f"{name}_jp.json"), encoding="utf8"))
@@ -283,6 +301,8 @@ def main():
     # a middle form for the names a little too wide for the 8 cells of the
     # item lists (64 pixels), tried after the full name and before the
     # 8-letter one: a second entry of the same short name
+    clash = [k for k in pairs if k in real]
+    assert not clash, f"a short form is another name: {[c.hex() for c in clash]}"
     items = []
     MIDDLE_ENC = {enc(k): enc(v) for k, v in MIDDLE.items()}
     for short, long_ in pairs.items():

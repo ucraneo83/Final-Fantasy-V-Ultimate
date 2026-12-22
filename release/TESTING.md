@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `ff5-ult.sfc`, CRC32 **6A1AB154** (2026-12-21). Built from the private
+ROM `ff5-ult.sfc`, CRC32 **81911CD3** (2026-12-21). Built from the private
 repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
@@ -39,6 +39,8 @@ Japanese ROM (C1BC267D) from the same sources.
   the same moves, step by step.
 - **Speed**: the airship's flight and the battle's clock against the original.
 - **Every summon** and the white, black and time spells, cast once each.
+- **The shops' marks**: 288 of them, with random equipment, against
+  Advance's rule and tables.
 - **RAM audit**: nothing but Ultimate's own code writes its saved data.
 
 ## Fixed since 79252195
@@ -47,6 +49,11 @@ Japanese ROM (C1BC267D) from the same sources.
   gradient.
 - The airship stuttered (a dropped frame more than once a second).
 - "MISS" in battle was still in Japanese.
+- Weapon and armor shops as Advance: who can use the item dances, with a
+  mark: better, worse or the same as what they wear.
+- Blizzard and Thunder were shown as Blizzara and Thundara, and Poisona as
+  Poison, in the shops and spell lists.
+- "Spllb" in battle reads "Spellbld." (the full name is a pixel too wide).
 
 ## Fixed from play-tests
 

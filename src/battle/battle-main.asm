@@ -25321,6 +25321,7 @@ AltBattleTbl:
 .segment "item_prop1"
 
 ; d1/0000: weapon properties (128 * 12 bytes)
+.export WeaponProp, ArmorProp
 WeaponProp:
         .byte   $38,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
         .byte   $38,$80,$40,$80,$00,$00,$78,$03,$30,$08,$00,$00

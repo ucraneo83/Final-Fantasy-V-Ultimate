@@ -173,6 +173,9 @@ GradBuild_ext:
         longai
         phx
         phy
+        lda     #0
+        sta     f:SH_ON                 ; (shop_u.asm)
+        sta     f:SH_LOAD
         jsr     GrSetup
         lda     #0
         sta     f:GR_BAND
@@ -364,7 +367,10 @@ GradPal_ext:
 
 ; [ nmi, last: channel 1 for the gradient, the frame's hdma on ]
 GradNmi_ext:
-        lda     #$03
+        lda     f:SH_LOAD               ; the shop's marks (shop_u.asm)
+        beq     :+
+        jsr     ShopTiles
+:       lda     #$03
         sta     f:hDMA1::CTRL
         lda     #<hCGADD
         sta     f:hDMA1::HREG

@@ -75,6 +75,7 @@ $34:7500-$78BA: the menu windows' gradient (GradBuild_ext, ex/menu_u.asm), made
 again at every menu's start. $31:7B30 and $7B40-$7B4F: that file's scratch.
 $34:78C0-$7DFF: the field's and the battle's gradient tables (ex/grad_u.asm),
 made when a map or a battle is loaded; $31:7B50-$7B54: its variables.
+$31:7B60-$7B7F: the shop's marks (ex/shop_u.asm), not saved data.
 
 ## Who writes Ultimate's RAM and SRAM (R1c, 2026-12-19)
 
