@@ -22,6 +22,8 @@ inc_lang "text/ability_desc_%s.inc"
 .if ULTIMATE
 .if ULTIMATE
 .import ShopMarks_ext, ShopOff_ext
+.import TitleNew_ext, TitleOpen_ext, TitleLoadB_ext
+.export CommonReturn, _c2a4f0
 .endif
 .import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
@@ -120,6 +122,13 @@ _a043:  jsr     _c2a1f0     ; init config settings
         jsr     _c2ff7d     ; update joypad config
         jsr     _c2d447     ; update window color
         jsr     _c2f5a9     ; update mono/stereo setting
+.if ULTIMATE
+        jsl     TitleNew_ext            ; New Game from the title's menu
+        bcc     :+
+        stz     $39
+        jmp     _c2a030
+:
+.endif
         lda     #$0c
         bra     _a06b       ; show menu
 
@@ -187,6 +196,9 @@ _a06b:  shorta
         bne     @a0a2
         lda     $39
         jeq     _c2a030
+.if ULTIMATE
+        jsl     TitleOpen_ext           ; Extra from the title's menu
+.endif
 @a0a2:  shorta
         lda     #$00
         pha
@@ -4132,7 +4144,13 @@ _c2bda5:
 _c2bdb5:
         lda $43         ; menu state
         cmp #$0c
+.if ULTIMATE
+        bne :+
+        jml TitleLoadB_ext      ; back to the title's menu
+:
+.else
         jeq _c2a4f0
+.endif
         jsr _c2b2bd
         .a8
         lda #$01
@@ -15270,10 +15288,17 @@ _c0f807:
 
 ; c0/f827: ??? color palettes
 _c0f827:
+.if ULTIMATE                            ; the letters' shadow black, as Advance's
+        .word   $0000,$4000,$0421,$7fff,$0000,$4000,$0421,$3def
+        .word   $0000,$4000,$0280,$037f,$0000,$4000,$40ff,$2e7f
+        .word   $0000,$4000,$0421,$7fff,$0000,$4000,$0421,$7fff
+        .word   $0000,$4000,$0421,$7fff,$0000,$4000,$0421,$7fff
+.else
         .word   $0000,$4000,$39ce,$7fff,$0000,$4000,$2108,$3def
         .word   $0000,$4000,$0280,$037f,$0000,$4000,$40ff,$2e7f
         .word   $0000,$4000,$39ce,$7fff,$0000,$4000,$39ce,$7fff
         .word   $0000,$4000,$39ce,$7fff,$0000,$4000,$39ce,$7fff
+.endif
 
 ; c0/f867: ??? color palette
 _c0f867:

@@ -103,6 +103,14 @@ LoadNewGame_ext:
         longa
         jml     LoadNewGameC2
 @extra: longa                            ; the files' states for the file choice
+        lda     #0
+        bra     ExtraStart
+; from the title's menu (TitleOpen_ext; the screen is off)
+ExtraTitle:
+        longa
+        lda     #1
+ExtraStart:
+        sta     f:EX_BACK
         ldx     #0
 :       txa                             ; x = 2 n
         asl4                            ; 32 n
@@ -115,7 +123,6 @@ LoadNewGame_ext:
         lda     #0
         sta     f:EX_MODE
         sta     f:EX_ROW
-        sta     f:EX_BACK
         shorta
         ; fall through
 
@@ -134,6 +141,9 @@ Extra_ext:
 :       lda     #0                      ; back from a screen: faded out
         sta     f:EX_BACK
         jsr     AchOpenFaded
+        shorta
+        lda     #$02                    ; the palettes once more (from the
+        tsb     $ca                     ; title some colours were not in)
 :       longai
         jsr     ExDraw
 @loop:  jsl     BestWaitC2
@@ -176,7 +186,11 @@ Extra_ext:
         longa                    ; back to the load screen
         lda     #0
         sta     f:EX_RET
-        shorta
+        lda     f:TM_CHOICE             ; opened by the title: back there
+        cmp     #3
+        bne     :+
+        jmp     TitleLeave
+:       shorta
         c2call  _c2b2bd
         lda     #$0c
         jml     _c2a06b

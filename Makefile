@@ -187,6 +187,12 @@ $(GBA_BUILD)/window_ult.4bpp: $(GBA_ROM) src/gfx/window_jp.4bpp tools/gba_yesno.
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_yesno.py $(GBA_ROM) src/gfx/window_jp.4bpp $@
 
+# the title menu's sprites (tools/gba_title.py)
+$(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/title_menu.dat
+$(GBA_BUILD)/title_menu.dat: $(GBA_ROM) tools/gba_title.py tools/gba_font.py tools/gba_miss.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_title.py $(GBA_ROM) $@
+
 # the shop's marks (tools/gba_shop.py)
 $(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/shop_marks.dat
 $(GBA_BUILD)/shop_marks.dat: $(GBA_ROM) tools/gba_shop.py tools/gba_miss.py

@@ -16,7 +16,7 @@ ROM=$1; SAVE=$2; KEYS=$3; SHOTS0=$4
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=${OUT:-.}
 mkdir -p "$OUT"
-SEQ="950:down,990:a,1150:a,1200:a"
+SEQ="700:start,740:a,990:a,1120:a"
 shift_list() { python3 -c "import sys
 print(','.join(':'.join([str(int(p.split(':')[0]) + 1800)] + p.split(':')[1:]) for p in sys.argv[1].split(',') if p))" "$1"; }
 [ -n "$KEYS" ] && SEQ="$SEQ,$(shift_list "$KEYS")"

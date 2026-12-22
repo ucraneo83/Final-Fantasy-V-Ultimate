@@ -71,7 +71,7 @@ if want ng_lenna; then
     WIN=1 SEQ="$SEQ" ONCE="0143=0d:60:right:75:a"
 fi
 if want w3_world; then
-  run w3_world 1590 SRM="$SAVES/22 Side Quests.srm" SEQ="950:down,990:a,1150:a,1200:a"
+  run w3_world 1590 SRM="$SAVES/22 Side Quests.srm" SEQ="700:start,740:a,990:a,1120:a"
 fi
 if want w3_lethe; then
   # the way into Advance's areas by its own events (R2a): the third and

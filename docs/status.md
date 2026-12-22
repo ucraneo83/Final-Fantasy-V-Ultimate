@@ -2211,7 +2211,7 @@ three bugs found and fixed:
   too little gil, going back, selling, item and magic shops, leaving; suite
   18/18; make check.
 
-## R4: a third palette for the battle backgrounds (2026-12-22, in progress)
+## R4: a third palette for the battle backgrounds (2026-12-22)
 - FF4 Ultimate's newer palette fit (2026-12-18) gains 3-5 % here; a third
   palette gains far more: error with all the tiles 8.3 with two palettes, 5.4
   with three. No formation of the 639 uses more than three of the monsters'
@@ -2222,9 +2222,31 @@ three bugs found and fixed:
 - The effects on the background's colours (turn, white, fades, restore) do the
   third too (BBGTurn_ext, BBGWhite_ext, BBGFade_ext, BBGRestore_ext). The
   game's fade never lowers blue (_c17ffe does not keep the result): the same.
-- Checked (build 2468A30E): all 31 backgrounds in play with both places of the
-  palette; every spell and summon against the build before; the third palette
-  through three summons' fades; make check; suite 17 of 18.
-- Open: the opening's picture in the suite is not renewed (its battle's
-  background changed); in Syldra's storm the purple starts 16 frames later
-  than in the build before, not explained yet.
+- Checked: all 31 backgrounds in play with both places of the palette; white
+  and black magic and the summons against the build before, frame by frame;
+  the third palette through three summons' fades. (Syldra's storm turns purple
+  and brown every 4 frames, in both builds.)
+
+## The title's menu, the letters' shadow (2026-12-22)
+- As FF6 Ultimate (the user's request): over the title's logo "PRESS ANY
+  BUTTON", then New Game, Load Game and Extra, the last two grey without a
+  saved game (ex/title_u.asm; words in Advance's dialogue font and its hand,
+  tools/gba_title.py). Sprites 0-15 of the title's cutscene, tiles $180-$1ff;
+  sprite palettes 2 and 3 are kept and put back for the staff roll, which
+  plays if nobody presses. New Game starts at once (without a save the SNES
+  played the staff roll first); Extra opens without showing the load screen;
+  B in both comes back, on the same choice.
+- The cutscene's program is unpacked to $7f:8000 and holds a fixed address
+  ($c500, its nmi): what the hooks added is taken from two routines not used
+  any more, and the rest stays in place (.res).
+- The letters' shadow was the SNES font's grey ($39ce, $2108 on grey text);
+  Advance's and FF6 Ultimate's is black. Now $0421 in the menus' and the
+  battle's text palettes. The icons used that grey as a colour: the mostly grey
+  ones are drawn inverted (tools/gba_small_font.py); black magic stays dark.
+- "Greyed out" in the main menu (Job, Ability, Save) was as Advance's; with the
+  black shadow it reads as such.
+- Tests: the scripts press through the new title (Start, A). The suite's menu
+  pictures renewed: every changed pixel is a shadow's or an icon's.
+- Checked (build 87C8C1F2): the menu with and without saves, every way in and
+  back; the staff roll against the build before; suite 18/18 (5 at once, 13
+  after renewing pictures); make check.

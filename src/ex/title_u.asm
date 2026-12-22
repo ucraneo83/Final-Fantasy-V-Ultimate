@@ -1,0 +1,492 @@
+; +-------------------------------------------------------------------------+
+; |                                                                         |
+; |                             FINAL FANTASY V                             |
+; |                                                                         |
+; +-------------------------------------------------------------------------+
+; | file: ex/title_u.asm                                                    |
+; |                                                                         |
+; | description: the title screen's menu (New Game, Load Game, Extra)       |
+; +-------------------------------------------------------------------------+
+
+; As FF6 Ultimate's (its ex/title_menu_ex.asm) and Advance's: under the logo
+; "PRESS ANY BUTTON", then New Game, Load Game and Extra, the last two grey
+; and passed over without a saved game. They are sprites 0-15 of the title
+; cutscene ($f1), tiles $180-$1ff and sprite palettes 2 and 3 (kept, and put
+; back when the staff roll starts: it has them for Boko and the others).
+; A button while the logo still rises brings the menu at once. The menu waits;
+; "PRESS ANY BUTTON" does not: the staff roll plays, and a button there comes
+; back to the title.
+; New Game starts the game at once; Load Game opens the load screen; Extra its
+; screen (ex/extra.asm). B in either comes back here, on the same choice.
+
+.export TitleInit_ext, TitleEarly_ext, TitleLogo_ext, TitleHide_ext
+.export Boot_ext, TitlePick_ext, TitleBack_ext, TitleNew_ext, TitleOpen_ext, TitleLoadB_ext
+.import CommonReturn, _c2a4f0
+
+TM_SAVES        = $317b80               ; a saved game exists
+TM_CUR          = $317b82               ; the hand's row: 0-2
+TM_SHOWN        = $317b84               ; the menu is up
+TM_CHOICE       = $317b86               ; 0 none, 1 New Game, 2 Load Game, 3 Extra
+TM_BACK         = $317b88               ; the load menu was left with B
+TM_PREV         = $317b8a               ; buttons of the last frame
+TM_NEW          = $317b8c               ; pressed now
+TM_PAL          = $317b8e               ; palettes: 0 to do, 1 one done, 2 both
+TM_LOGO         = $317b90               ; the logo is up
+TM_TIME         = $317b92
+TM_KEEP         = $317ba0               ; the palettes that were there (64 bytes)
+
+TM_OAM          = $0200
+TM_TILE         = $80                   ; (of name page 1)
+TM_ATTR         = $35                   ; page 1, palette 2, priority 3
+TM_GREY         = $37                   ; palette 3
+TM_CGRAM        = 128 + 2 * 16
+TM_Y            = 138                   ; first row, 13 apart
+TM_X            = 104
+TM_HAND_X       = 84
+
+.a8
+.i16
+
+; [ the title is loaded, the screen off ]
+TitleInit_ext:
+        php
+        phb
+        longai
+        pea     $0000
+        plb
+        plb
+        ldx     #0                      ; a file's magic number
+        lda     #0
+        sta     f:TM_SAVES
+:       lda     f:$307ff8,x
+        cmp     #$e41b
+        bne     :+
+        lda     #1
+        sta     f:TM_SAVES
+:       inx2
+        cpx     #8
+        bne     :--
+        lda     f:TM_BACK               ; back from the load menu: the menu, on
+        cmp     #1                      ; what was chosen
+        bne     @first
+        lda     f:TM_CHOICE
+        dec
+        sta     f:TM_CUR
+        lda     #1
+        bra     :+
+@first: lda     f:TM_SAVES              ; Load Game, or New Game without a file
+        sta     f:TM_CUR
+        lda     #0
+:       sta     f:TM_SHOWN
+        lda     #0
+        sta     f:TM_BACK
+        sta     f:TM_CHOICE
+        sta     f:TM_PAL
+        sta     f:TM_LOGO
+        sta     f:TM_TIME
+        dec                             ; buttons held now do not count
+        sta     f:TM_PREV
+        shorta
+        lda     #$80                    ; the tiles
+        sta     hVMAINC
+        ldx     #$5800
+        stx     hVMADDL
+        ldx     #$1801
+        stx     hDMA0::CTRL
+        ldx     #.loword(TitleGfx)
+        stx     hDMA0::ADDR
+        lda     #^TitleGfx
+        sta     hDMA0::ADDR_B
+        ldx     #$1000
+        stx     hDMA0::SIZE
+        lda     #$01
+        sta     hMDMAEN
+        stz     hVMAINC
+        plb
+        plp
+        rtl
+
+; [ a frame of the title while the logo rises / once it is up ]
+; out: carry set to end the title
+TitleEarly_ext:
+        php
+        longa
+        lda     #0
+        bra     TitleFrame
+TitleLogo_ext:
+        php
+        longa
+        lda     #1
+TitleFrame:
+        longi
+        sta     f:TM_LOGO
+        phb
+        pea     $0000
+        plb
+        plb
+        jsr     TitlePal
+        lda     hSTDCNTRL1L
+        pha
+        eor     f:TM_PREV
+        and     1,s
+        sta     f:TM_NEW
+        pla
+        sta     f:TM_PREV
+        lda     f:TM_SHOWN
+        bne     @menu
+        lda     f:TM_NEW
+        and     #$f0f0                  ; a button (not the pad)
+        beq     @draw
+        lda     #1
+        sta     f:TM_SHOWN
+        lda     #$10
+        jsr     TitleSound
+        bra     @draw
+
+@menu:  lda     f:TM_NEW
+        bit     #$0c00                  ; up, down
+        beq     @pick
+        bit     #$0800
+        bne     @up
+        lda     f:TM_SAVES
+        beq     @no                     ; nothing else is on
+        lda     f:TM_CUR
+        inc
+        cmp     #3
+        bne     @to
+        lda     #0
+        bra     @to
+@up:    lda     f:TM_SAVES
+        beq     @no
+        lda     f:TM_CUR
+        dec
+        bpl     @to
+        lda     #2
+@to:    sta     f:TM_CUR
+        lda     #$11
+        jsr     TitleSound
+        bra     @draw
+@no:    lda     #$12
+        jsr     TitleSound
+        bra     @draw
+@pick:  bit     #$1080                  ; start, a
+        beq     @draw
+        lda     f:TM_CUR
+        inc
+        sta     f:TM_CHOICE
+        lda     #$10
+        jsr     TitleSound
+        jsr     TitleDraw
+        plb
+        plp
+        sec
+        rtl
+@draw:  jsr     TitleDraw
+        plb
+        plp
+        clc
+        rtl
+
+; [ sound effect a ]
+.a16
+TitleSound:
+        php
+        shorta
+        sta     $1d00
+        jsl     ExecSound_ext
+        plp
+        rts
+
+; [ the two palettes, one a frame, in what is left of the vertical blank ]
+.a16
+TitlePal:
+        lda     f:TM_PAL
+        cmp     #2
+        bcs     @done
+        shorta
+        lda     hHVBJOY
+        bpl     @late
+        longa
+        lda     f:TM_PAL
+        asl4
+        tax                             ; x: colour (0 or 16)
+        shorta
+        clc
+        adc     #TM_CGRAM
+        sta     hCGADD
+        longa
+        txa
+        asl
+        tax
+        phx
+        shorta
+        ldy     #32
+:       lda     hRCGDATA
+        sta     f:TM_KEEP,x
+        inx
+        dey
+        bne     :-
+        longa
+        lda     1,s
+        lsr
+        shorta
+        clc
+        adc     #TM_CGRAM
+        sta     hCGADD
+        plx
+        ldy     #32
+:       lda     f:TitleGfx + $1000,x
+        sta     hCGDATA
+        inx
+        dey
+        bne     :-
+        longa
+        lda     f:TM_PAL
+        inc
+        sta     f:TM_PAL
+@done:  rts
+@late:  longa
+        rts
+
+; [ the sprites, in the list the cutscene's nmi sends ]
+TitleDraw:
+        ldx     #15 * 4                 ; none
+        lda     #$f000
+:       sta     TM_OAM,x
+        dex4
+        bpl     :-
+        lda     #$aaaa                  ; 16 x 16
+        sta     TM_OAM + $200
+        sta     TM_OAM + $202
+        lda     f:TM_PAL
+        cmp     #2
+        bcc     @done                   ; not in their colours yet
+        lda     f:TM_SHOWN
+        bne     @menu
+        lda     f:TM_LOGO
+        beq     @done
+        lda     f:TM_TIME               ; it blinks
+        inc
+        sta     f:TM_TIME
+        and     #$003f
+        cmp     #$0030
+        bcs     @done
+        ldy     #0
+        lda     #(TM_Y + 13) << 8 | 72
+        ldx     #TM_ATTR << 8 | TM_TILE
+        pea     7
+        jsr     TitleWord
+        pla
+@done:  rts
+
+@menu:  ldy     #0
+        lda     f:TM_CUR                ; the hand
+        jsr     TitleRow
+        clc
+        adc     #2 << 8 | TM_HAND_X     ; (the letters start 2 lines down)
+        sta     TM_OAM
+        lda     #TM_ATTR << 8 | (TM_TILE + $46)
+        sta     TM_OAM + 2
+        ldy     #4
+        lda     #TM_Y << 8 | TM_X
+        ldx     #TM_ATTR << 8 | (TM_TILE + $20)
+        pea     4
+        jsr     TitleWord
+        pla
+        lda     #(TM_Y + 13) << 8 | TM_X
+        ldx     #TM_ATTR << 8 | (TM_TILE + $28)
+        jsr     @grey
+        pea     4
+        jsr     TitleWord
+        pla
+        lda     #(TM_Y + 26) << 8 | TM_X
+        ldx     #TM_ATTR << 8 | (TM_TILE + $40)
+        jsr     @grey
+        pea     3
+        jsr     TitleWord
+        pla
+        rts
+; x in grey without a file
+@grey:  pha
+        lda     f:TM_SAVES
+        bne     :+
+        txa
+        clc
+        adc     #(TM_GREY - TM_ATTR) << 8
+        tax
+:       pla
+        rts
+
+; [ a: row -> its y in the high byte ]
+TitleRow:
+        pha
+        asl
+        asl
+        clc
+        adc     1,s                     ; x 5
+        asl
+        clc
+        adc     1,s
+        clc
+        adc     1,s
+        clc
+        adc     1,s                     ; x 13
+        clc
+        adc     #TM_Y
+        xba
+        plx
+        rts
+
+; [ a: y, x; x: attributes, tile; y: place in the list (moved on); the stack:
+;   sprites ]
+TitleWord:
+:       sta     TM_OAM,y
+        pha
+        txa
+        sta     TM_OAM + 2,y
+        inx2
+        iny4
+        pla
+        clc
+        adc     #16
+        pha
+        lda     5,s
+        dec
+        sta     5,s
+        beq     :+
+        pla
+        bra     :-
+:       pla
+        rts
+
+; [ the staff roll starts: the sprites and palettes as they were ]
+.a8
+TitleHide_ext:
+        php
+        phb
+        longai
+        pea     $0000
+        plb
+        plb
+        ldx     #15 * 4
+        lda     #$f000
+:       sta     TM_OAM,x
+        stz     TM_OAM + 2,x
+        dex4
+        bpl     :-
+        stz     TM_OAM + $200
+        stz     TM_OAM + $202
+        lda     f:TM_PAL
+        cmp     #2
+        bcc     @done
+        ldx     #0                      ; a palette in each of two vertical
+@pal:   shorta                          ; blanks
+:       lda     hHVBJOY
+        bmi     :-
+:       lda     hHVBJOY
+        bpl     :-
+        longa
+        txa
+        lsr
+        shorta
+        clc
+        adc     #TM_CGRAM
+        sta     hCGADD
+        ldy     #32
+:       lda     f:TM_KEEP,x
+        sta     hCGDATA
+        inx
+        dey
+        bne     :-
+        cpx     #64
+        bne     @pal
+@done:  plb
+        plp
+        rtl
+
+; ---------------------------------------------------------------------------
+
+; [ power on (Start; a8 i16) ]
+Boot_ext:
+        lda     #0                      ; movie 0: the PSX opening (MSU-1)
+        jsl     PlayMovie_ext
+        jsl     ClearBoot_ext           ; no cleared-game save in progress
+        longa
+        lda     #0
+        sta     f:TM_BACK
+        shorta
+        lda     #0
+        rtl
+
+; [ boot: the title has ended; carry set: nothing chosen, show it again ]
+TitlePick_ext:
+        php
+        longa
+        lda     f:TM_CHOICE
+        bne     :+
+        plp
+        sec
+        rtl
+:       plp
+        clc
+        rtl
+
+; [ boot: the load menu has ended; carry set: back to the title ]
+TitleBack_ext:
+        php
+        longa
+        lda     f:TM_BACK
+        lsr
+        bcs     :+
+        lda     #0
+        sta     f:TM_CHOICE
+        plp
+        clc
+        rtl
+:       plp
+        sec
+        rtl
+
+; [ the load menu starts (_c2a043); carry set: New Game, no screen ]
+TitleNew_ext:
+        php
+        longa
+        lda     f:TM_CHOICE
+        cmp     #1
+        beq     :+
+        plp
+        clc
+        rtl
+:       plp
+        sec
+        rtl
+
+; [ the load screen is ready, the screen off (_c2a06b, a16); Extra instead? ]
+.a16
+TitleOpen_ext:
+        lda     f:TM_CHOICE
+        cmp     #3
+        beq     :+
+        rtl
+:       pla                             ; (this return address)
+        shorta
+        pla
+        jml     ExtraTitle              ; ex/extra.asm
+
+; [ B in the load screen (_c2bdb5) ]
+.a8
+TitleLoadB_ext:
+        longa
+        lda     f:TM_CHOICE
+        shorta
+        bne     TitleLeave
+        jml     _c2a4f0                 ; (not from the title)
+TitleLeave:
+        longa
+        lda     #1
+        sta     f:TM_BACK
+        shorta
+        jml     CommonReturn
+
+TitleGfx:
+        .incbin "title_menu.dat"        ; tools/gba_title.py (build/gba)

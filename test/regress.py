@@ -139,7 +139,7 @@ SAVE_CASES = [
                   DUMP="500:600"),
          shots=[250, 400, 700], check=None),
     dict(name="load", state=None, end=1700,
-         env=dict(SEQ="950:down,990:a,1150:a,1200:a", DUMP="500:600"),
+         env=dict(SEQ="700:start,740:a,990:a,1120:a", DUMP="500:600"),
          shots=[1700], check="load"),
 ]
 

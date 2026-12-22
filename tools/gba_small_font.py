@@ -8,7 +8,10 @@ Japanese small font (src/gfx/small_font_jp.2bpp, ripped): 256 tiles, 2bpp,
 colour 1 = background, 3 = letter. Tiles $00-$1F (window and gauge pieces),
 $E0-$E2, $E3-$F4 (icons) and $F6-$FE are kept; every GBA glyph is drawn at
 its FF5U code (tools/ff5u_charmap.py), letter in colour 3, the GBA shadow in
-colour 2 (the menu palette's grey), centred in the 8-pixel cell.
+colour 2 (black, as Advance's: the menu palettes), centred in the 8-pixel cell.
+The Japanese icons were drawn with that colour grey: those mostly white keep
+their shape in white with it as the dark side; those mostly grey (hammers,
+rings...) are drawn the other way round.
 
 Usage: python3 -I gba_small_font.py <gba> <small_font_jp.2bpp> <out.2bpp>
 """
@@ -39,6 +42,17 @@ def tile(rows, width):
     return bytes(out)
 
 
+ICONS = [*range(0x3A, 0x41), *range(0x9A, 0xB7), *range(0xE0, 0xF5)]
+
+
+def icon(t):
+    px = [(t[2 * y] >> 7 - x & 1) | (t[2 * y + 1] >> 7 - x & 1) << 1 for y in range(8) for x in range(8)]
+    grey, white = px.count(2), px.count(3)
+    if grey > white:
+        px = [{2: 3, 3: 2}.get(p, p) for p in px]
+    return bytes(sum((px[8 * y + x] >> b & 1) << 7 - x for x in range(8)) for y in range(8) for b in (0, 1))
+
+
 def main():
     g = open(sys.argv[1], "rb").read()
     font = bytearray(open(sys.argv[2], "rb").read())
@@ -50,6 +64,12 @@ def main():
         if c < 0x20 or (0xE3 <= c <= 0xF4) or (0xF6 <= c <= 0xFE):
             continue
         font[c * 16:(c + 1) * 16] = tile(rows, w)
+    glyph = {codes[i] for i in range(len(glyphs))}
+    for c in ICONS:
+        if c in (0xAD, 0xE5):           # black magic: a dark orb
+            continue
+        if c not in glyph or 0xE3 <= c <= 0xF4:
+            font[c * 16:(c + 1) * 16] = icon(font[c * 16:(c + 1) * 16])
     # the battle's small "HP"/"MP" label halves (the Japanese font's $5D-$5F,
     # where the FF5U codes put the letters m, h, p): kept at the spare codes
     # LABEL_CODES for the battle's BG2 labels (gba_names.py BtlLabelTiles)

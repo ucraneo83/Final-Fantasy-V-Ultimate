@@ -38122,6 +38122,10 @@ BBGThird:
 ; (toad and mini: tiles $10-$1f, the Doom count: $01-$0a; the screen is off)
 BBGPal7_ext:
         longa
+        lda     #$0421                  ; and the letters' shadow black, as in
+        sta     $7e0d                   ; the menus (text palettes 0-2)
+        sta     $7e15
+        sta     $7e1d
         lda     f:BBG_PAL3
         cmp     #$00e0
         beq     @take

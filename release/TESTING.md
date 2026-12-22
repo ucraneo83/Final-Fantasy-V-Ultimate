@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `ff5-ult.sfc`, CRC32 **81911CD3** (2026-12-21). Built from the private
+ROM `ff5-ult.sfc`, CRC32 **87C8C1F2** (2026-12-22). Built from the private
 repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
@@ -42,6 +42,14 @@ Japanese ROM (C1BC267D) from the same sources.
 - **The shops' marks**: 288 of them, with random equipment, against
   Advance's rule and tables.
 - **RAM audit**: nothing but Ultimate's own code writes its saved data.
+
+## New since 79252195
+
+- The title has a menu: PRESS ANY BUTTON, then New Game, Load Game and Extra
+  (the last two grey without a save); B in the load screen or in Extra comes
+  back to it. Left alone, the staff roll plays as before.
+- Battle backgrounds with 45 colours instead of 30, nearer to Advance's.
+- Menu and battle text with a black shadow, as Advance; icons redrawn for it.
 
 ## Fixed since 79252195
 

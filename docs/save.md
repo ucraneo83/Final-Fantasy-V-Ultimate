@@ -76,6 +76,8 @@ again at every menu's start. $31:7B30 and $7B40-$7B4F: that file's scratch.
 $34:78C0-$7DFF: the field's and the battle's gradient tables (ex/grad_u.asm),
 made when a map or a battle is loaded; $31:7B50-$7B54: its variables.
 $31:7B60-$7B7F: the shop's marks (ex/shop_u.asm), not saved data.
+$31:7B80-$7BDF: the title's menu (ex/title_u.asm), not saved data.
+$34:7E00-$7E2F: the battle background's third palette (BBG_BASE3).
 
 ## Who writes Ultimate's RAM and SRAM (R1c, 2026-12-19)
 

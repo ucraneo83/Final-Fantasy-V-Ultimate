@@ -61,6 +61,7 @@ inc_lang "text/job_desc_%s.inc"
 .import FaceCode_ext, FaceApply_ext, FaceClose_ext, FaceNmi_ext  ; ex/face_u.asm
 .import FaceFrame_ext
 .import MapTitleEn_ext
+.import Boot_ext, TitlePick_ext, TitleBack_ext  ; ex/title_u.asm
 .import GradFldInit_ext, GradFldNmi_ext, GradFldOff_ext ; ex/grad_u.asm
 .import DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
 .endif
@@ -102,12 +103,14 @@ inc_lang "text/job_desc_%s.inc"
         stx     $06
         jsl     InitSound_ext
 .if ::ULTIMATE
-        lda     #0                      ; movie 0: the PSX opening (MSU-1)
-        jsl     PlayMovie_ext
-        jsl     ClearBoot_ext           ; no cleared-game save in progress
+        jsl     Boot_ext                ; the opening movie (ex/title_u.asm)
 .endif
-        lda     #$f1                    ; cutscene $f1 (title/credits)
+Title:  lda     #$f1                    ; cutscene $f1 (title/credits)
         jsr     ShowCutscene
+.if ::ULTIMATE
+        jsl     TitlePick_ext           ; the title's menu (ex/title_u.asm)
+        bcs     Title
+.endif
         jsr     InitHardware
         jsr     _c0490a
         lda     #3                      ; game load menu
@@ -115,6 +118,10 @@ inc_lang "text/job_desc_%s.inc"
         jsl     ExecMenu_ext
         jsr     _c044e3
         jsr     InitHardware
+.if ::ULTIMATE
+        jsl     TitleBack_ext           ; B in the load screen or Extra
+        bcs     Title
+.endif
         jsr     InitInterrupts
         lda     $0139
         beq     NewGame

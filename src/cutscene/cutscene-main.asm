@@ -14,6 +14,9 @@
 .include "hardware.inc"
 .include "const.inc"
 
+.if ULTIMATE
+.import TitleInit_ext, TitleEarly_ext, TitleLogo_ext, TitleHide_ext
+.endif
 .export ShowCutscene_ext, Decomp_ext
 
 .import ExecSound_ext
@@ -709,6 +712,9 @@ _7f804b:
         jsr     _7fb5a9
         jsr     _7f970e
         jsr     _7fc209
+.if ULTIMATE
+        jsl     TitleInit_ext           ; the title's menu (ex/title_u.asm)
+.endif
         ldx     #$0200
         stx     $30
         ldx     #$0180
@@ -762,7 +768,11 @@ _7f804b:
         lda     #$80
         sta     $44
 @80e9:  jsr     _7f945d
+.if ULTIMATE
+        jsl     TitleEarly_ext
+.else
         jsr     _7f95a1
+.endif
         bcc     @80f4
         brl     @81ba
 @80f4:  jsr     _7fa811
@@ -790,7 +800,11 @@ _7f804b:
         lda     #$20
         sta     $44
 @8137:  jsr     _7f945d
+.if ULTIMATE
+        jsl     TitleEarly_ext
+.else
         jsr     _7f95a1
+.endif
         bcc     @8142
         brl     @81ba
 @8142:  jsr     _7fa811
@@ -809,7 +823,11 @@ _7f804b:
         lda     #$d0
         sta     $44
 @8166:  jsr     _7f945d
+.if ULTIMATE
+        jsl     TitleEarly_ext
+.else
         jsr     _7f95a1
+.endif
         bcc     @8171
         brl     @81ba
 @8171:  jsr     _7fa811
@@ -829,13 +847,23 @@ _7f804b:
 @8193:  jsr     _7f945d
         jsr     _7fa811
         jsr     _7fa554
+.if ULTIMATE
+        jsl     TitleLogo_ext
+        bcs     @81ba
+        lda     f:$317b84               ; TM_SHOWN: the menu waits
+        bne     @8193
+.endif
         dec     $44
         bne     @81a7
         ldx     $48
         dex
         beq     @81f6
         stx     $48
-@81a7:  lda     $43
+@81a7:
+.if ULTIMATE
+        bra     @8193
+.else
+        lda     $43
         bne     @81b1
         lda     $42
         bne     @81b1
@@ -844,6 +872,7 @@ _7f804b:
         bcs     @81ba
         inc     $4b
         bra     @81f6
+.endif
 @81ba:  lda     #$f0
         sta     $44
         lda     #$01
@@ -868,7 +897,11 @@ _7f804b:
         stx     $1d02
         jsl     ExecSound_ext
         rts
-@81f6:  lda     #$f0
+@81f6:
+.if ULTIMATE
+        jsl     TitleHide_ext
+.endif
+        lda     #$f0
         sta     $1d00
         jsl     ExecSound_ext
         ldx     #$0001
@@ -3017,6 +3050,7 @@ _7f94a5:
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 _7f95a1:
         lda     $42
         bne     _7f95ab
@@ -3048,6 +3082,11 @@ _7f95ab:
         sec
         rts
 
+.else
+; the title's menu hooks took some of these bytes: what follows stays where it
+; was (the nmi's address, for one, is a number: $c500)
+        .res    $15d9 - (* - _7f8000)
+.endif
 ; ------------------------------------------------------------------------------
 
 _7f95d9:
