@@ -193,6 +193,12 @@ $(GBA_BUILD)/title_menu.dat: $(GBA_ROM) tools/gba_title.py tools/gba_font.py too
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_title.py $(GBA_ROM) $@
 
+# the achievements' icons (tools/gen_achieve_icons.py)
+$(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/achieve_icons.dat
+$(GBA_BUILD)/achieve_icons.dat: $(GBA_ROM) tools/gen_achieve_icons.py tools/gba_monsters.py $(GBA_BUILD)/battle_char_new.4bpp $(wildcard assets/achievements/*.png)
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gen_achieve_icons.py $(GBA_ROM) $(GBA_BUILD)
+
 # the shop's marks (tools/gba_shop.py)
 $(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/shop_marks.dat
 $(GBA_BUILD)/shop_marks.dat: $(GBA_ROM) tools/gba_shop.py tools/gba_miss.py

@@ -141,6 +141,12 @@ CASES += [
     exit_case("exit_color", seq(CONFIG, ROWS(9), "385:a"), 480),
     exit_case("exit_achievements",
               seq("30:x", [f"{80 + 14 * i}:down" for i in range(5)], "180:a"), 330),
+    # the achievements' icons: the last page, moving back, another page; the
+    # party's sprites (their tiles were borrowed) on the main menu and in Job
+    dict(name="ach_icons", state="w3_world", end=820,
+         env=dict(SEQ=seq("30:x", [f"{80 + 14 * i}:down" for i in range(5)], "180:a", "300:l",
+                          "360:up", "420:r", "480:r", "540:b", "650:up", "664:up", "690:a", "720:a")),
+         shots=[295, 355, 415, 475, 535, 640, 815], check=None),
     # L and R: the next and previous character, and back to the main menu
     dict(name="lr_equip", state="w3_world", end=700,
          env=dict(SEQ="30:x,80:down,94:down,120:a,150:a,260:r,380:a,440:r,560:l,640:b"),

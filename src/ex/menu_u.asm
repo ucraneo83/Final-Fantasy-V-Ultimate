@@ -176,6 +176,7 @@ GradBuild_ext:
         lda     #0
         sta     f:SH_ON                 ; (shop_u.asm)
         sta     f:SH_LOAD
+        sta     f:ACH_LOAD              ; (achieve.asm)
         jsr     GrSetup
         lda     #0
         sta     f:GR_BAND
@@ -370,6 +371,9 @@ GradNmi_ext:
         lda     f:SH_LOAD               ; the shop's marks (shop_u.asm)
         beq     :+
         jsr     ShopTiles
+:       lda     f:ACH_LOAD              ; the achievements' icons (achieve.asm)
+        beq     :+
+        jsr     AchTiles
 :       lda     #$03
         sta     f:hDMA1::CTRL
         lda     #<hCGADD

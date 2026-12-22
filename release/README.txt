@@ -17,7 +17,7 @@ WHAT IS IN IT
   * Advance's battle backgrounds, monster graphics, dialogue portraits and
     letter shadow; a title menu (New Game, Load Game, Extra), Extra with
     the Bestiary of a file and the Music Player; 95 achievements (the old
-    Steam list); dash; the cleared game's save (a star on the file).
+    Steam list), each with its icon; dash; the cleared game's save (a star on the file).
   * L and R show the previous and next character in Equip, Status and Magic.
   * The PSX movies through MSU-1. Without the .msu/.pcm files the game runs
     and the movies are skipped.

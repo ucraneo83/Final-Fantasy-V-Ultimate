@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
 
-Build `B719C5F4` (CRC32 of `rom/ff5-ult.sfc`), branch `ccr-33b53179-uxuwfv`.
+Build `6F0F1D02` (CRC32 of `rom/ff5-ult.sfc`), branch `ccr-33b53179-uxuwfv`.
 Built from your own ROMs (`vanilla/` Japanese 1.0, `vanilla_gba/ff5a.gba`):
 `make rip`, then `make ff5-ult`. `make check` must still report the original
 Japanese ROM (C1BC267D).
@@ -21,10 +21,10 @@ Japanese ROM (C1BC267D).
 
 ## Checked on this build
 
-- Regression suite (test/regress.py): 25 cases (opening, battles, every
+- Regression suite (test/regress.py): 26 cases (opening, battles, every
   field menu, save, load, battle timing and speed, the airship's speed,
   leaving the Bestiary, Extra, Achievements and Window Color frame by frame,
-  L and R in Equip, Magic and Status).
+  L and R in Equip, Magic and Status, the achievements' icons).
 - Event sweep of Advance's 180 events (first frames of each, no crash).
 - Exit sweep of the Temple's 35 maps (test/exit_sweep.lua).
 - The whole ending, from the Rift's last floor to the cleared game's save.

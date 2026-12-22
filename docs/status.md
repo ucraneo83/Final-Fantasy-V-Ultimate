@@ -2278,3 +2278,23 @@ three bugs found and fixed:
   pictures: every changed area is a hand or an icon); the Music Player's exit
   on both builds; L and R with one character, one KO'd, from the slots; the
   hand in battle, the shop and the title; make check.
+
+## The achievements' icons (2026-12-22)
+- As FF6 Ultimate (the user's request): five a page, each with a 24 x 24 medal
+  around art from the game, in colour when unlocked, dark grey when not.
+  tools/gen_achieve_icons.py makes the 95 at build from the user's ROMs
+  (never committed): the SNES's battle sprites (heroes, jobs), field sprites
+  and vehicles pixel for pixel, Advance's monsters shrunk and three cuts of its
+  portraits; the coin, the piano and the chest are drawn in the tool. The rim:
+  red, gold for the two masters, and bronze, silver, gold, platinum (violet for
+  level 99) for the steps of a series. assets/achievements/NN.png (untracked)
+  takes the place of an icon.
+- ex/achieve.asm: a page's tiles (1440 bytes) go to the one of two areas of the
+  sprites' tiles that is not shown, in a frame of their own (AchTiles, from
+  GradNmi_ext); the sprites, palettes 1-5 and the text then change in one
+  frame. The party's tiles that were there come back with the main menu.
+- Data: segment ach_icons, $eb1000 (33440 bytes).
+- Checked (build 6F0F1D02): the 19 pages with all unlocked and with 34; every
+  frame of moving and turning pages (each turn is one change); the main menu,
+  Job, Equip and the field afterwards the same as after Config; suite 26/26 (24
+  at once, the redesigned screen's two after renewing pictures); make check.

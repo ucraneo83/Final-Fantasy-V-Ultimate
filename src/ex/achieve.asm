@@ -73,7 +73,23 @@ ACH_MASK        = ACH_VAR + 24
 ACH_TMPX        = ACH_VAR + 26          ; battle: the dying monster's slot * 2
 ACH_SRAM0       = (^SAVE_EX_LIVE) << 16    ; the save block bank, offset 0
 
-ACH_ROWS        = 9                     ; a page
+ACH_ROWS        = 5                     ; a page
+
+; the icons (tools/gen_achieve_icons.py): 24 x 24, four overlapping 16 x 16
+; sprites each. A page's tiles go to one of two areas of the sprites' tiles,
+; the one not shown; the party's sprites that were there are loaded again by
+; the main menu. Sprites 1-20, sprite palettes 1-5 (a locked one's is grey).
+ACH_LOAD        = $317be0               ; the nmi loads the tiles (not saved)
+ACH_SRC         = $317be2               ; from the page's first icon
+ACH_DST         = $317be4               ; vram address
+ACH_LINE        = $317be6               ; tile rows left
+ACH_AREA        = $317be8               ; first tile of the area shown
+ACH_SHOWN       = $317bea               ; the page the tiles are of
+ACH_ICON        = 9 * 32
+ACH_ICON_X      = 38
+ACH_ICON_Y      = 38
+ACH_OAM         = $7e0204               ; sprite 1
+ACH_CGRAM       = $7e7300 + 256 + 32    ; sprite palette 1 in the menu's buffer
 ACH_CHESTS      = 270                   ; of the 336 chest flags (80%)
 
 ; monsters (FF5U ids) and bestiary entries
@@ -896,8 +912,8 @@ AchFinalBattle:
 ; [ the list (jml from the main menu, a8 i16) ]
 
 ; In the Config screen's window (rows 12 px apart: bestiary.asm's cells), with
-; a wider title window: "Achievements  n/95"; nine a page (number, name; grey
-; until unlocked); the selected one's description below. Up/down move,
+; a wider title window: "Achievements  n/95"; as FF6 Ultimate's, five a page
+; (icon, name; grey until unlocked); the selected one's description below. Up/down move,
 ; left/right and L/R turn pages, B leaves.
 
 .a8
@@ -911,6 +927,8 @@ Achieve_ext:
         lda     #0
         sta     f:ACH_PAGE
         sta     f:ACH_ROW
+        lda     #$ffff                  ; no icons yet
+        sta     f:ACH_SHOWN
         jsr     AchDraw
 @loop:  jsl     BestWaitC2
         longa
@@ -1079,6 +1097,7 @@ AchInput:
 ; [ draw the page ]
 .a16
 AchDraw:
+        jsr     AchLoadIcons
         lda     #1                      ; digits and marks in the proportional
         sta     f:$7e0000 + V_PROSE     ; font (vwf_menu.asm)
         jsr     BestClear
@@ -1106,7 +1125,7 @@ AchDraw:
         ldx     #BEST_TXT + 3 * $40 + 26 * 2
         ldy     #.loword(AchTxtOf)
         jsr     BestLabel
-        ; rows 0-8: number, name (grey if locked)
+        ; the names, every second row (grey if locked)
         lda     #0
         sta     f:ACH_J
 @row:   lda     f:ACH_PAGE
@@ -1115,21 +1134,15 @@ AchDraw:
         cmp     #ACH_COUNT
         bcs     @desc
         sta     f:ACH_I
-        lda     f:ACH_J                 ; row base: $5000 + (6 + 2r) * $40
-        asl
+        lda     f:ACH_J                 ; rows 1, 3...: $5000 + (8 + 4j) * $40
+        asl2
         clc
-        adc     #6
+        adc     #8
         xba
         lsr2
         clc
         adc     #BEST_TXT
         sta     f:ACH_CELL
-        clc
-        adc     #6 * 2                  ; number: last cell at column 6
-        tax
-        lda     f:ACH_I
-        inc
-        jsr     BestNum
         lda     f:ACH_I
         asl
         tax
@@ -1149,7 +1162,7 @@ AchDraw:
         sta     f:ACH_J
         cmp     #ACH_ROWS
         bne     @row
-        ; rows 10-11: the selected one's description
+        ; rows 11-12: the selected one's description
 @desc:  lda     f:ACH_PAGE
         clc
         adc     f:ACH_ROW
@@ -1158,7 +1171,7 @@ AchDraw:
         lda     f:AchDescPtrs,x
         pha
         tay
-        ldx     #BEST_TXT + (6 + 2 * 10) * $40 + 4 * 2
+        ldx     #BEST_TXT + (6 + 2 * 11) * $40 + 4 * 2
         jsr     BestLabel
         ply                             ; the second line: past the $00
         tyx
@@ -1167,17 +1180,196 @@ AchDraw:
         and     #$00ff
         bne     :-
         txy
-        ldx     #BEST_TXT + (6 + 2 * 11) * $40 + 4 * 2
+        ldx     #BEST_TXT + (6 + 2 * 12) * $40 + 4 * 2
         jsr     BestLabel
         ; the hand
         lda     f:ACH_ROW
-        dec
+        asl
         sta     f:B_ROW                 ; BestHand: row B_ROW + 1
+        jsr     AchShowIcons
         jsr     BestHand
         lda     #0
         sta     f:$7e0000 + V_PROSE
         jsl     BestTfrC2
         rts
+
+; [ another page: its icons' tiles into the area not shown (a frame) ]
+AchLoadIcons:
+        lda     f:ACH_PAGE
+        cmp     f:ACH_SHOWN
+        beq     @done
+        sta     f:ACH_SHOWN
+        asl5                            ; 288 n = 32 n + 256 n
+        sta     f:ACH_T
+        asl3
+        clc
+        adc     f:ACH_T
+        adc     #.loword(AchIconGfx)
+        sta     f:ACH_SRC
+        lda     f:ACH_AREA
+        cmp     #$0080
+        beq     :+
+        lda     #$0080
+        bra     :++
+:       lda     #$00b0
+:       sta     f:ACH_AREA
+        asl4                            ; tile n: vram $2000 + 16 n
+        clc
+        adc     #$2000
+        sta     f:ACH_DST
+        lda     #3
+        sta     f:ACH_LINE
+        lda     #1
+        sta     f:ACH_LOAD
+        jsl     BestWaitC2
+        longa
+@done:  rts
+
+; [ the nmi (GradNmi_ext): the tiles: 3 rows of 5 x 3 ]
+.a8
+AchTiles:
+        lda     #$00
+        sta     f:ACH_LOAD
+        lda     #^AchIconGfx
+        sta     f:hDMA1::ADDR_B
+        longa
+        lda     #$1801
+        sta     f:hDMA1::CTRL
+        lda     f:ACH_SRC
+        tax
+@line:  lda     f:ACH_DST
+        sta     f:hVMADDL
+        clc
+        adc     #$0100                  ; the next row of tiles
+        sta     f:ACH_DST
+        ldy     #ACH_ROWS
+@icon:  txa
+        sta     f:hDMA1::ADDR
+        lda     #3 * 32
+        sta     f:hDMA1::SIZE
+        shorta
+        lda     #$02
+        sta     f:hMDMAEN
+        longa
+        txa
+        clc
+        adc     #ACH_ICON
+        tax
+        dey
+        bne     @icon
+        txa
+        sec
+        sbc     #ACH_ROWS * ACH_ICON - 3 * 32
+        tax
+        lda     f:ACH_LINE
+        dec
+        sta     f:ACH_LINE
+        bne     @line
+        shorta
+        rts
+
+; [ the page's sprites and palettes: sent with its text ]
+.a16
+AchShowIcons:
+        lda     #0
+        sta     f:ACH_J
+@icon:  lda     f:ACH_PAGE              ; the palette: 64 bytes an icon, the
+        clc                             ; second half for a locked one
+        adc     f:ACH_J
+        sta     f:ACH_I
+        jsr     AchGot
+        beq     :+
+        lda     #0
+        bra     :++
+:       lda     #32
+:       sta     f:ACH_T
+        lda     f:ACH_I
+        asl6
+        clc
+        adc     f:ACH_T
+        tay
+        lda     f:ACH_J
+        asl5
+        tax
+        lda     #16
+        sta     f:ACH_T
+@color: phx
+        tyx
+        lda     f:AchIconPal,x
+        plx
+        sta     f:ACH_CGRAM,x
+        iny2
+        inx2
+        lda     f:ACH_T
+        dec
+        sta     f:ACH_T
+        bne     @color
+        lda     f:ACH_J                 ; y: 24 a row
+        asl3
+        sta     f:ACH_T
+        asl
+        clc
+        adc     f:ACH_T
+        adc     #ACH_ICON_Y
+        xba
+        ora     #ACH_ICON_X
+        sta     f:ACH_T
+        lda     f:ACH_J                 ; tile: 3 an icon; palette 1 on
+        inc
+        asl
+        ora     #$0030                  ; in front of the windows
+        xba
+        ora     f:ACH_AREA
+        clc
+        adc     f:ACH_J
+        adc     f:ACH_J
+        adc     f:ACH_J
+        pha
+        lda     f:ACH_J
+        asl4
+        tax
+        ldy     #0
+@piece: phx                             ; the four 16 x 16
+        tyx
+        lda     f:AchPieceXY,x
+        clc
+        adc     f:ACH_T
+        plx
+        sta     f:ACH_OAM,x
+        phx
+        tyx
+        lda     f:AchPieceTile,x
+        clc
+        adc     3,s
+        plx
+        sta     f:ACH_OAM + 2,x
+        inx4
+        iny2
+        cpy     #8
+        bne     @piece
+        pla
+        lda     f:ACH_J
+        inc
+        sta     f:ACH_J
+        cmp     #ACH_ROWS
+        jne     @icon
+        shorta
+        lda     #$02                    ; the palettes (the sprites: BestHand)
+        tsb     $ca
+        longa
+        rts
+
+AchPieceXY:
+        .word   $0000, $0008, $0800, $0808
+AchPieceTile:
+        .word   $00, $01, $10, $11
+
+.pushseg
+.segment "ach_icons"
+AchIconGfx:
+        .incbin "achieve_icons.dat"     ; tools/gen_achieve_icons.py (build/gba)
+AchIconPal = AchIconGfx + ACH_COUNT * ACH_ICON
+.popseg
 
 ; [ grey (palette 1) the row at ACH_CELL, columns 3-28, and the row above ]
 AchGreyRow:
