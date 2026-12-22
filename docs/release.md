@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
 
-Build `79252195` (CRC32 of `rom/ff5-ult.sfc`), branch `ccr-33b53179-uxuwfv`.
+Build `6A1AB154` (CRC32 of `rom/ff5-ult.sfc`), branch `ccr-33b53179-uxuwfv`.
 Built from your own ROMs (`vanilla/` Japanese 1.0, `vanilla_gba/ff5a.gba`):
 `make rip`, then `make ff5-ult`. `make check` must still report the original
 Japanese ROM (C1BC267D).
@@ -33,7 +33,8 @@ Japanese ROM (C1BC267D).
 1. A New Game through the opening (portraits, names, first battles).
 2. Menus: Item, Magic, Equip, Status, Job, Config, Bestiary, Achievements,
    Save; shops and inns.
-3. Vehicles: chocobo, ship, airship, submarine (not covered by the tests).
+3. Vehicles: compared with the original by script (test/vehicles.py); random
+   battles from them and long trips still need a player.
 4. World 3: the sea floor and Lethe Court, the Sealed Temple in story order
    (soften potion and statue, the prisoner, the orb, the hordes, Enuo), the
    Cloister of the Dead, the superbosses.
@@ -46,8 +47,8 @@ screenshot or a save next to it helps most.
 
 ## Known gaps
 
-- Menu layouts are the SNES ones with Advance's text, not Advance's own
-  layouts (plan step R4).
+- Item and Status are laid out as Advance's; the other menus keep the SNES
+  layouts, near Advance's, with its text and gradient.
 - In the ending's character scenes Advance's four jobs open with the
   Freelancer's animation (what Advance shows there is not known).
 - The Sealed Temple was tested event by event and exit by exit, not played

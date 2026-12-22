@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `ff5-ult.sfc`, CRC32 **79252195** (2026-12-21). Built from the private
+ROM `ff5-ult.sfc`, CRC32 **6A1AB154** (2026-12-21). Built from the private
 repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
@@ -34,7 +34,19 @@ Japanese ROM (C1BC267D) from the same sources.
 - **Shops** (please try): choosing Buy in a weapon or armor shop froze the
   game (seen in build 857F9445, likely in all before it); fixed since
   1C23885F.
+- **Vehicles**: chocobo, black chocobo, hiryuu, submarine, ship, airship
+  (flying, sailing, diving): the same buttons in the original and here give
+  the same moves, step by step.
+- **Speed**: the airship's flight and the battle's clock against the original.
+- **Every summon** and the white, black and time spells, cast once each.
 - **RAM audit**: nothing but Ultimate's own code writes its saved data.
+
+## Fixed since 79252195
+
+- Battles ran slower (gauges and enemies up to a fifth) since the windows'
+  gradient.
+- The airship stuttered (a dropped frame more than once a second).
+- "MISS" in battle was still in Japanese.
 
 ## Fixed from play-tests
 
@@ -51,7 +63,8 @@ Japanese ROM (C1BC267D) from the same sources.
 
 1. A New Game through the opening: portraits, names, the first battles.
 2. Every menu, shops and inns.
-3. Vehicles: chocobo, ship, airship, submarine (no script covers them).
+3. Vehicles: a script compares them with the original (below); long trips
+   and battles on the way are for you.
 4. World 3: the sea floor, Lethe Court, the Sealed Temple in story order
    (soften potion and statue, the prisoner, the orb, the hordes, Enuo), the
    Cloister of the Dead, the superbosses.

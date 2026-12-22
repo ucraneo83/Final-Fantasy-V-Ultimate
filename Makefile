@@ -187,6 +187,12 @@ $(GBA_BUILD)/window_ult.4bpp: $(GBA_ROM) src/gfx/window_jp.4bpp tools/gba_yesno.
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_yesno.py $(GBA_ROM) src/gfx/window_jp.4bpp $@
 
+# the battle's "MISS" (tools/gba_miss.py)
+$(OBJ_DIR)/gfx-ult.o: $(GBA_BUILD)/battle_sprites1_ult.3bpp
+$(GBA_BUILD)/battle_sprites1_ult.3bpp: $(GBA_ROM) src/gfx/battle_sprites1_jp.3bpp tools/gba_miss.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_miss.py $(GBA_ROM) src/gfx/battle_sprites1_jp.3bpp $@
+
 $(GBA_BUILD)/small_font_en.2bpp: $(GBA_ROM) src/gfx/small_font_jp.2bpp tools/gba_small_font.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_small_font.py $(GBA_ROM) src/gfx/small_font_jp.2bpp $@

@@ -57,7 +57,8 @@ SpellListFlags = $2f3c
 .import BtlGetName_ext, DlgFontGfx, DlgFontWidth, JobName26, CmdMenuU
 .import SpellTargetting_ext, SchoolPropU, ItemModeFlags_ext, CondemnName9
 .import BtlLabelTiles
-.import GradBtlInit_ext, GradBtlNmi_ext
+.export _c119ea
+.import GradBtlInit_ext, GradBtlNmi_ext, BtlNmiFast_ext
 SchoolProp := SchoolPropU
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
 .import ProphecyEn
@@ -1350,9 +1351,15 @@ _c10888:
         lda     #$f7
         sta     hWH1
         sta     hWH3
+.if ULTIMATE
+        lda     #^BtlNmiFast_ext        ; (_c119ea in fast rom, ex/grad_u.asm)
+        sta     $1f03
+        ldx     #near BtlNmiFast_ext
+.else
         lda     #^_c119ea
         sta     $1f03
         ldx     #near _c119ea      ; c1/19ea (battle nmi)
+.endif
         stx     $1f01
         lda     #$5c
         sta     $1f00

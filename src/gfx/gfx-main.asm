@@ -264,7 +264,11 @@ DeadCharGfx:
 
 ; d4/97c0
 MiscSpriteGfx1:
+.if ULTIMATE
+        .incbin "battle_sprites1_ult.3bpp" ; "MISS" from Advance
+.else
         incbin_lang "battle_sprites1_%s.3bpp"
+.endif
 
 ; d4/9e50
 MiscSpriteGfx2:

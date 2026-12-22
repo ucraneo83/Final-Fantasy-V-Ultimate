@@ -2156,3 +2156,29 @@ three bugs found and fixed:
   portraits (no flat frame), inn, map title, item list, messages, back
   attack, a green window colour, the final battle and the prophecy; suite
   16/16 with the opening's and load's pictures renewed; make check.
+
+## Vehicles, the battle's speed, "MISS" (2026-12-21)
+- test/vehicles.py: the same steps in the Japanese game and in Ultimate, ten
+  cases (every vehicle; forest landing, sailing, diving to the sea floor and
+  back): every change of map, position and vehicle table in the same order,
+  no frame apart. The table: $0ADD, 4 bytes a vehicle.
+- Found by it: the airship dropped a frame now and then (29 in 21 s flying
+  down). The achievements' check, one a frame, counts the bestiary (323
+  entries) or the chests in one go, and the view from the air leaves no time.
+  Now it waits while the party rides on a world map (ex/achieve.asm); nothing
+  is lost, all is checked on landing and when the list opens.
+- Found while comparing summons: the battle's gradient (build 79252195) slowed
+  battles, 1-4 % in most, 19 % in the desert's Water Scorpion fight. A pass of
+  the battle loop takes just under 2 or 3 frames, and the hdma's part of each
+  line pushed many into one more. The battle's nmi now runs in fast rom
+  (BtlNmiFast_ext, ex/grad_u.asm: a wrapper around _c119ea; header $31), the
+  loop itself in slow rom as before. Frames per pass, the original / now, in
+  the same fights: 2.30 / 2.35, 2.14 / 2.14, 2.43 / 2.34.
+- Both are now in the suite: battle_speed, airship_speed (18 cases). They fail
+  on 79252195.
+- "MISS": the Japanese sprite was two tiles of battle_sprites1; Advance's are
+  read from its rom (tools/gba_miss.py).
+- Not changed: a map change takes about 5 frames more than the original's 98
+  (measured on two maps).
+- Checked (build 6A1AB154): the above; the 15 summons and 54 white, black and
+  time spells with the gradient; suite 18/18; make check.

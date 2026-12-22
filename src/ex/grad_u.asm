@@ -19,6 +19,8 @@
 ; not when a fade or a flash changes it.
 
 .export GradFldInit_ext, GradFldNmi_ext, GradFldOff_ext, GradBtlInit_ext, GradBtlNmi_ext
+.export BtlNmiFast_ext
+.import _c119ea
 
 GR_LINE         = $317b54               ; scratch
 GR_KIND         = $317b50               ; field window: 0 dialogue, 1 map title
@@ -290,3 +292,29 @@ GradBtlNmi_ext:
         ora     #$10
         sta     f:hHDMAEN
 @off:   rtl
+
+; [ the battle's nmi vector: _c119ea in fast rom ]
+; The battle's logic takes just under 2 or 3 frames a turn of its loop, and
+; the hdma's share of each line pushed many over: the gauges ran up to a
+; fifth slower. The nmi in fast rom gives that time back (the logic itself
+; stays in slow rom, as the original).
+BtlNmiFast_ext:
+        longa
+        pha
+        shorta
+        lda     #$01
+        sta     f:$000000 | hMEMSEL
+        longa
+        pla
+        phk                             ; the nmi's rti comes back here
+        pea     .loword(@back)
+        php
+        jml     _c119ea
+@back:  longa
+        pha
+        shorta
+        lda     #$00
+        sta     f:$000000 | hMEMSEL
+        longa
+        pla
+        rti

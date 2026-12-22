@@ -100,6 +100,17 @@ CASES = (
                      TRACE="k=@_c1fc8c", TRACEMAX="100000",
                      SHOTS=",".join(str(f) for f in range(700, 761))),
             shots=[], check="timing")]
+    # the battle's clock (the monsters' and the party's turn timers) in a
+    # fight whose loop takes nearly 3 frames; the airship's steps, 2 frames
+    # each in the original
+    + [dict(name="battle_speed", state="w3_world", end=900,
+            env=dict(FIELD="30:p:16a9=ff", GOD="1", SEQ=seq([f"{f}:down" for f in range(40, 90, 4)]),
+                     WATCH=",".join("%x" % (0x3D7F + 11 * i) for i in range(12))),
+            shots=[], check="speed"),
+       dict(name="airship_speed", state="w3_world", end=1500,
+            env=dict(FIELD="10:p:af1=58;p:af2=0;p:af3=e2;p:af4=27", WATCH="ad8,ad9",
+                     SEQ=seq("40:a", [f"{f}:down" for f in range(200, 1480, 4)])),
+            shots=[], check="airship")]
     + menu_case("menu_main", 2, False, "")
     + menu_case("menu_job", 0, True, "down")
     + menu_case("menu_ability", 1, True, "down")
@@ -213,6 +224,41 @@ def check_battle(out, c):
     if da and db and da[1:7] != db[1:7]:
         fails.append(f"settings $09C1-$09C6 changed by the battle: {db[1:7].hex()} -> {da[1:7].hex()}")
     return fails
+
+
+def watched(out, c):
+    import re
+    try:
+        t = open(os.path.join(out, c["name"], "log.txt")).read()
+    except OSError:
+        return []
+    return [(int(f), int(a, 16), int(v, 16))
+            for f, a, v in re.findall(r"^f(\d+) 00([0-9A-F]{4})=([0-9A-F]+)", t, re.M)]
+
+
+def check_speed(out, c):
+    """Frames per tick of the turn timers: 2.54 (3.29 when the gradient's
+    hdma pushed the battle loop into another frame, build 79252195)."""
+    last, gaps = {}, []
+    for f, a, v in watched(out, c):
+        if f > 250:
+            if a in last and v == last[a][1] - 1 and f - last[a][0] < 10:
+                gaps.append(f - last[a][0])
+            last[a] = (f, v)
+    if len(gaps) < 40:
+        return [f"only {len(gaps)} ticks of the turn timers seen"]
+    mean = sum(gaps) / len(gaps)
+    return [f"the battle's clock ticks every {mean:.2f} frames (2.7 at most)"] if mean > 2.7 else []
+
+
+def check_airship(out, c):
+    """Every step of a long flight takes 2 frames, as in the original."""
+    t = [f for f, a, _ in watched(out, c) if f > 205]
+    gaps = [b - a for a, b in zip(t, t[1:])]
+    slow = sum(1 for g in gaps if g > 2)
+    if len(gaps) < 500:
+        return [f"only {len(gaps)} steps flown"]
+    return [f"{slow} of {len(gaps)} steps of the airship took more than 2 frames"] if slow else []
 
 
 def check_load(out, c):
@@ -332,6 +378,10 @@ def main():
             fails += check_load(out, c)
         elif c["check"] == "timing":
             fails += check_timing(out, c)
+        elif c["check"] == "speed":
+            fails += check_speed(out, c)
+        elif c["check"] == "airship":
+            fails += check_airship(out, c)
         for s in c["shots"]:
             p = os.path.join(d, f"s_{s:05d}.png")
             q = os.path.join(a.baseline, c["name"], f"s_{s:05d}.png")

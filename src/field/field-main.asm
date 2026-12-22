@@ -22543,7 +22543,11 @@ RNGTbl:
 
 ; c0/ffc0
         .byte   "FINAL FANTASY 5      " ; rom title
+.if ULTIMATE
+        .byte   $31                     ; HiROM, FastROM (the battle nmi)
+.else
         .byte   $21                     ; HiROM, SlowROM
+.endif
         .byte   $02                     ; rom + ram + sram
 .if ULTIMATE
         .byte   $0c                     ; rom size: 32 Mbit

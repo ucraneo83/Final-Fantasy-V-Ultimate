@@ -304,7 +304,14 @@ AchFieldFrame_ext:
         lda     f:SAVE_EX_MAGIC
         cmp     #SAVE_EX_MAGIC_VALUE
         bne     @done
-        lda     f:ACH_TICK
+        lda     f:$7e0ad6               ; riding on a world map: not now (the
+        and     #$03ff                  ; view from the air leaves no time: the
+        cmp     #5                      ; counts dropped a frame), all on landing
+        bcs     :+
+        lda     f:$7e0adc
+        and     #$00ff
+        bne     @done
+:       lda     f:ACH_TICK
         inc
         cmp     #ACH_COUNT
         bcc     :+

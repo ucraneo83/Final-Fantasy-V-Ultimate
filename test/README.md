@@ -172,6 +172,15 @@ this run right). Look at the changes, then `--bless` makes this run the
 baseline. save and load run last, one after the other (every run writes
 the emulator's shared battery file on exit).
 
+battle_speed and airship_speed measure time, not pictures: the ticks of the
+battle's turn timers and the steps of a long flight.
+
+    test/vehicles.py <ult rom> <ult w3_world.mss> <jp rom> <jp w3_world.mss> OUT
+
+runs every vehicle with the same buttons in the original and in Ultimate and
+compares each change of the map, position and vehicle table. The original's
+state: the same save (story_states.sh, w3_world) loaded in rom/ff5-jp.sfc.
+
 Input that waits for a screen uses `ONCE` (probe.lua): the name entry is
 menu state $0143 = $0D. A presses are 44 frames apart: the battle's
 "wait for a key" loop skips every fifth frame, and presses 45 frames apart
