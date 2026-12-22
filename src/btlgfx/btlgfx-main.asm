@@ -1062,9 +1062,13 @@ _c104c9:
         lda     #$01
         ldy     #$0100
         jsr     _c1aa3e       ; load attack palette (16-colors)
+.if ULTIMATE
+        jsl     BBGPal7_ext             ; the same, or the background's third
+.else
         lda     #$06
         ldy     #$00e0
         jsr     _c1aa3e       ; load attack palette (16-colors)
+.endif
         lda     #$08
         ldy     #$0120
         jsr     _c1aa3e       ; load attack palette (16-colors)
@@ -17699,6 +17703,9 @@ _c17ef5:
         lda     $d101
         and     $88
         bne     @7f2a
+.if ULTIMATE
+        jsl     BBGTurn_ext             ; (its third palette too)
+.else
         longa
         lda     $7e2b
         pha
@@ -17717,6 +17724,7 @@ _c17ef5:
         pla
         sta     $7e47
         shorta0
+.endif
 @7f2a:  rts
 
 ; ---------------------------------------------------------------------------
@@ -17730,12 +17738,16 @@ _c17f2b:
 ; ---------------------------------------------------------------------------
 
 _c17f34:
+.if ULTIMATE
+        jsl     BBGRestore_ext
+.else
 @7f34:  clr_ax
 @7f36:  lda     $f540,x
         sta     $7e29,x
         inx
         cpx     #$0040
         bne     @7f36
+.endif
         rts
 
 ; ---------------------------------------------------------------------------
@@ -17754,12 +17766,17 @@ _c17f43:
         beq     @7f61
         jsr     _c17f34
         jmp     _c17f2b
-@7f61:  ldx     #$0002
+@7f61:
+.if ULTIMATE
+        jsl     BBGWhite_ext
+.else
+        ldx     #$0002
         lda     #$ff
 @7f66:  sta     $7e29,x
         inx
         cpx     #$0040
         bne     @7f66
+.endif
         rts
 
 ; ---------------------------------------------------------------------------
@@ -17802,6 +17819,9 @@ _c17f9a:
         iny2
         cpy     #$0040
         bne     @7fb0
+.if ULTIMATE
+        jsl     BBGFade_ext             ; the background's third palette
+.endif
         shorta0
         dec     $d0ff
 @7fc6:  rts
@@ -17830,6 +17850,9 @@ _c17fc7:
         iny2
         cpy     #$0040
         bne     @7fe7
+.if ULTIMATE
+        jsl     BBGFade_ext             ; the background's third palette
+.endif
         shorta0
         dec     $d0ff
 @7ffd:  rts
@@ -37720,9 +37743,14 @@ AttackAnimFrames:
 ; pointer table, _c1aa5c). The extra tiles also go into $7fc000 (= tile
 ; $200), which _c12202 copies to $7f8000 with the monsters': the effects
 ; that redraw the monsters restore and send that whole buffer.
+; Its third palette is one the monsters leave free: 6, or 7 if one of them
+; uses 6 (none uses 7). Palette 7 is otherwise that of the toad and mini
+; figures and the Doom count (BBGPal7_ext).
 ; Record (tools/gba_battle_bg.py): HEAD_T tiles stored, HEAD_CH far
-; pointers to chunks of 128 tiles, palettes, the map (tile order index |
-; flips) and per tile: parent | flips to it, | palette << 10. A map entry
+; pointers to chunks of 128 tiles, three palettes, the figures' colour
+; indices, the map (tile order index |
+; flips) and per tile: parent | flips to it, | palette << 10 (3: the
+; third). A map entry
 ; whose tile is not loaded follows the parents down to one that is.
 BBG_S           = $7f54f0               ; first free monster tile
 BBG_N           = $7f54f2               ; tiles loaded
@@ -37734,8 +37762,15 @@ BBG_CHUNK       = 128
 HEAD_T          = 0
 HEAD_CH         = 2
 HEAD_PAL        = 18
-HEAD_MAP        = 82
-HEAD_INFO       = 1362
+HEAD_FIG        = 114
+HEAD_MAP        = 130
+HEAD_INFO       = 1410
+BBG_PAL3        = $7f54fa               ; its third palette ($c0: bg palette
+                                        ; 6, $e0: 7, 0: none), as an offset
+                                        ; in the palettes
+BBG_PAL3_ATTR   = $7f54fc               ; its map bits
+BBG_BASE3       = $347e00               ; its colours (sram; as $f540), then
+                                        ; the figures' indices
 
 .a8
 .i16
@@ -37819,6 +37854,8 @@ BBGSnes:
         lda     #$2ffd
         mvn     #$7f,#$7f               ; $7fc000-$7fefff
         plb
+        lda     #0
+        sta     f:BBG_PAL3
         shorta0
         clc
         rtl
@@ -37865,6 +37902,39 @@ BBGSnes:
         inx2
         cpx     #$0040
         bne     :-
+        jsr     BBGThird                ; its third palette's place
+        tyx
+        ldy     #HEAD_PAL + $40
+:       lda     [$72],y
+        sta     $7e7e09,x
+        phx
+        tyx
+        sta     f:BBG_BASE3 - (HEAD_PAL + $40),x
+        plx
+        iny2
+        inx2
+        cpy     #HEAD_FIG
+        bne     :-
+        lda     $72                     ; the figures' indices (BBGPal7_ext)
+        clc
+        adc     #HEAD_FIG
+        tax
+        phb
+        lda     $73
+        pha
+        plb
+        plb                             ; the record's bank
+        ldy     #0
+:       lda     a:$0000,x
+        phx
+        tyx
+        sta     f:BBG_BASE3 + $20,x
+        plx
+        inx2
+        iny2
+        cpy     #$0010
+        bne     :-
+        plb
         ldx     #0                      ; the map
         ldy     #HEAD_MAP
 @cell:  phy
@@ -37895,7 +37965,10 @@ BBGSnes:
         tay
         lda     [$72],y
         and     #$1c00                  ; its palette
-        ora     $78
+        cmp     #$0c00
+        bne     :+
+        lda     f:BBG_PAL3_ATTR
+:       ora     $78
         sta     $78
         lda     $7a
         jsr     BBGSlot
@@ -38001,6 +38074,250 @@ BBGSnes:
 @done:  shorta0
         sec
         rtl
+
+; [ the background's third palette: y = $c0 or $e0, its offset ]
+; 7 if a monster uses palette 6 ($3efb: 2 bits a slot, 2 = palette 6); a
+; background changed in battle keeps 7
+.a16
+BBGThird:
+        lda     $3efb
+        xba
+        sta     $76                     ; slot 0 in the top bits
+        ldx     #0
+        ldy     #$00c0
+@slot:  lda     $4020,x
+        cmp     #$ff00
+        bcs     @next                   ; an empty slot
+        lda     $76
+        and     #$c000
+        cmp     #$8000
+        bne     @next
+        ldy     #$00e0
+@next:  asl     $76
+        asl     $76
+        inx2
+        cpx     #$0010
+        bne     @slot
+        lda     $fefa                   ; (at battle start: not the last one's)
+        ora     $dbe4
+        and     #$00ff
+        beq     :+
+        lda     f:BBG_PAL3
+        cmp     #$00e0
+        bne     :+
+        tay
+:       tya
+        sta     f:BBG_PAL3
+        asl                             ; $c0 -> $1800, $e0 -> $1c00
+        asl
+        asl
+        asl
+        asl
+        sta     f:BBG_PAL3_ATTR
+        rts
+.a8
+
+; [ battle start: palette 7, the figures' (AttackPal 6), unless the
+;   background has it: then the figures' tiles are drawn in its colours ]
+; (toad and mini: tiles $10-$1f, the Doom count: $01-$0a; the screen is off)
+BBGPal7_ext:
+        longa
+        lda     f:BBG_PAL3
+        cmp     #$00e0
+        beq     @take
+        ldx     #30
+:       lda     f:AttackPal + 6 * 16,x
+        sta     $7ee9,x
+        dex2
+        bpl     :-
+        shorta0
+        rtl
+@take:  ldy     #$0010                  ; vram word address
+@tile:  tya
+        sta     f:hVMADDL
+        lda     f:hRVMDATAL             ; (the first read is the old word)
+        ldx     #0
+:       lda     f:hRVMDATAL
+        sta     $70,x
+        inx2
+        cpx     #$0020
+        bne     :-
+        phy
+        shorta0
+        ldx     #0                      ; the rows
+@row:   phx
+        ldy     #8
+@pixel: clr_a
+        plx
+        phx
+        asl     $71 + 16,x              ; planes 3-0
+        rol
+        asl     $70 + 16,x
+        rol
+        asl     $71,x
+        rol
+        asl     $70,x
+        rol
+        tax
+        lda     f:BBG_BASE3 + $20,x
+        plx
+        phx
+        lsr
+        bcc     :+
+        inc     $70,x
+:       lsr
+        bcc     :+
+        inc     $71,x
+:       lsr
+        bcc     :+
+        inc     $70 + 16,x
+:       lsr
+        bcc     :+
+        inc     $71 + 16,x
+:       dey
+        bne     @pixel
+        plx
+        inx2
+        cpx     #$0010
+        bne     @row
+        longa
+        ply
+        tya
+        sta     f:hVMADDL
+        ldx     #0
+:       lda     $70,x
+        sta     f:hVMDATAL
+        inx2
+        cpx     #$0020
+        bne     :-
+        tya
+        clc
+        adc     #$0010
+        tay
+        cpy     #$00b0                  ; past the digits: the figures
+        bne     :+
+        ldy     #$0100
+:       cpy     #$0200
+        jne     @tile
+        shorta0
+        rtl
+
+; the effects on the background's palettes, with the third (bank $7e)
+
+; [ x: the third's offset; z set if there is none (a16) ]
+.macro bbg_third
+        lda     f:BBG_PAL3
+        tax
+.endmacro
+
+; [ its colours turn one place ]
+BBGTurn_ext:
+        longa
+        ldx     #$0020
+        jsr     BBGTurn
+        ldx     #$0040
+        jsr     BBGTurn
+        bbg_third
+        beq     :+
+        jsr     BBGTurn
+:       shorta0
+        rtl
+.a16
+BBGTurn:
+        lda     $7e0b,x
+        pha
+        ldy     #14
+:       lda     $7e0d,x
+        sta     $7e0b,x
+        inx2
+        dey
+        bne     :-
+        pla
+        sta     $7e0b,x
+        rts
+.a8
+
+; [ its own colours back ]
+BBGRestore_ext:
+        longa
+        ldx     #$003e
+:       lda     $f540,x
+        sta     $7e29,x
+        dex2
+        bpl     :-
+        bbg_third
+        beq     @done
+        txy
+        ldx     #0
+:       lda     f:BBG_BASE3,x
+        sta     $7e09,y
+        iny2
+        inx2
+        cpx     #$0020
+        bne     :-
+@done:  shorta0
+        rtl
+
+; [ white ]
+BBGWhite_ext:
+        longa
+        lda     #$ffff
+        ldx     #$003c
+:       sta     $7e2b,x
+        dex2
+        bpl     :-
+        bbg_third
+        beq     @done
+        ldy     #15
+        lda     #$ffff
+:       sta     $7e0b,x
+        inx2
+        dey
+        bne     :-
+@done:  shorta0
+        rtl
+
+; [ the third palette darker by $98 a channel (_c17ffe) ]
+.a16
+BBGFade_ext:
+        bbg_third
+        beq     @done
+        txy
+        ldx     #0
+@loop:  lda     f:BBG_BASE3,x
+        pha
+        and     #$001f
+        jsr     @less
+        sta     $88
+        lda     1,s
+        lsr5
+        and     #$001f
+        jsr     @less
+        asl5
+        ora     $88
+        sta     $88
+        pla
+        xba
+        lsr2
+        and     #$001f
+        cmp     $98                     ; blue stays, or goes to 0: _c17ffe
+        bcs     :+                      ; does not keep what it subtracts
+        lda     #0
+:       xba
+        asl2
+        ora     $88
+        sta     $7e09,y
+        iny2
+        inx2
+        cpx     #$0020
+        bne     @loop
+@done:  rtl
+@less:  sec
+        sbc     $98
+        bcs     :+
+        lda     #0
+:       rts
+.a8
 
 ; [ a8 = bank, x = source, y = address in bank $7f, $70 = bytes: by dma ]
 .a8

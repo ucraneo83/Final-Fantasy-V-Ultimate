@@ -6,10 +6,12 @@ on the SNES's 20 rows):
 
 - the picture is resampled to 160 lines with a box filter (no row is
   repeated: rows 17-19 used to repeat row 16, a visible band at the bottom);
-- the palettes are fitted from Advance's own palette rows: its six rows are
-  split between the SNES's two background palettes (every split tried),
-  each side fitted to 15 colours on the 5-bit grid by weighted k-means on
-  its unique colours, then each cell drawn in its better palette;
+- three palettes are fitted from Advance's own palette rows: its six rows are
+  split between them (every split tried, the best refined), each side fitted
+  to 15 colours on the 5-bit grid by weighted k-means on its unique colours,
+  then each cell drawn in its best palette. FF4 has room for two; here no
+  formation uses more than three of the monsters' four palettes, so one is
+  always free (two palettes: error 8.3 with all the tiles, three: 5.4);
 - the tiles are put in order by greedy elimination: the tile whose cells
   lose least by moving to another surviving tile (in any flip) is removed
   and that move is its parent. For any budget N the cells whose tile is
@@ -104,35 +106,63 @@ def fit_pal(t, restarts):
     return wkmeans(cols, w.astype(float), 15, restarts)
 
 
-def palettes(src, rows):
-    """Two palettes of 15 colours and each cell's palette (0 or 1)."""
-    used = sorted(set(rows.tolist()))
-    best = None
-    for bits in itertools.product((0, 1), repeat=len(used) - 1):
-        side = dict(zip(used, (0,) + bits))
+def splits(used, k):
+    """The ways to share Advance's palette rows out among k palettes."""
+    seen = set()
+    for t in itertools.product(range(k), repeat=len(used)):
+        names = {}
+        c = tuple(names.setdefault(x, len(names)) for x in t)
+        if c not in seen:
+            seen.add(c)
+            yield dict(zip(used, c))
+
+
+def palettes(src, rows, k=3, top=12, iters=12):
+    """k palettes of 15 colours and each cell's palette. As FF4 Ultimate
+    since 2026-12-18: every split of Advance's rows with a quick fit, then
+    the best ones refined (colours from their cells, cells to their best
+    palette) until the cells stay; the lowest error seen wins."""
+    def fit(grp, restarts):
+        return [fit_pal(src[grp == p], restarts) if (grp == p).any()
+                else snap(np.repeat(src[:1, 0], 15, 0)) for p in range(k)]
+
+    def errs(pals):
+        return np.stack([tile_err(src, P) for P in pals], 1)
+
+    quick = []
+    for side in splits(sorted(set(rows.tolist())), k):
         grp = np.array([side[r] for r in rows])
-        pals = [fit_pal(src[grp == p], 1) if (grp == p).any() else snap(np.repeat(src[:1, 0], 15, 0))
-                for p in (0, 1)]
-        e = np.minimum(tile_err(src, pals[0]), tile_err(src, pals[1])).sum()
-        if best is None or e < best[0]:
-            best = (e, grp)
-    grp = best[1]
-    for _ in range(3):
-        pals = [fit_pal(src[grp == p], 4) if (grp == p).any() else snap(np.repeat(src[:1, 0], 15, 0))
-                for p in (0, 1)]
-        grp = np.stack([tile_err(src, P) for P in pals], 1).argmin(1)
-    return pals, grp
+        quick.append((errs(fit(grp, 1)).min(1).sum(), grp))
+    quick.sort(key=lambda c: c[0])
+    best = None
+    for _, grp in quick[:top]:
+        for _ in range(iters):
+            pals = fit(grp, 4)
+            e = errs(pals)
+            if best is None or e.min(1).sum() < best[0]:
+                best = (e.min(1).sum(), pals, e.argmin(1))
+            if (e.argmin(1) == grp).all():
+                break
+            grp = e.argmin(1)
+    return best[1], best[2]
+
+
+def stand_in(pals, colours):
+    """The palette that stands best for the figures' (colours 1-15 of the
+    SNES's palette for toads, minis and the Doom count) goes last, with the
+    colour index for each: (order of the palettes, 16 indices)."""
+    err = [(((colours[1:, None] - P[None]) * LUMA) ** 2).sum(-1) for P in pals]
+    last = min(range(len(pals)), key=lambda p: err[p].min(1).sum())
+    order = [p for p in range(len(pals)) if p != last] + [last]
+    return order, [0] + (err[last].argmin(1) + 1).tolist()
 
 
 def quantise(src, pals, grp):
     """Each cell in its palette: colour indices 1-15 and the colours."""
-    idx = np.empty((len(src), 64), int)
-    for p in (0, 1):
-        m = grp == p
-        if m.any():
-            idx[m] = (((src[m][:, :, None] - pals[p][None, None]) * LUMA) ** 2).sum(-1).argmin(-1)
-    rgb = np.where(grp[:, None, None] == 0, pals[0][idx], pals[1][idx])
-    return idx + 1, rgb
+    pals = np.stack(pals)
+    d = (((src[:, :, None] - pals[grp][:, None]) * LUMA) ** 2).sum(-1)
+    idx = d.argmin(-1)
+    return idx + 1, pals[grp[:, None], idx]
 
 
 def progressive(src, rgb, keep):
@@ -214,9 +244,13 @@ def rms(a, b):
     return float(np.sqrt((((a - b) * LUMA) ** 2).sum(-1).mean()))
 
 
-def encode(g, i, keep):
+def encode(g, i, keep, figures):
     src = cells(picture(g, i))
     pals, grp = palettes(src, rows_of(g, i))
+    order, table = stand_in(pals, figures)
+    pals = [pals[p] for p in order]
+    grp = np.argsort(order)[grp]
     idx, rgb = quantise(src, pals, grp)
     order, parent, rel = progressive(src, rgb, keep)
-    return dict(src=src, pals=pals, grp=grp, idx=idx, rgb=rgb, order=order, parent=parent, rel=rel)
+    return dict(src=src, pals=pals, grp=grp, idx=idx, rgb=rgb, table=table,
+                order=order, parent=parent, rel=rel)

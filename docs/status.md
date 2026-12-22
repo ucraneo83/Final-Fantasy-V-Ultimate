@@ -2210,3 +2210,21 @@ three bugs found and fixed:
   equipment against the rule computed apart from Advance's tables; buying,
   too little gil, going back, selling, item and magic shops, leaving; suite
   18/18; make check.
+
+## R4: a third palette for the battle backgrounds (2026-12-22, in progress)
+- FF4 Ultimate's newer palette fit (2026-12-18) gains 3-5 % here; a third
+  palette gains far more: error with all the tiles 8.3 with two palettes, 5.4
+  with three. No formation of the 639 uses more than three of the monsters'
+  four palettes and none uses BG palette 7, so there is always one free.
+- The third is BG palette 6, or 7 when a monster uses 6 (89 formations).
+  Palette 7 is also that of the toad and mini figures and the Doom count: in
+  those 89 they are drawn in the background's nearest colours (BBGPal7_ext).
+- The effects on the background's colours (turn, white, fades, restore) do the
+  third too (BBGTurn_ext, BBGWhite_ext, BBGFade_ext, BBGRestore_ext). The
+  game's fade never lowers blue (_c17ffe does not keep the result): the same.
+- Checked (build 2468A30E): all 31 backgrounds in play with both places of the
+  palette; every spell and summon against the build before; the third palette
+  through three summons' fades; make check; suite 17 of 18.
+- Open: the opening's picture in the suite is not renewed (its battle's
+  background changed); in Syldra's storm the purple starts 16 frames later
+  than in the build before, not explained yet.

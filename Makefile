@@ -177,9 +177,9 @@ $(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/battle_bg_u.dat $(GBA_BUILD)/battle_bg_u.i
 $(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/battle_bg_u2.dat $(GBA_BUILD)/battle_bg_u3.dat
 $(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/credits_label.inc $(GBA_BUILD)/credits_codes.inc
 $(OBJ_DIR)/btlgfx-ult.o: src/btlgfx/credits_vwf.asm
-$(GBA_BUILD)/battle_bg_u.dat $(GBA_BUILD)/battle_bg_u2.dat $(GBA_BUILD)/battle_bg_u3.dat $(GBA_BUILD)/battle_bg_u.inc &: $(GBA_ROM) tools/gba_battle_bg.py tools/gba_battle_bg2.py
+$(GBA_BUILD)/battle_bg_u.dat $(GBA_BUILD)/battle_bg_u2.dat $(GBA_BUILD)/battle_bg_u3.dat $(GBA_BUILD)/battle_bg_u.inc &: $(GBA_ROM) src/gfx/attack_pal/pal_0006.pal tools/gba_battle_bg.py tools/gba_battle_bg2.py
 	@mkdir -p $(GBA_BUILD)
-	$(PYTHON) -I tools/gba_battle_bg.py $(GBA_ROM) $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_battle_bg.py $(GBA_ROM) src/gfx/attack_pal/pal_0006.pal src/gfx/attack_pal/pal_0007.pal $(GBA_BUILD)
 
 # the field's yes/no window in English (tools/gba_yesno.py)
 $(OBJ_DIR)/gfx-ult.o: $(GBA_BUILD)/window_ult.4bpp

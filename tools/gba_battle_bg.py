@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Advance's repainted battle backgrounds for the Ultimate build (P5b, R4).
 
-usage: gba_battle_bg.py <gba rom> <outdir>
+usage: gba_battle_bg.py <gba rom> <figures' colours 0-7> <8-15> <outdir>
 
 Advance's table 0x1305F8 has 34 entries in the SNES's order, three pointers
 each: LZ77 tiles (header 1, 544 4bpp tiles), a 32 x 17 tilemap (header 2,
 palette in bits 12-15) and up to 96 colours (header 3). The SNES battle
-screen gives a background two palettes (BG palettes 1 and 2: monsters use
-4-7, the target flash 3, the text layer 0) and its own 208 tiles: VRAM
+screen gives a background BG palettes 1 and 2 (monsters use 4-7, the target
+flash 3, the text layer 0); here it has a third, one the monsters leave free:
+no formation (639) uses more than three palettes, and none number 3 (BG
+palette 7). It is BG palette 6, or 7 when a monster uses 6 (89 formations).
+Palette 7 has the colours of the toad and mini figures and of the Doom
+count: when the background takes it they are drawn in its nearest colours
+(16 indices in the record). The background's own 208 tiles: VRAM
 $0800-$0FFF (128), and rows 0-19 of BG2's unused lower tilemap screens,
 $1800-$1A7F and $1C00-$1E7F (40 each; from about row 22 those screens are
 shown below the battle field). BG1 and BG2 share tiles $000-$3FF and the
@@ -16,7 +21,7 @@ after the formation's last one are free, and the loader gives them to the
 background too (most battles: 600-656 tiles in all).
 
 So each background is one progressive tile set (tools/gba_battle_bg2.py,
-FF4 Ultimate's method): the picture resampled to the SNES's 160 lines, two
+FF4 Ultimate's method): the picture resampled to the SNES's 160 lines, three
 palettes fitted from Advance's own six palette rows, and its 640 cells'
 tiles put in order by greedy elimination, each removed tile with a parent
 (an earlier tile, with flips). Stored: the first T tiles, the smallest
@@ -33,16 +38,20 @@ art: the airship deck (18: the SNES's own is close to Advance's and
 animated) and Neo Exdeath's (31, Advance's 32 x 32 special case).
 
 A record: a head in one bank (HEAD_*: tile count T, up to 5 far pointers to
-its chunks of 128 tiles, palettes 1-2, 640 map words = tile order index |
-flips, and per tile a word = parent index | flips to it, | (1 + palette)
-<< 10) and its tile chunks (4 KB, SNES 4bpp, in order), all placed first
+its chunks of 128 tiles, three palettes, the figures' 16 indices, 640 map
+words = tile order index | flips, and per tile a word = parent index | flips
+to it, | (1 + palette) << 10; the loader puts the third's number for 3) and its tile chunks (4 KB, SNES 4bpp, in order), all placed first
 fit in AREAS. Outputs battle_bg_u.dat, battle_bg_u2.dat, battle_bg_u3.dat
 (one per area) and battle_bg_u.inc (BattleBGUPtrs: the heads, 0 for the
 SNES's art).
 """
+import multiprocessing as mp
 import os
 import struct
 import sys
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")    # (a process each)
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import numpy as np
 
@@ -50,7 +59,7 @@ TABLE = 0x1305F8
 COUNT = 34
 KEEP_SNES = {18, 31}
 NTILES = 208                     # the background's own tiles
-HEAD_CH, HEAD_PAL, HEAD_MAP, HEAD_INFO = 2, 18, 82, 1362
+HEAD_CH, HEAD_PAL, HEAD_FIG, HEAD_MAP, HEAD_INFO = 2, 18, 114, 130, 1410
 CHUNK = 128                      # tiles a chunk (4 KB, never across a bank)
 # where the records go (cfg/ff5-ult.cfg: battle_bg_ult, _ult2, _ult3)
 AREAS = [("BattleBGU", 0xFA0000, 0x60000 - 0x100), ("BattleBGU2", 0xED0000, 0x30000),
@@ -120,11 +129,11 @@ def snes_tile(px):
     return bytes(out)
 
 
-def encode_bg(g, i):
+def encode_bg(g, i, figures):
     """-> head (chunk pointers still 0), tile bytes in order, T, RMS of
     all 640 tiles and of T"""
     import gba_battle_bg2 as bg2
-    e = bg2.encode(g, i, NTILES)
+    e = bg2.encode(g, i, NTILES, figures)
     order, parent, rel = e["order"], e["parent"], e["rel"]
 
     def err(b):
@@ -145,6 +154,7 @@ def encode_bg(g, i):
     for p, pal in enumerate(e["pals"]):
         cols = [0] + [int(c[0]) | int(c[1]) << 5 | int(c[2]) << 10 for c in to555(pal)]
         struct.pack_into("<16H", head, HEAD_PAL + 32 * p, *cols)
+    head[HEAD_FIG:HEAD_FIG + 16] = bytes(e["table"])
     FL = (0, 0x4000, 0x8000, 0xC000)
     for c in range(len(order)):              # cell c's own tile is tile id c
         t, f = c, 0
@@ -181,14 +191,16 @@ class Rom:
 def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     g = open(sys.argv[1], "rb").read()
-    outdir = sys.argv[2]
+    figures = np.array([(c & 31, c >> 5 & 31, c >> 10 & 31) for c in
+                        struct.unpack("<16H", open(sys.argv[2], "rb").read() + open(sys.argv[3], "rb").read())]) * 255 / 31
+    outdir = sys.argv[4]
     os.makedirs(outdir, exist_ok=True)
     rom = Rom()
     ptr, seen = {}, {}
-    for i in range(COUNT):
-        if i in KEEP_SNES:
-            continue
-        head, tiles, T, full, now = encode_bg(g, i)
+    todo = [i for i in range(COUNT) if i not in KEEP_SNES]
+    with mp.get_context("fork").Pool(min(8, os.cpu_count() or 1)) as pool:
+        done = pool.starmap(encode_bg, [(g, i, figures) for i in todo], 1)
+    for i, (head, tiles, T, full, now) in zip(todo, done):
         key = head + tiles
         if key in seen:                      # the same picture (12 and 32)
             ptr[i] = ptr[seen[key]]
