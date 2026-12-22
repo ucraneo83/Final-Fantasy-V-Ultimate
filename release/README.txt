@@ -15,8 +15,8 @@ WHAT IS IN IT
     Omega Mk.II, Neo Shinryu, Enuo, Advance's own story edits, NPCs, chests
     and fortune tellers.
   * Advance's battle backgrounds, monster graphics, dialogue portraits and
-    letter shadow; Extra on the load screen (right of New Game): the
-    Bestiary of a file and the Music Player; 95 achievements (the old
+    letter shadow; a title menu (New Game, Load Game, Extra), Extra with
+    the Bestiary of a file and the Music Player; 95 achievements (the old
     Steam list); dash; the cleared game's save (a star on the file).
   * The PSX movies through MSU-1. Without the .msu/.pcm files the game runs
     and the movies are skipped.
