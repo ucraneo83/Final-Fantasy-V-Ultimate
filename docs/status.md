@@ -2497,3 +2497,26 @@ where L and R do nothing.
   Config, Save: the only differences are the tabs and the hand's top. Parties
   of 1, 2 and 4. Test `magic_whom`; the tabs are in the pictures of menu_magic,
   menu_equip, menu_status and lr_*.
+
+## L and R in Job and Ability (2026-12-23, build 35)
+
+Asked by the user. As Advance (tried in the GBA game): L and R show another
+character and the tabs are there, until a job or an ability is changed; then
+the tabs go and L and R do nothing until that character's equipment has been
+seen to (the original's path: Job, Ability, Equip, the main menu).
+
+- MenuPad_ext takes menu states 3 (Job: cursor part 6, no job picked, $6F 0)
+  and 2 (Ability: part 4, the slots). Who can be shown is the main menu's rule
+  (_c2b429): not down, stone or a frog; for Ability someone who learned one
+  ($08F3 + character).
+- JobChanged_ext, AbilChanged_ext set $2D11, $2D12 as the original and move the
+  tabs out of the picture.
+- Checked: an ability and a job given after R leave $0500-$0AFF as the same
+  change through the main menu in build 34, and touch only that character;
+  browsing all four changes only what opening Job changes (the current job's
+  points copied to its entry); a member down and one without abilities are
+  passed over. Tests `lr_job`, `lr_ability`.
+- A blue line down the left edge of Ability, the original's: its window table
+  (_c3acce) had 0-0 above and below the list, which is column 0, not nothing.
+  1-0 now. No other menu screen has one (columns 0 and 255 of every picture of
+  the suite).

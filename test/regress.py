@@ -187,6 +187,15 @@ CASES += [
 CASES.append(dict(name="battle_gauge", state="w3_world", end=1270,
                   env=dict(_FIGHT, SEQ=seq(_WALK, "640:a,700:a,1000:up,1040:a,1120:a,1180:a")),
                   shots=[990, 1250], check=None))
+# L and R in Job and Ability; after a change they do nothing and the tabs go
+CASES += [
+    dict(name="lr_job", state="w3_world", end=620,
+         env=dict(SEQ="30:x,80:up,94:up,130:a,160:a,260:r,380:l,470:right,500:a,540:r,570:a"),
+         shots=[250, 375, 465, 560, 615], check=None),
+    dict(name="lr_ability", state="w3_world", end=620,
+         env=dict(SEQ="30:x,80:up,130:a,160:a,260:r,380:r,480:a,530:a,570:r"),
+         shots=[250, 375, 475, 520, 615], check=None),
+]
 # Magic's L and R tabs: with the "on whom" window, and back in the list (which
 # clears the first 24 sprites)
 CASES.append(dict(name="magic_whom", state="w3_world", end=510,

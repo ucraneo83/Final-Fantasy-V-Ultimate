@@ -3109,8 +3109,12 @@ _b4d7:  longa
         shorta
         lda $7a00,x
         sta $0516,y
+.if ULTIMATE
+        jsl AbilChanged_ext     ; (ex/menu_u.asm) the same; L and R go
+.else
         lda #$01
         sta $2d12
+.endif
         jsr _c2e973
         jsr _c2cfa4
         jsr _c2a698
@@ -3158,8 +3162,12 @@ _b521:  lda $6f
         jmp _c2a4f0
 @b56d:  lda $55
         sta $70
+.if ULTIMATE
+        jsl JobChanged_ext      ; (ex/menu_u.asm) the same; L and R go
+.else
         lda #$01
         sta $2d11
+.endif
         stz $750f
         stz $751e
         longa
@@ -13080,6 +13088,7 @@ _faf0:  phb
 .import Achieve_ext, MainMenuScriptU, MainCursorU
 .import ScrollTbl_ext, ItemScrollPartyU, ItemScrollMainU, ItemScrollListU, ItemWin1U
 .import GradBuild_ext, GradPal_ext, GradNmi_ext, MenuPad_ext, MenuTabs_ext, MenuTabsBack_ext
+.import JobChanged_ext, AbilChanged_ext
 .export _c0e7d2, _c0ea64
 .import ItemHWU, PartySpr_ext, StatScrollAU, StatScrollBU, StatWin1U
 .export _c0f384, PartySprItemU, _c2d04c
@@ -15948,9 +15957,15 @@ _c3ac98:
 ; c3/acce
 _c3acce:
         .word   $000a
+.if ULTIMATE                            ; (no column: 0-0 left a blue line at the
+        .byte   $40,$01,$00             ; screen's left edge)
+        .byte   $54,$68,$ef
+        .byte   $01,$01,$00
+.else
         .byte   $40,$00,$00
         .byte   $54,$68,$ef
         .byte   $01,$00,$00
+.endif
         .byte   $00
 
 ; c3/acda

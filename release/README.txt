@@ -44,6 +44,9 @@ SOURCE
   in the repository.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  35  6990D6C0  2026-12-23  L and R change the character on Job and Ability
+                            too, with their tabs; no blue line at the left
+                            edge of Ability.
   34  CB1019B4  2026-12-23  Advance's L and R tabs on Equip, Status and Magic.
   33  34566DF4  2026-12-22  The ATB gauge in battle as Advance's: a thin grey
                             frame that stays grey, the window's colour in it,

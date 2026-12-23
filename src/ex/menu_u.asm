@@ -443,7 +443,7 @@ GradNmi_ext:
 ; ---------------------------------------------------------------------------
 
 ; [ the index of the button pressed (replaces _c2a33a's body); L and R show the
-;   previous / next character in Equip, Status and Magic ]
+;   previous / next character in Job, Ability, Equip, Status and Magic ]
 ; a8 i16, dp $0100, b = $7e; called from the menu's loop (_c2a2e9: jsr, jsl)
 
 .export MenuPad_ext
@@ -480,11 +480,25 @@ MenuPad_ext:
 :       dec                             ; l: - 1
         sta     f:MP_STEP
         shorta
-        lda     $2d11                   ; from a job or ability change: this
-        ora     $2d12                   ; character's equipment first
+        lda     $2d11                   ; after a job or ability change: this
+        ora     $2d12                   ; character's equipment first, as Advance
         bne     @none
         lda     $43                     ; the menu state, the cursor's part
+        cmp     #$02
+        bne     :+
+        lda     $54                     ; Ability: its slots
         cmp     #$04
+        beq     @go
+        bra     @none
+:       cmp     #$03
+        bne     :+
+        lda     $6f                     ; Job: none picked to be confirmed
+        bne     @none
+        lda     $54
+        cmp     #$06
+        beq     @go
+        bra     @none
+:       cmp     #$04
         bne     :+
         lda     $54                     ; Equip: the commands, the slots
         cmp     #$08
@@ -526,7 +540,16 @@ MenuPad_ext:
         beq     @found
         lda     a:$051a,x               ; as the main menu (_c2b429)
         and     #$c2
-        beq     @found
+        bne     @skip
+        lda     $43
+        cmp     #$02                    ; Ability: who has learned one
+        bne     @found
+        longa
+        lda     f:MP_CHAR
+        tax
+        shorta
+        lda     a:$08f3,x
+        bne     @found
 @skip:  longa
         dey
         bne     @next
@@ -552,11 +575,13 @@ MenuPad_ext:
 ; ---------------------------------------------------------------------------
 
 ; [ a menu screen has opened: Advance's L and R tabs on the window's corners in
-;   Equip, Status and Magic, where L and R show another character ]
+;   Job, Ability, Equip, Status and Magic, where L and R show another
+;   character ]
 ; a16 i16, data bank $7e; the screen is off. As in Advance they stay up in the
-; lists and with one character; not from a job or ability change (MenuPad_ext)
+; lists and with one character, and go with a job or ability change until its
+; equipment is seen to (MenuPad_ext)
 
-.export MenuTabs_ext, MenuTabsBack_ext
+.export MenuTabs_ext, MenuTabsBack_ext, JobChanged_ext, AbilChanged_ext
 
 TABS_OAM        = $0218                 ; sprites 6, 7: free here, behind the hands
 TABS_TILE       = $24                   ; blank in the menu's sprite tiles
@@ -605,16 +630,36 @@ MenuTabsBack_ext:
 :       plp
         rtl
 
+.a8
+; [ a job, an ability has been changed ($2d11, $2d12): the tabs go ]
+; a8, data bank $7e
+JobChanged_ext:
+        lda     #$01
+        sta     $2d11
+        bra     TabsOff
+AbilChanged_ext:
+        lda     #$01
+        sta     $2d12
+TabsOff:
+        lda     #$f0
+        sta     a:TABS_OAM + 1
+        sta     a:TABS_OAM + 5
+        lda     #$04                    ; the sprites are sent
+        tsb     $ca
+        lda     #$01                    ; (as the code this replaces)
+        rtl
+
+.a16
 ; [ carry set: a screen with the tabs ]
 TabsHere:
-        lda     $43                     ; the screen
-        and     #$00ff
-        cmp     #4
-        beq     :+
-        cmp     #5
-        beq     :+
+        lda     $43                     ; the screen: 2 Ability, 3 Job, 4 Equip,
+        and     #$00ff                  ; 5 Status, 8 Magic
         cmp     #8
-        bne     @no
+        beq     :+
+        cmp     #2
+        bcc     @no
+        cmp     #6
+        bcs     @no
 :       lda     $2d11
         bne     @no
         sec
