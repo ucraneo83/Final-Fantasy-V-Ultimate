@@ -454,7 +454,22 @@ MP_CHAR         = $317b36
 
 MenuPad_ext:
         php
-        longai
+        shorta
+        lda     $43
+        cmp     #$04
+        bne     :+
+        jsr     BackShow                ; Equip's B button
+        bra     @pad
+:       cmp     #$05
+        bne     @pad
+        lda     $54                     ; Status: A shows its other page
+        cmp     #$0a
+        bne     @pad
+        lda     $0a
+        bpl     @pad
+        jsr     StatFlip
+        jmp     @none
+@pad:   longai
         ldx     #0
 :       lda     $0a                     ; buttons pressed
         and     f:_c0e7d2,x
@@ -594,6 +609,7 @@ TABS_R          = 233
 MenuTabs_ext:
         php
         longai
+        jsr     ButtonsOpen
         jsr     TabsHere
         bcc     @done
         lda     #TABS_VRAM
@@ -695,7 +711,359 @@ TabsSprites:
         sta     a:TABS_OAM + 6
         rts
 
+; ---------------------------------------------------------------------------
+
+; Advance's round buttons: A "More" on Status, B "Back" on Equip while its
+; commands are chosen. Sprites 3-5, a button and its word (gba_buttons.py)
+
+.import StatPage2U, LoadMenuTilemap
+.import StatHand1U, StatHand2U, StatBoth1U, StatBoth2U
+.import _c2fad4, _c2d9ab, _c2d6dc, _c2d4c5, _c2e44e, _c2d802, _c2d7f6, _c2a698, _c2a69d
+
+ST_PAGE         = $317b38               ; Status's page: 0, 1 (L and R keep it)
+BTN_OAM         = $020c                 ; sprites 3-5
+BTN_TILE1       = $4c                   ; blank in the menu's sprite tiles: 4 x 2
+BTN_TILE2       = $6c                   ; 2 x 2
+BTN_Y           = 199
+BTN_X_MORE      = 206
+BTN_X_BACK      = 66
+ST_BOTH         = $317b3a               ; both pages have been drawn: the other's
+                                        ; cells wait at ST_CELLS
+ST_CELLS        = $6900                 ; past the second layer's rows that show; the
+                                        ; text's sweep (SweepMaps) sees them there,
+                                        ; so their letters' tiles are kept
+ST_WIN          = $7209                 ; StatWin1U's copy: the bottom window, where
+                                        ; the second layer begins
+
+; [ a menu screen has opened (MenuTabs_ext): its button; Status's page ]
+ButtonsOpen:
+        lda     $43
+        and     #$00ff
+        cmp     #1
+        bne     :+
+        lda     #0                      ; the main menu: Status begins with its
+        sta     f:ST_PAGE               ; first page
+        rts
+:       ldx     #.loword(MenuButtonsGfx)
+        ldy     #BTN_Y << 8 | BTN_X_MORE
+        cmp     #5
+        beq     @show
+        ldx     #.loword(MenuButtonsGfx) + 384
+        ldy     #BTN_Y << 8 | BTN_X_BACK
+        cmp     #4
+        beq     @show
+        rts
+@show:  phy
+        lda     #0
+        sta     f:ST_BOTH
+        lda     #$2000 + 16 * BTN_TILE1
+        ldy     #64
+        jsr     @tiles
+        lda     #$2100 + 16 * BTN_TILE1
+        ldy     #64
+        jsr     @tiles
+        lda     #$2000 + 16 * BTN_TILE2
+        ldy     #32
+        jsr     @tiles
+        lda     #$2100 + 16 * BTN_TILE2
+        ldy     #32
+        jsr     @tiles
+        pla
+        sta     a:BTN_OAM
+        clc
+        adc     #16
+        sta     a:BTN_OAM + 4
+        adc     #16
+        sta     a:BTN_OAM + 8
+        lda     #$3e00 | BTN_TILE1
+        sta     a:BTN_OAM + 2
+        inc2
+        sta     a:BTN_OAM + 6
+        lda     #$3e00 | BTN_TILE2
+        sta     a:BTN_OAM + 10
+        lda     $43
+        and     #$00ff
+        cmp     #5
+        bne     @done
+        lda     f:ST_PAGE
+        beq     @done
+        jmp     StatPage2
+@done:  rts
+; a: vram, x: from, y: words (x goes on)
+@tiles: sta     f:hVMADDL
+        shorta
+        lda     #$80
+        sta     f:hVMAINC
+        longa
+:       lda     f:MenuButtonsGfx & $ff0000,x
+        sta     f:hVMDATAL
+        inx2
+        dey
+        bne     :-
+        rts
+
+.a8
+; [ Equip, each time around the menu's loop: the button only with the commands ]
+BackShow:
+        lda     $54
+        cmp     #$08
+        beq     :+
+        lda     #$f0
+        bra     :++
+:       lda     #BTN_Y
+:       cmp     a:BTN_OAM + 1
+        beq     :+
+        sta     a:BTN_OAM + 1
+        sta     a:BTN_OAM + 5
+        sta     a:BTN_OAM + 9
+        c2call  _c2fad4                 ; the sprites are sent
+        shorta
+:       rts
+
+; [ Status: A, the other page ]
+StatFlip:
+        c2call  _c2e0a8                 ; the cursor's sound
+        longa
+        lda     f:ST_BOTH
+        bne     @swap
+        jsr     StatPage2
+        bra     @send
+@swap:  jsr     StatSwap
+        jsr     StatMask
+@send:  lda     f:ST_PAGE
+        eor     #1
+        sta     f:ST_PAGE
+        c2call  _c2a698                 ; both layers' text
+        c2call  _c2a69d
+        shorta
+        rts
+
+.a16
+; [ this page's cells and the other's change places ]
+StatSwap:
+        ldy     #ST_CELLS
+        ldx     #$5000 + 18 * 64 + 4    ; the first layer: rows 18-34, columns
+@row:   lda     #18                     ; 2-19
+        jsr     @cells
+        txa
+        clc
+        adc     #64 - 36
+        tax
+        cpx     #$5000 + 35 * 64
+        bcc     @row
+        ldx     #$6000 + 7 * 64 + 36    ; the second: rows 7-24, 18-29
+@row2:  lda     #12
+        jsr     @cells
+        txa
+        clc
+        adc     #64 - 24
+        tax
+        cpx     #$6000 + 25 * 64
+        bcc     @row2
+        rts
+@cells: sta     f:MP_STEP
+:       lda     a:$0000,x
+        pha
+        lda     a:$0000,y
+        sta     a:$0000,x
+        pla
+        sta     a:$0000,y
+        inx2
+        iny2
+        lda     f:MP_STEP
+        dec
+        sta     f:MP_STEP
+        bne     :-
+        rts
+
+; [ where the second layer begins in the bottom window: page 1 the right half;
+;   page 2 further right, more so below the icons, past the longest names ]
+; the page to come: the other one
+StatMask:
+        lda     f:ST_PAGE
+StatMaskA:
+        beq     @two
+        lda     #$8078
+        sta     a:ST_WIN
+        lda     #$01ff
+        sta     a:ST_WIN + 2
+        lda     #$0000
+        sta     a:ST_WIN + 4
+        rts
+@two:   lda     #$902c                  ; 44 lines from 144, the rest from 152
+        sta     a:ST_WIN
+        lda     #$4cff
+        sta     a:ST_WIN + 2
+        lda     #$ff98
+        sta     a:ST_WIN + 4
+        rts
+
+StatChar:
+        lda     $71
+        and     #$00ff
+        sta     $7e
+        c2call  _c2d4c5                 ; $80: the character's block
+        longa
+        rts
+
+; [ the second page, over the first: the equipment, what can be equipped; the
+;   weight stays in its place ]
+StatPage2:
+        jsr     StatSwap                ; the first page is kept
+        lda     #1
+        sta     f:ST_BOTH
+        ldx     #$5000 + 18 * 64 + 4    ; rows 18-34 of the first layer
+        ldy     #17
+        jsr     StatBlank
+        ldx     #$6000 + 7 * 64 + 4     ; rows 7-24 of the second
+        ldy     #18
+        jsr     StatBlank
+        lda     #.loword(StatPage2U)
+        c2call  LoadMenuTilemap
+        jsr     StatChar
+        ldx     $80
+        lda     a:$0513,x               ; a shield, or the weapon
+        ldy     a:$0511,x
+        jsr     @hand
+        sta     $f0                     ; (as _c2cac8)
+        lda     a:$0514,x
+        ldy     a:$0512,x
+        jsr     @hand
+        shorta
+        sta     $f1
+        longa
+        jsr     StatHands
+        lda     $f0
+        and     #$00ff
+        ldy     #$54d0
+        c2call  _c2e44e
+        longa
+        lda     $f1
+        and     #$00ff
+        ldy     #$5550
+        c2call  _c2e44e
+        longa
+        ldx     $80
+        lda     a:$050e,x
+        jsr     @item
+        ldy     #$55d0
+        c2call  _c2e44e
+        longa
+        ldx     $80
+        lda     a:$050f,x
+        jsr     @item
+        ldy     #$5650
+        c2call  _c2e44e
+        longa
+        ldx     $80
+        lda     a:$0510,x
+        jsr     @item
+        ldy     #$56d0
+        c2call  _c2e44e
+        longa
+        ldx     $80
+        lda     a:$0540,x
+        sta     $f9
+        lda     a:$0542,x
+        sta     $fb
+        ldy     #$62e4
+        c2call  _c2d802
+        longa
+        ldy     #$6364
+        c2call  _c2d7f6
+        longa
+        lda     #0
+        jmp     StatMaskA
+@hand:  and     #$00ff
+        bne     @item
+        tya
+@item:  and     #$00ff                  ; $80: nothing (_c2cbf1)
+        cmp     #$0080
+        bne     :+
+        lda     #0
+:       rts
+
+; [ the hands' labels: "Both Hands" for a weapon held so, the other grey ]
+; $f0, $f1: what they hold (_c2cac8's rule)
+StatHands:
+        shorta
+        lda     $f0
+        beq     @left
+        lda     $f1
+        bne     @each
+        bra     @one
+@left:  lda     $f1
+        beq     @each
+@one:   lda     $f0
+        ora     $f1
+        c2call  _c2d9ab                 ; the weapon's properties
+        shorta
+        lda     $9f
+        bmi     @both
+        bit     #$40
+        beq     @each
+        ldx     $80
+        lda     a:$0521,x               ; if the character can
+        and     #$20
+        bne     @both
+@each:  longa
+        lda     #.loword(StatHand1U)
+        c2call  LoadMenuTilemap
+        lda     #.loword(StatHand2U)
+        c2call  LoadMenuTilemap
+        longa
+        rts
+        .a8
+@both:  lda     $f0
+        beq     @both2
+        longa
+        lda     #.loword(StatBoth1U)
+        c2call  LoadMenuTilemap
+        lda     #.loword(StatHand2U)
+        c2call  LoadMenuTilemap
+        longa
+        ldx     #$5544
+        bra     @grey
+@both2: longa
+        lda     #.loword(StatHand1U)
+        c2call  LoadMenuTilemap
+        lda     #.loword(StatBoth2U)
+        c2call  LoadMenuTilemap
+        longa
+        ldx     #$54c4
+@grey:  lda     #$8106                  ; 6 cells, their own row only
+        c2call  _c2d6dc
+        longa
+        rts
+
+; [ y rows of blanks inside the window, from x ]
+StatBlank:
+        lda     #$00ff
+        phy
+        ldy     #28
+:       sta     a:$0000,x
+        inx2
+        dey
+        bne     :-
+        txa
+        clc
+        adc     #64 - 56
+        tax
+        ply
+        dey
+        bne     StatBlank
+        rts
+
+.pushseg
+.segment "ach_icons"                    ; (this bank is full up to the dialogue)
+MenuButtonsGfx:
+        .incbin "menu_buttons.dat"      ; tools/gba_buttons.py (build/gba)
+.popseg
+
+.pushseg
+.segment "ach_icons"
 MenuTabsGfx:
         .incbin "menu_tabs.dat"         ; tools/gba_buttons.py (build/gba)
+.popseg
 
 .a8

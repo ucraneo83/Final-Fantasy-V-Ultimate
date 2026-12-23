@@ -644,6 +644,38 @@ StatWin1U:                              ; where the second bg shows: the title
         .byte   $01,$00,$00
         .byte   $00
 
+.pushseg
+.segment "menu_tilemaps"                ; (free up to the palettes)
+; Status's second page (StatPage2, ex/menu_u.asm): the equipment's labels, in
+; the bottom window's left half; "Can equip" in its right half
+.export StatPage2U, StatHand1U, StatHand2U, StatBoth1U, StatBoth2U
+StatHand1U:
+        .byte   $05,$00,$50
+        .byte   $04,$1b,$00,$02,$13,$00         ; Right Hand
+        .byte   $00
+StatHand2U:
+        .byte   $05,$00,$50
+        .byte   $04,$1c,$00,$02,$15,$00         ; Left Hand
+        .byte   $00
+StatBoth1U:
+        .byte   $05,$00,$50
+        .byte   $04,$1d,$00,$02,$13,$00         ; Both Hands, in either's place
+        .byte   $00
+StatBoth2U:
+        .byte   $05,$00,$50
+        .byte   $04,$1d,$00,$02,$15,$00
+        .byte   $00
+StatPage2U:
+        .byte   $05,$00,$50
+        .byte   $04,$1e,$00,$02,$17,$00
+        .byte   $04,$1f,$00,$02,$19,$00
+        .byte   $04,$20,$00,$02,$1b,$00
+        .byte   $05,$00,$60
+        .byte   $04,$13,$00,$12,$08,$00
+        .byte   $04,$2d,$00,$18,$08,$00
+        .byte   $00
+.popseg
+
 ; the achievements' title window (ex/achieve.asm), over Config's
 AchTitleScriptU:
         .byte   $06,$0e,$00,$01,$01,$1e,$04     ; as wide as Config's list

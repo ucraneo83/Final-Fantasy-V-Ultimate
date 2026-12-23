@@ -13089,6 +13089,8 @@ _faf0:  phb
 .import ScrollTbl_ext, ItemScrollPartyU, ItemScrollMainU, ItemScrollListU, ItemWin1U
 .import GradBuild_ext, GradPal_ext, GradNmi_ext, MenuPad_ext, MenuTabs_ext, MenuTabsBack_ext
 .import JobChanged_ext, AbilChanged_ext
+.export _c2d4c5, _c2e44e, _c2d802, _c2d7f6, _c2a698, _c2a69d
+.export _c2fad4, _c2d9ab, _c2d6dc
 .export _c0e7d2, _c0ea64
 .import ItemHWU, PartySpr_ext, StatScrollAU, StatScrollBU, StatWin1U
 .export _c0f384, PartySprItemU, _c2d04c

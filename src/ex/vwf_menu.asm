@@ -423,7 +423,10 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
         lda     a:$0143
         and     #$00ff
         cmp     #MENU_EQUIP
+        beq     :+
+        cmp     #MENU_EQUIP + 1         ; Status's second page, the same names
         bne     @meas
+:
         lda     V_DST                   ; (not the list under them, on the
         cmp     #$6000                  ; layer at $6000: its ":" comes into
         bcs     @meas                   ; that cell afterwards and cut the name)

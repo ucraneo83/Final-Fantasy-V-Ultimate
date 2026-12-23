@@ -201,10 +201,10 @@ $(GBA_BUILD)/achieve_icons.dat: $(GBA_ROM) tools/gen_achieve_icons.py tools/gba_
 	$(PYTHON) -I tools/gen_achieve_icons.py $(GBA_ROM) $(GBA_BUILD)
 
 # the menus' L and R tabs (tools/gba_buttons.py)
-$(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/menu_tabs.dat
-$(GBA_BUILD)/menu_tabs.dat: $(GBA_ROM) tools/gba_buttons.py tools/gba_miss.py
+$(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/menu_tabs.dat $(GBA_BUILD)/menu_buttons.dat
+$(GBA_BUILD)/menu_tabs.dat $(GBA_BUILD)/menu_buttons.dat &: $(GBA_ROM) tools/gba_buttons.py tools/gba_miss.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
-	$(PYTHON) -I tools/gba_buttons.py $(GBA_ROM) $@
+	$(PYTHON) -I tools/gba_buttons.py $(GBA_ROM) $(GBA_BUILD)/menu_tabs.dat $(GBA_BUILD)/menu_buttons.dat
 
 # the shop's marks (tools/gba_shop.py)
 $(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/shop_marks.dat

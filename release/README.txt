@@ -44,6 +44,8 @@ SOURCE
   in the repository.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  36  1400C658  2026-12-23  Status: A shows a second page (what is equipped),
+                            with Advance's A "More"; its B "Back" on Equip.
   35  6990D6C0  2026-12-23  L and R change the character on Job and Ability
                             too, with their tabs; no blue line at the left
                             edge of Ability.

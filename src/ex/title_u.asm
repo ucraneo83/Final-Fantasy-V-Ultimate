@@ -505,5 +505,8 @@ TitleLeave:
         shorta
         jml     CommonReturn
 
+.pushseg
+.segment "ach_icons"                    ; (the code's bank is full)
 TitleGfx:
         .incbin "title_menu.dat"        ; tools/gba_title.py (build/gba)
+.popseg

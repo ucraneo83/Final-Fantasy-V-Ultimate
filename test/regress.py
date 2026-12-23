@@ -196,6 +196,17 @@ CASES += [
          env=dict(SEQ="30:x,80:up,130:a,160:a,260:r,380:r,480:a,530:a,570:r"),
          shots=[250, 375, 475, 520, 615], check=None),
 ]
+# Status's second page (A), kept by R; back to the first; left and opened again
+# it is the first. Equip's B button with its commands only
+CASES += [
+    dict(name="status_page2", state="w3_world", end=900,
+         env=dict(SEQ="30:x,80:down,94:down,108:down,130:a,160:a,260:a,340:r,460:a,540:a,600:b,"
+                      "720:down,734:down,748:down,770:a,800:a"),
+         shots=[330, 450, 530, 590, 890], check=None),
+    dict(name="equip_back", state="w3_world", end=520,
+         env=dict(SEQ="30:x,80:down,94:down,120:a,150:a,250:a,320:a,400:b,460:b"),
+         shots=[240, 310, 390, 450, 515], check=None),
+]
 # Magic's L and R tabs: with the "on whom" window, and back in the list (which
 # clears the first 24 sprites)
 CASES.append(dict(name="magic_whom", state="w3_world", end=510,

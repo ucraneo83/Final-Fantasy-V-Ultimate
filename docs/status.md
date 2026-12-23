@@ -2520,3 +2520,33 @@ seen to (the original's path: Job, Ability, Equip, the main menu).
   (_c3acce) had 0-0 above and below the list, which is column 0, not nothing.
   1-0 now. No other menu screen has one (columns 0 and 255 of every picture of
   the suite).
+
+## Advance's A "More" and B "Back"; Status's second page (2026-12-23, build 36)
+
+Asked by the user ("add the A and B button pictures"). In the GBA game A on
+Status changes the bottom window for the equipment, what can be equipped and
+its weight, and "(A) More" says so; "(B) : Back" is on Equip's help line while
+its commands are chosen. Ours had no second page (A did nothing), so the page
+was made with the button.
+
+- The page (StatPage2, ex/menu_u.asm): the five slots with their full names,
+  "Both Hands" and a grey other hand as on Equip (_c2cac8's rule), the icons of
+  what can be equipped (also for who has a captured monster, whose first page
+  shows that instead), the weight where it was. L and R keep the page, as
+  Advance; the main menu puts it back to the first.
+- Both pages are kept once drawn: their cells change places with a block past
+  the second layer's visible rows ($7E:6900, StatSwap), inside what the
+  proportional text's sweep reads, so the letters' tiles stay. A flip takes 3
+  frames (redrawing took 46, with the top window's text broken for 6).
+- The second layer begins at 128 on the first page; on the second at 144
+  beside the icons and 152 below (StatMask, StatWin1U's copy at $7E:7209), for
+  12 icons on the right and the longest names on the left.
+- The buttons are sprites 3-5: Advance's pictures with the word drawn in its
+  menu font (gba_buttons.py), tiles $4C-$4F, $5C-$5F, $6C, $6D, $7C, $7D.
+- Room: the title's, the tabs' and the buttons' pictures are in the
+  achievements' icons' segment now (bank $E0's code had filled up to the
+  dialogue); the page's scripts are at the end of menu_tilemaps (28 bytes left
+  before the palettes).
+- Checked: 20 flips end on the first page's exact picture; every frame of a
+  flip; the longest item names; a Freelancer's 12 icons; Equip after a job
+  change; the party's data untouched. Tests `status_page2`, `equip_back`.
