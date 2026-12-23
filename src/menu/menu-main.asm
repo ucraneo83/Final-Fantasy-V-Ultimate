@@ -199,7 +199,11 @@ _a06b:  shorta
 .if ULTIMATE
         jsl     TitleOpen_ext           ; Extra from the title's menu
 .endif
-@a0a2:  shorta
+@a0a2:
+.if ULTIMATE
+        jsl     MenuTabs_ext            ; the L and R tabs (ex/menu_u.asm)
+.endif
+        shorta
         lda     #$00
         pha
         plb
@@ -569,7 +573,6 @@ _c2a33a:
 .if ULTIMATE
         jsl MenuPad_ext         ; (ex/menu_u.asm: also l and r)
         rts
-        .res $1e - (* - _c2a33a)
 .else
 _a33a:  php
         longa
@@ -2405,6 +2408,9 @@ _c2af91:
         inx2
         cpx #$0060
         bne @afa1
+.if ULTIMATE
+        jsl MenuTabsBack_ext    ; (ex/menu_u.asm) Magic's L and R tabs again
+.endif
         jsr _c2fad4     ; copy sprite data to vram
         jsr _c2e66f
         rts
@@ -13073,7 +13079,7 @@ _faf0:  phb
 .export _c0f5b2, _c0f5b9, _c0f58b, LoadMenuTilemap, _c2a06b
 .import Achieve_ext, MainMenuScriptU, MainCursorU
 .import ScrollTbl_ext, ItemScrollPartyU, ItemScrollMainU, ItemScrollListU, ItemWin1U
-.import GradBuild_ext, GradPal_ext, GradNmi_ext, MenuPad_ext
+.import GradBuild_ext, GradPal_ext, GradNmi_ext, MenuPad_ext, MenuTabs_ext, MenuTabsBack_ext
 .export _c0e7d2, _c0ea64
 .import ItemHWU, PartySpr_ext, StatScrollAU, StatScrollBU, StatWin1U
 .export _c0f384, PartySprItemU, _c2d04c

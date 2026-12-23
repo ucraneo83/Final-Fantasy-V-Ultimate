@@ -44,6 +44,7 @@ SOURCE
   in the repository.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  34  CB1019B4  2026-12-23  Advance's L and R tabs on Equip, Status and Magic.
   33  34566DF4  2026-12-22  The ATB gauge in battle as Advance's: a thin grey
                             frame that stays grey, the window's colour in it,
                             a slim bar in line with the numbers, one yellow

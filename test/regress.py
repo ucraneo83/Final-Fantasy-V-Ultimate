@@ -187,6 +187,11 @@ CASES += [
 CASES.append(dict(name="battle_gauge", state="w3_world", end=1270,
                   env=dict(_FIGHT, SEQ=seq(_WALK, "640:a,700:a,1000:up,1040:a,1120:a,1180:a")),
                   shots=[990, 1250], check=None))
+# Magic's L and R tabs: with the "on whom" window, and back in the list (which
+# clears the first 24 sprites)
+CASES.append(dict(name="magic_whom", state="w3_world", end=510,
+                  env=dict(SEQ="30:x,80:down,110:a,130:down,145:down,165:a,250:a,310:a,390:a,450:b"),
+                  shots=[380, 500], check=None))
 # menu_main: just the main menu (the A on Item is a second picture)
 CASES = [c for c in CASES if c["name"] != "menu_main"] + [
     dict(name="menu_main", state="w3_world", end=200, env=dict(SEQ="30:x"),

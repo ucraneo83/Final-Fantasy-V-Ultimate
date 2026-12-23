@@ -2470,3 +2470,30 @@ line lower than the numbers.
   and a black spell (palette 3 and the gradient never change); gauge off in
   Config; both windows every 2 frames through opening and closing. Test
   `battle_gauge`.
+
+## Advance's L and R tabs (2026-12-23, build 34)
+
+Asked by the user. In Advance the shoulder buttons are drawn as shaded tabs on
+the window's top corners wherever they change the character (looked at in the
+GBA game: Magic, Equip, Status, Job, Ability), in the lists too and with one
+character. Ours do so in Equip, Status and Magic (MenuPad_ext), so the tabs
+are there (MenuTabs_ext, ex/menu_u.asm); not in Equip after a job change,
+where L and R do nothing.
+
+- tools/gba_buttons.py takes them from the block the shop's marks are in
+  ($3ECF48: L $188, R $208, their shadow $388), the shadow joined to them, in
+  the hand's palette (its greys are within 3 of 31 of Advance's).
+- Sprites 6 and 7, tiles $24-$27 and $34-$37 (blank in the menu's sprite
+  tiles; loaded with the screen off when one of the three opens).
+- The menu leaves its unused sprites (over 100) at 0, 0. A line shows 32
+  sprites and 34 tiles, and past that drops the FIRST ones: the tabs never
+  showed, and the hand lost its top 2 lines in Magic. On these screens they
+  wait at y 240 now (TabsSprites).
+- "On whom" (_c2af91) clears sprites 0-23 on the way back: MenuTabsBack_ext.
+- In Magic the tabs are 2 lines higher: "White" is right below.
+- Bank $C2 has 24 bytes left; the padding in _c2a33a went.
+- Checked frame by 10 frames beside build 33: Magic with a spell cast and back,
+  and after these screens the main menu, Job, Ability by a job change, Item,
+  Config, Save: the only differences are the tabs and the hand's top. Parties
+  of 1, 2 and 4. Test `magic_whom`; the tabs are in the pictures of menu_magic,
+  menu_equip, menu_status and lr_*.

@@ -548,3 +548,109 @@ MenuPad_ext:
         shorta
         lda     $43
         jml     _c2a06b
+
+; ---------------------------------------------------------------------------
+
+; [ a menu screen has opened: Advance's L and R tabs on the window's corners in
+;   Equip, Status and Magic, where L and R show another character ]
+; a16 i16, data bank $7e; the screen is off. As in Advance they stay up in the
+; lists and with one character; not from a job or ability change (MenuPad_ext)
+
+.export MenuTabs_ext, MenuTabsBack_ext
+
+TABS_OAM        = $0218                 ; sprites 6, 7: free here, behind the hands
+TABS_TILE       = $24                   ; blank in the menu's sprite tiles
+TABS_VRAM       = $2000 + 16 * TABS_TILE
+TABS_Y          = 4
+TABS_L          = 8
+TABS_R          = 233
+
+.a16
+MenuTabs_ext:
+        php
+        longai
+        jsr     TabsHere
+        bcc     @done
+        lda     #TABS_VRAM
+        sta     f:hVMADDL
+        ldx     #.loword(MenuTabsGfx)
+        jsr     @row
+        lda     #TABS_VRAM + $0100
+        sta     f:hVMADDL
+        ldx     #.loword(MenuTabsGfx) + 128
+        jsr     @row
+        jsr     TabsSprites
+@done:  plp
+        rtl
+@row:   shorta
+        lda     #$80
+        sta     f:hVMAINC
+        longa
+        ldy     #64
+:       lda     f:MenuTabsGfx & $ff0000,x
+        sta     f:hVMDATAL
+        inx2
+        dey
+        bne     :-
+        rts
+
+; [ back from "on whom" (_c2af91, which clears sprites 0-23) ]
+; data bank $7e
+MenuTabsBack_ext:
+        php
+        longai
+        jsr     TabsHere
+        bcc     :+
+        jsr     TabsSprites
+:       plp
+        rtl
+
+; [ carry set: a screen with the tabs ]
+TabsHere:
+        lda     $43                     ; the screen
+        and     #$00ff
+        cmp     #4
+        beq     :+
+        cmp     #5
+        beq     :+
+        cmp     #8
+        bne     @no
+:       lda     $2d11
+        bne     @no
+        sec
+        rts
+@no:    clc
+        rts
+
+; [ the tabs' sprites; the unused ones out of the picture ]
+; (they wait at 0, 0: more than a line can show, and it drops the first ones)
+TabsSprites:
+        ldx     #$0200
+:       lda     a:$0000,x
+        ora     a:$0002,x
+        bne     :+
+        lda     #$f000
+        sta     a:$0000,x
+:       inx4
+        cpx     #$0400
+        bne     :--
+        ldx     #TABS_Y << 8 | TABS_L
+        ldy     #TABS_Y << 8 | TABS_R
+        lda     $43
+        and     #$00ff
+        cmp     #8
+        bne     :+
+        ldx     #(TABS_Y - 2) << 8 | TABS_L ; Magic: "White" is right below
+        ldy     #(TABS_Y - 2) << 8 | TABS_R
+:       stx     a:TABS_OAM
+        sty     a:TABS_OAM + 4
+        lda     #$3e00 | TABS_TILE      ; palette 7, in front
+        sta     a:TABS_OAM + 2
+        inc2
+        sta     a:TABS_OAM + 6
+        rts
+
+MenuTabsGfx:
+        .incbin "menu_tabs.dat"         ; tools/gba_buttons.py (build/gba)
+
+.a8
