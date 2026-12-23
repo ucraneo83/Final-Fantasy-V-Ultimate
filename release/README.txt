@@ -5,7 +5,10 @@ Final Fantasy V (Japan 1.0) on the SNES with the content and look of Final
 Fantasy V Advance (GBA), plus the PSX movies through MSU-1.
 
 FILE
-  ff5-ult.sfc    the ROM (4 MB, HiROM). The CRC32 is in TESTING.md.
+  ff5-ult.sfc    the ROM (4 MB, HiROM). Every build has this name, so the
+                 emulator keeps finding your save: put the new file over
+                 the old one. The builds are listed at the end; the title
+                 screen shows the number in its corner (from build 30 on).
 
 WHAT IS IN IT
   * Advance's English script, names, menus and fonts; proportional text in
@@ -17,7 +20,8 @@ WHAT IS IN IT
   * Advance's battle backgrounds, monster graphics, dialogue portraits and
     letter shadow; a title menu (New Game, Load Game, Extra), Extra with
     the Bestiary of a file and the Music Player; 95 achievements (the old
-    Steam list), each with its icon; dash; the cleared game's save (a star on the file).
+    Steam list), each with its icon; dash; the cleared game's save (a star
+    on the file).
   * L and R show the previous and next character in Equip, Status and Magic.
   * The PSX movies through MSU-1. Without the .msu/.pcm files the game runs
     and the movies are skipped.
@@ -38,3 +42,25 @@ SOURCE
   Private repository Final-Fantasy-V-Ultimate. Built with make from your own
   ROMs (the Japanese 1.0 SNES ROM and the US GBA ROM); nothing from them is
   in the repository.
+
+BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  30  66C5BE2B  2026-12-22  "Other gained a level!" fixed; the main menu's
+                            two windows and Order; the ATB gauge; a gap after
+                            icons; the build's number on the title.
+  29  79D35DA6  2026-12-22  The prologue in time with its music; the pauses
+                            of the last battle's and the epilogue's dialogue.
+  28  6F0F1D02  2026-12-22  An icon for each achievement.
+  27  B719C5F4  2026-12-22  Screens fade out clean; item icons; the hand;
+                            L and R in Equip, Status and Magic.
+  26  87C8C1F2  2026-12-22  The title's menu; black letter shadows; a third
+                            palette for battle backgrounds.
+  25  81911CD3  2026-12-21  Shops as Advance (the party dances, with marks).
+  24  6A1AB154  2026-12-21  Battle speed; the airship's stutter; "MISS".
+  23  79252195  2026-12-21  Gradient in the field's and battle's windows.
+  22  1C23885F  2026-12-21  Status as Advance; a shop's freeze fixed.
+  21  857F9445  2026-12-21  The Item screen as Advance.
+  20  28B7016C  2026-12-21  Extra: Bestiary for a file, Music Player.
+  19  49BE5DCF  2026-12-19  Faris's portrait in Tule.
+  18  38901BBA  2026-12-19  Window colours, portraits, the ship's crew.
+  17  06134908  2026-12-19  Release candidate 1.
+(Builds before 30 were numbered later; they do not show it on the title.)
