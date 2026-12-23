@@ -44,6 +44,14 @@ SOURCE
   in the repository.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  32  B1704555  2026-12-22  Audit of builds 27-31: "Achievements" was half
+                            grey where saving is not allowed; battle Item
+                            window: "Right Hand" and "Left Hand" over the
+                            weapons (were stray marks); no small "MP" over
+                            the numbers in the battle Magic window; the
+                            "Defend" and "Row" pop-ups (read "D e f .");
+                            "Thundara" and "Thundaga" whole in the list;
+                            "Uses MP" (read "U s e s  M P").
   31  CFA2C7C0  2026-12-22  Straight lines on the battle backgrounds' floors;
                             no stray song after New Game.
   30  66C5BE2B  2026-12-22  "Other gained a level!" fixed; the main menu's

@@ -6813,7 +6813,9 @@ _cfdc:  jsr _c2d230
 .endif
 .if LANG_EN
         lda #$0104
-.else
+.elseif ULTIMATE
+        lda #$8103      ; its own row only: the row above is Achievements
+.else                   ; (its first letters were grey with Save, build 30-31)
         lda #$0103
 .endif
         jsr _c2d6dc

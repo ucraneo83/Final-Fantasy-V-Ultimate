@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
 
-Build 31, `CFA2C7C0` (CRC32 of `rom/ff5-ult.sfc`; the number is in the title's
+Build 32, `B1704555` (CRC32 of `rom/ff5-ult.sfc`; the number is in the title's
 corner: BUILD in tools/gba_title.py, one more for every ROM handed out;
 the file is always `ff5-ult.sfc` and release/README.txt lists the builds), branch `ccr-33b53179-uxuwfv`.
 Built from your own ROMs (`vanilla/` Japanese 1.0, `vanilla_gba/ff5a.gba`):
@@ -23,7 +23,7 @@ Japanese ROM (C1BC267D).
 
 ## Checked on this build
 
-- Regression suite (test/regress.py): 28 cases (opening, battles, every
+- Regression suite (test/regress.py): 32 cases (opening, battles, every
   field menu, save, load, battle timing and speed, the airship's speed,
   leaving the Bestiary, Extra, Achievements and Window Color frame by frame,
   L and R in Equip, Magic and Status, the achievements' icons,

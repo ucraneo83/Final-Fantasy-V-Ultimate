@@ -9803,10 +9803,19 @@ _c143ce:
         lda     $37ac,x
         bpl     @4415
         inc     $70
+; (the two weapons' places in the row's script, _d83016::_4: after its labels,
+; 9 bytes in the japanese one, BTL_HANDS_LEN in Ultimate's: btl_hands_u.inc)
+.if ::ULTIMATE
+@4415:  ldy     #$000a + BTL_HANDS_LEN - 9
+        jsr     _c1442e
+        inx
+        ldy     #$0013 + BTL_HANDS_LEN - 9
+.else
 @4415:  ldy     #$000a
         jsr     _c1442e
         inx
         ldy     #$0013
+.endif
         jsr     _c1442e
         jsr     _c12dac
         lda     #$02
@@ -36747,6 +36756,18 @@ _d83016::_3:
         .byte   $0d,$00,$ff,$ff,$0e,$00,$cf,$1b,$00,$1c,$0d,$00,$ff,$ff,$0e,$00
         .byte   $cf,$1b,$00,$01,$00
 
+.if ULTIMATE
+; "Right Hand", "Left Hand" over the weapons in hand (tools/gba_names.py; the
+; Japanese kana showed as stray marks). Longer than the kana, and the bank is
+; full up to the NPC switches: after them (ptr_tbl takes any place in the bank)
+.pushseg
+.segment "btlgfx_data4b"
+_d83016::_4:
+        .include "btl_hands_u.inc"
+        .byte   $01,$0d,$00,$0e,$00,$cf,$1b
+        .byte   $00,$ff,$ff,$0d,$00,$0e,$00,$cf,$1b,$00,$00
+.popseg
+.else
 _d83016::_4:
 .if LANG_EN
         .byte   $0e,$70,$ff,$05,$04,$0e,$6f,$ff,$ff,$01,$0d,$00,$0e,$00,$cf,$1b
@@ -36754,6 +36775,7 @@ _d83016::_4:
 .else
         .byte   $9f,$2d,$85,$05,$0b,$63,$3f,$a9,$85,$01,$0d,$00,$0e,$00,$cf,$1b
         .byte   $00,$ff,$ff,$0d,$00,$0e,$00,$cf,$1b,$00,$00
+.endif
 .endif
 
 _d83016::_5:

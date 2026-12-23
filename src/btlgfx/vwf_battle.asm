@@ -125,6 +125,10 @@ V_PLAST         = BV_VAR + 100          ; no ROW_PEND row above it (SendRows sto
 V_ICON          = BV_VAR + 102          ; the run's first pixels left free: its text
                                         ; follows an icon
 BV_ICON_GAP     = 2
+V_COL3          = BV_VAR + 104          ; the spell list's third column: V_ALLOW
+V_COL3G         = BV_VAR + 106          ; and V_GAP as they were
+BV_COL3         = 17                    ; its names' first cell (the icon at 16)
+BV_COL3_CELLS   = 5                     ; before the MP box (cells 22-30, on bg2)
 
 BV_MAGIC        = $5642
 
@@ -1108,11 +1112,53 @@ ConvertRow:
         bcs     :+
         lda     #BV_ICON_GAP
         sta     V_ICON
-:       lda     V_N
+:
+; the spell list's third column: the MP box covers the cells after the name's
+; five, which are blank here (bg3). A full name that fits the five, with less
+; of the icon's gap and its last spacing column under the box, is drawn so
+; ("Thundara", "Thundaga" lost their last letter); a longer one as before
+        stz     V_COL3
+        lda     V_ICON
+        beq     @nc3
+        lda     V_J
+        sec
+        sbc     V_N
+        cmp     #BV_COL3
+        bne     @nc3
+        lda     V_ALLOW
+        cmp     #BV_COL3_CELLS + 1
+        bcc     @nc3
+        sta     V_COL3
+        lda     V_GAP
+        sta     V_COL3G
+        lda     #BV_COL3_CELLS
+        sta     V_ALLOW
+        lda     #$ffff                  ; (- 1: a pixel more)
+        sta     V_GAP
+@nc3:   lda     V_N
         sta     V_LEN
         jsr     Measure
         jsr     LongName
+        lda     V_COL3
+        beq     @c3
+        sta     V_ALLOW
+        lda     V_COL3G
+        sta     V_GAP
+        lda     V_STRP
+        cmp     #BV_LONG
+        beq     @c3
+        lda     #BV_ICON_GAP            ; not in five cells: as any other name
+        sta     V_ICON
+        lda     V_N
+        sta     V_LEN
+        jsr     Measure
+        jsr     LongName
+@c3:
         jsr     CutName
+        lda     V_ICON                  ; the tiles are found again by the text:
+        xba                             ; drawn at another distance from an icon
+        eor     V_HASH                  ; it is another run
+        sta     V_HASH
         lda     V_PEN
         clc
         adc     #7

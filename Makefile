@@ -156,7 +156,7 @@ $(MONSTER_NEW) &: $(GBA_ROM) tools/gba_monsters.py src/gfx/gfx-main.asm $(MONSTE
 ULT_NAMES = item_name magic_name attack_name monster_name monster_special_name status_name battle_cmd_name passive_ability_name special_ability_name job_name char_name shop_name
 ULT_NAME_DATS = $(foreach N,$(ULT_NAMES),$(GBA_BUILD)/$(N)_ult.dat)
 $(OBJ_DIR)/text-ult.o $(OBJ_DIR)/menu-ult.o: $(ULT_NAME_DATS) $(GBA_BUILD)/name_grid.inc
-$(ULT_NAME_DATS) $(GBA_BUILD)/names_en.asm $(GBA_BUILD)/name_grid.inc $(GBA_BUILD)/credits_label.inc $(GBA_BUILD)/credits_codes.inc $(GBA_BUILD)/extra_u.inc &: $(GBA_ROM) text_jp tools/gba_names.py tools/ff5u_charmap.py
+$(ULT_NAME_DATS) $(GBA_BUILD)/names_en.asm $(GBA_BUILD)/name_grid.inc $(GBA_BUILD)/credits_label.inc $(GBA_BUILD)/credits_codes.inc $(GBA_BUILD)/extra_u.inc $(GBA_BUILD)/btl_hands_u.inc &: $(GBA_ROM) text_jp tools/gba_names.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) src/text $(GBA_BUILD)
 
@@ -174,6 +174,7 @@ $(GBA_BUILD)/bestiary_u.inc: $(GBA_ROM) tools/gba_bestiary.py
 
 # Advance's battle backgrounds reduced to the SNES battle screen (P5b, R4)
 $(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/battle_bg_u.dat $(GBA_BUILD)/battle_bg_u.inc
+$(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/btl_hands_u.inc
 $(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/battle_bg_u2.dat $(GBA_BUILD)/battle_bg_u3.dat
 $(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/credits_label.inc $(GBA_BUILD)/credits_codes.inc
 $(OBJ_DIR)/btlgfx-ult.o: src/btlgfx/credits_vwf.asm

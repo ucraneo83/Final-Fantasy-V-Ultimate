@@ -2367,3 +2367,75 @@ three bugs found and fixed:
   silent until its song (the case fails on build 30), Load Game's song as
   before; suite 28/28 (the opening's picture renewed: its background); make
   check. The ripple of backgrounds 26 and 29 is an effect, in build 30 too.
+
+## Audit of builds 27 to 31 (2026-12-22, build 32)
+
+Asked by the user ("Audit all work done"). Every code change since build 26
+was read again (git diff e1d789f..f388c77) and its neighbours played, with the
+original beside it where the original has the same screen.
+
+Faults found and fixed:
+
+- **"Achievements" half grey where saving is not allowed** (builds 30-31).
+  _c2cfdc greys Save with _c2d6dc, count 3 and mode $01: the row and the row
+  above it (the Japanese dakuten row). Since build 30's packed rows the row
+  above Save is Achievements: its first three cells went grey. Mode $81 (the
+  row only). Test `menu_nosave` (state ng_lenna, the menu's tilemap at
+  $6360/$63A0): fails on build 31, passes on 32. The three battle faults
+  below have picture tests (`battle_hands`, `battle_magic`, `battle_popups`):
+  each fails on build 31.
+- **Battle Item window, the row of the weapons in hand**: its labels were the
+  Japanese "migite"/"hidarite" kana codes, which Ultimate's font shows as
+  stray marks (since the first builds; nobody had opened that row). Now
+  Advance's "Right Hand" and "Left Hand" (texts 4336/4337, tools/gba_names.py
+  -> build/gba/btl_hands_u.inc; "Right Hand" goes as its 9-cell short form and
+  is drawn in full through VwfLongTbl, as a run joins two words in 9 cells).
+  The script _d83016::_4 is 11 bytes longer: bank $D8 is full up to the NPC
+  switches, so it sits after them (segment btlgfx_data4b, $D8E080; ptr_tbl
+  takes any place in the bank; the area is blank in Ultimate), and _c143ce
+  writes the weapons at + BTL_HANDS_LEN - 9.
+- **Small "MP" over the battle Magic window's numbers**: touched the taller
+  digits, as the party window's "HP" did (taken out in build 30). Its three
+  label tiles are blank now (BtlLabelTiles, gba_names.py).
+- **The Defend and Row pop-ups** (right and left of the commands) read
+  "D e f ." and "R o w", a letter a cell: they are BG2 tiles copied from the
+  8x8 font at battle start (BtlLabelTiles). gba_small_font.py draws Advance's
+  "Defend" (text 2940, 4 tiles) and "Row" (2939, 3 tiles) as the proportional
+  fonts draw them, into spare codes (ff5u_charmap.LABEL_CODES: the three
+  the "HP"/"MP" halves had, and $47-$50, no letter's; asserted). The MP box's
+  "U s e s  M P" the same way ("Uses" 4 tiles, "MP" 2).
+- **Spell list, third column**: the MP box (BG2) covers the cells after a
+  name's five, blank on BG3, so a full name ran under it: "Thundar" and half
+  an "a". ConvertRow tries a run that starts at cell 17 after an icon in five
+  cells first, with less of the icon's gap and the last spacing column under
+  the box: "Thundara" (1 pixel of gap) and "Thundaga" (none) are whole. Of
+  the 87 spells only "Catoblepas" (45 pixels) is still wider and runs under
+  the box as before.
+- **Battle text cache** (vwf_battle.asm PlaceRun): a drawn run is found again
+  by its text's hash; since build 30 the same text can be drawn 2 pixels to
+  the right (after an icon). V_ICON is part of the hash now. No wrong picture
+  was seen: no name is drawn both ways today.
+
+Checked, nothing to fix:
+
+- Order: two characters swapped through the new two-window menu, the party's
+  data ($0500-$063F) equal to the original's after the same presses.
+- The tutorials that open the menu (event command $DC; events 1047, 1610,
+  1611): the menu's pictures as before beside the original's.
+- L and R: nothing happens in the item list, Job, Config, or an equipment
+  list; R held for 360 frames in Status changes the character once.
+- Icon gap: all 286 names with an icon (items, magic, attacks) still fit
+  their cells with the 2 pixels.
+- Scene timelines beside the original (event pointer by frame): events 670,
+  1842 and 527 within 10 frames. Event 323 (the poem of the Void) is 212
+  frames longer: Advance's English poem has more lines to scroll than the
+  Japanese one; its song is still playing when it ends ($B9 of the sound
+  chip). Left as it is.
+- New data at $D8E080 and scratch $317BE0-$317BEB, $317B34-$317B37: no other
+  use (map file, grep).
+
+Not a fault of these builds, seen while looking: the other 60 `.if LANG_EN`
+blocks without an Ultimate branch are name lengths and layouts, where Ultimate
+keeps the Japanese ones on purpose; the 14 with data were each read ("PAUSE",
+"MASTER!", the character names, the menu text and the label tiles have their
+Ultimate source; only the hand labels had none).

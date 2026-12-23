@@ -84,6 +84,24 @@ def gauge():
             for c, rows in out.items()}
 
 
+def strip(text, cc, wide, n):
+    """text as the proportional fonts draw it, in n tiles (1 pixel from the left)"""
+    px = [[1] * (8 * n) for _ in range(8)]
+    pen = 1
+    for ch in text:
+        w, rows = wide[cc[ch]]
+        for r, row in enumerate(rows[:8]):
+            for x, p in enumerate(row[:8]):
+                if p == 1:
+                    px[r][pen + x] = 3
+                elif p and px[r][pen + x] == 1:
+                    px[r][pen + x] = 2
+        pen += max(w, 1)
+    assert pen <= 8 * n + 1, (text, pen)
+    return [bytes(sum((px[y][8 * k + x] >> b & 1) << 7 - x for x in range(8)) for y in range(8) for b in (0, 1))
+            for k in range(n)]
+
+
 def icon(t):
     px = [(t[2 * y] >> 7 - x & 1) | (t[2 * y + 1] >> 7 - x & 1) << 1 for y in range(8) for x in range(8)]
     grey, white = px.count(2), px.count(3)
@@ -115,12 +133,24 @@ def main():
         font[c * 16:(c + 1) * 16] = font[src * 16:(src + 1) * 16]
     for c, t in gauge().items():
         font[c * 16:(c + 1) * 16] = t
-    # the battle's small "HP"/"MP" label halves (the Japanese font's $5D-$5F,
-    # where the FF5U codes put the letters m, h, p): kept at the spare codes
-    # LABEL_CODES for the battle's BG2 labels (gba_names.py BtlLabelTiles)
-    jp = open(sys.argv[2], "rb").read()
-    for src, dst in zip((0x5D, 0x5E, 0x5F), ff5u_charmap.LABEL_CODES):
-        font[dst * 16:(dst + 1) * 16] = jp[src * 16:(src + 1) * 16]
+    # the battle's pop-ups beside the commands, "Defend" and "Row", and the MP
+    # box's "Uses" and "MP": BG2 tiles copied from this font (gba_names.py
+    # BtlLabelTiles). Letter by letter in 8 pixel cells they read "D e f ." and
+    # "U s e s"; drawn here as the proportional fonts draw them, in the spare
+    # codes LABEL_CODES
+    import gba_text
+    cc = ff5u_charmap.char_codes(g)
+    dec = gba_text.load_table(g)
+    ptrs = gba_text.strings(g)
+    wide = {c: gl for gl, c in zip(glyphs, map(codes.get, range(len(glyphs))))}
+    spare = list(ff5u_charmap.LABEL_CODES)
+    assert not set(spare) & set(codes.values()), "a label code is a letter's now"
+    for text, n in ff5u_charmap.LABEL_TEXT:
+        if not isinstance(text, str):
+            text = gba_text.decode(g, ptrs[text], dec).strip()
+        for t in strip(text, cc, wide, n):
+            c = spare.pop(0)
+            font[c * 16:(c + 1) * 16] = t
     open(sys.argv[3], "wb").write(font)
 
 

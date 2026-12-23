@@ -230,11 +230,15 @@ def main():
     # Condemn's list (battle school 10, IDs $A0-$A7): names of 9 bytes as
     # the attack names, drawn instead of them for that school (P4)
     # the battle's BG2 label tiles (btlgfx _ceff95: 48 codes of the 8x8 font
-    # copied to BG2 at battle start): "Def." and "Row" (row/defend), icons,
-    # digits, "/", "Uses" and "MP" (the spell list's MP box)
-    lab = (enc("Def.") + b"\0" * 4 + enc("Row") + b"\xff" + b"\0" * 4 +
-           bytes(range(1, 9)) + b"\xff" + bytes(range(0x53, 0x5D)) + bytes(ff5u_charmap.LABEL_CODES) +
-           enc("/Uses") + enc("MP") + b"\x51\x52\x00")
+    # copied to BG2 at battle start): "Defend" and "Row" (the pop-ups beside the
+    # commands; their tiles are drawn by gba_small_font.py), icons,
+    # digits, "/", "Uses" and "MP" (the spell list's MP box; drawn there too). The three tiles
+    # after the digits were the small "MP" over the box's numbers: blank, as
+    # the party window's "HP" (it touched the taller digits)
+    lc = bytes(ff5u_charmap.LABEL_CODES)
+    lab = (lc[0:4] + b"\0" * 4 + lc[4:7] + b"\xff" + b"\0" * 4 +
+           bytes(range(1, 9)) + b"\xff" + bytes(range(0x53, 0x5D)) + b"\xff" * 3 +
+           enc("/") + lc[7:13] + b"\x51\x52\x00")
     assert len(lab) == 48, len(lab)
     # names in saves of the SNES game (the 2005 English patch's letters: A-Z
     # $60-$79, a-z $7A-$93) -> FF5U codes, for old saves loaded (0: keep)
@@ -256,6 +260,21 @@ def main():
         if en and short != en:
             pairs[body] = enc(en)
         lines.append("        .byte   " + ",".join(f"${b:02x}" for b in body + b"\xff" * (8 - len(body))))
+    # the battle Item window's labels over the weapons in hand (btlgfx
+    # _d83016::_4: the Japanese "migite", 11 blanks, "hidarite"): Advance's
+    # "Right Hand" and "Left Hand" (texts 4336, 4337), the second in its column.
+    # A run joins two words in 9 cells: a longer label goes as its short form,
+    # drawn in full through VwfLongTbl
+    hands = []
+    for t in (4336, 4337):
+        en = gba_str(t)
+        body = enc(shorten(en, 9))
+        if len(en) > 9:
+            pairs[body] = enc(en)
+        hands.append(body)
+    hands = hands[0] + bytes([0x05, 14 - len(hands[0])]) + hands[1]
+    open(os.path.join(out, "btl_hands_u.inc"), "w").write(
+        f"BTL_HANDS_LEN = {len(hands)}\n        .byte   " + ",".join(f"${b:02x}" for b in hands) + "\n")
     lines.append("BtlLabelTiles:")
     lines.append("        .byte   " + ",".join(f"${b:02x}" for b in lab))
     lines.append("CondemnName9:")

@@ -161,6 +161,26 @@ CASES += [
 # Order over the Job and Ability window, the rest dimmed; and back
 CASES.append(dict(name="menu_order", state="w3_world", end=260, env=dict(SEQ="30:x,100:left,190:b"),
                   shots=[170, 255], check=None))
+# where saving is not allowed: Save grey, Achievements (the row above) not
+CASES.append(dict(name="menu_nosave", state="ng_lenna", end=160,
+                  env=dict(SEQ="30:x", DUMP="6360:20,63a0:20"), shots=[150], check="nosave"))
+# battle windows nobody had opened before the audit of build 32: the Item
+# window's row of the weapons in hand ("Right Hand", "Left Hand"; were stray
+# marks), the Magic window's MP box (a small "MP" touched its numbers), the
+# Defend and Row pop-ups (read "D e f .")
+_FIGHT = dict(FIELD="30:p:16a9=ff", GOD="1", STEP="0")
+_WALK = [f"{f}:down" for f in range(40, 90, 4)]
+CASES += [
+    dict(name="battle_hands", state="w3_world", end=870,
+         env=dict(_FIGHT, SEQ=seq(_WALK, "640:down,655:down,670:down,690:a,760:up,800:up")),
+         shots=[850], check=None),
+    dict(name="battle_magic", state="w3_world", end=1010,
+         env=dict(_FIGHT, SEQ=seq(_WALK, "640:right,670:a,760:right,790:a,880:down,910:a")),
+         shots=[990], check=None),
+    dict(name="battle_popups", state="w3_world", end=940,
+         env=dict(_FIGHT, SEQ=seq(_WALK, "720:right,800:left,880:left")),
+         shots=[760, 920], check=None),
+]
 # menu_main: just the main menu (the A on Item is a second picture)
 CASES = [c for c in CASES if c["name"] != "menu_main"] + [
     dict(name="menu_main", state="w3_world", end=200, env=dict(SEQ="30:x"),
@@ -351,6 +371,21 @@ def check_prologue(out, c):
     return [] if abs(n - 5588) <= 4 else [f"the take-off is {n} frames after the song's start, not 5588"]
 
 
+def check_nosave(out, c):
+    """The main menu's tilemap: Save's cells in the grey palette, Achievements'
+    in the white one (its first three were grey too in builds 30 and 31)."""
+    d = dumps(os.path.join(out, c["name"]))
+    ach, save = d.get(0x6360), d.get(0x63A0)
+    if not ach or not save:
+        return ["no dump of the menu's tilemap"]
+    fails = []
+    if any(b & 0x1C for b in ach[17:31:2]):
+        fails.append("Achievements is partly grey: " + ach[16:30].hex())
+    if any(b & 0x1C != 4 for b in save[17:23:2]):
+        fails.append("Save is not grey: " + save[16:22].hex())
+    return fails
+
+
 def check_load(out, c):
     a = dumps(os.path.join(out, "save")).get(0x500)
     b = dumps(os.path.join(out, "load")).get(0x500)
@@ -475,6 +510,8 @@ def main():
             fails += check_speed(out, c)
         elif c["check"] == "prologue":
             fails += check_prologue(out, c)
+        elif c["check"] == "nosave":
+            fails += check_nosave(out, c)
         elif c["check"] == "fade":
             fails += check_fade(out, c)
         elif c["check"] == "airship":

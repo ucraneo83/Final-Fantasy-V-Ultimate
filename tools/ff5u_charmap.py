@@ -38,9 +38,14 @@ EM_DASH = 0xC7
 # are drawn as base kana + mark), so $20-$52 is only a last resort
 FREE = ([c for c in range(0x60, 0xC5)] + [0xC6, 0xC8, 0xCA] +
         [c for c in range(0x20, 0x53)])
-# the Japanese small "HP"/"MP" label halves ($5D-$5F there; letters here), kept
-# for the battle's labels at these codes (gba_small_font.py, gba_names.py)
-LABEL_CODES = (0xCC, 0xD0, 0xD1)
+# spare codes of the 8x8 font for the battle's BG2 labels: "Defend" (4 tiles),
+# "Row" (3), and the MP box's "Uses" (4) and "MP" (2), drawn as the
+# proportional fonts draw them (gba_small_font.py, gba_names.py
+# BtlLabelTiles). The first three held the Japanese small "HP"/"MP" label
+# halves until build 32; the rest are the last of the last-resort letter codes
+# (glyph_codes gives them out from $20 up)
+LABEL_CODES = (0xCC, 0xD0, 0xD1, 0x4D, 0x4E, 0x4F, 0x50, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x4C)
+LABEL_TEXT = ((2940, 4), (2939, 3), ("Uses", 4), ("MP", 2))     # Advance's text or a word, tiles
 
 
 def ascii_map(g, font=FONT):
