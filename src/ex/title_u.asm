@@ -478,6 +478,18 @@ TitleOpen_ext:
         pla
         jml     ExtraTitle              ; ex/extra.asm
 
+; [ the title has ended: the song again, for the load screen (a8, the command
+;   at $1d00). New Game goes past that screen: its two seconds before the
+;   opening's song are silent ]
+.export TitleSong_ext
+.a8
+TitleSong_ext:
+        lda     f:TM_CHOICE
+        cmp     #1
+        beq     :+
+        jml     ExecSound_ext
+:       rtl
+
 ; [ B in the load screen (_c2bdb5) ]
 .a8
 TitleLoadB_ext:

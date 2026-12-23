@@ -44,6 +44,8 @@ SOURCE
   in the repository.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  31  CFA2C7C0  2026-12-22  Straight lines on the battle backgrounds' floors;
+                            no stray song after New Game.
   30  66C5BE2B  2026-12-22  "Other gained a level!" fixed; the main menu's
                             two windows and Order; the ATB gauge; a gap after
                             icons; the build's number on the title.

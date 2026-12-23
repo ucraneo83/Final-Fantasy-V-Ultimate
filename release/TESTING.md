@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `ff5-ult.sfc`, CRC32 **66C5BE2B** (2026-12-22). Built from the private
+ROM `ff5-ult.sfc`, CRC32 **CFA2C7C0** (2026-12-22). Built from the private
 repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 

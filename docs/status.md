@@ -2348,3 +2348,22 @@ three bugs found and fixed:
   and four abilities gained; the hand on the menu's nine rows, Order, an early
   save's grey rows; Equip, Items, Magic, a shop, Window Color, charging gauges;
   suite 28/28 (22 at once, six after renewing reviewed pictures); make check.
+
+## Straight lines on the battle floors; New Game's stray song (2026-12-22, build 31)
+- User, build 30: the prologue's music is in time; the lines of the Wind
+  Shrine's floor "get a little twisted towards the bottom". Advance's pictures
+  are 136 lines and the SNES's field 160: they were stretched straight down, and
+  the row repeated every six made a step in every slanting line. Now each new
+  row is made from the rows it covers moved sideways along the picture's lines
+  (tools/gba_battle_bg2.py: slant, stretch), for all 32 backgrounds.
+- In crowded battles the background has fewer tiles and the faint joints of dark
+  floors were the first thing given up: lines now count apart from the colours
+  when tiles are shared (lines, LINE).
+- After New Game the load screen's song started and was cut two seconds later
+  (the SNES always goes through that screen): not played now (TitleSong_ext);
+  Load Game and Extra have it. The case prologue listens for it.
+- Checked (build 31, CFA2C7C0): the 31 backgrounds in battle (eight with straight
+  lines beside build 30, with one kind of monster and with three); New Game
+  silent until its song (the case fails on build 30), Load Game's song as
+  before; suite 28/28 (the opening's picture renewed: its background); make
+  check. The ripple of backgrounds 26 and 29 is an effect, in build 30 too.

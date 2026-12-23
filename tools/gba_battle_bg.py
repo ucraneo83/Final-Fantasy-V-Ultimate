@@ -21,7 +21,7 @@ after the formation's last one are free, and the loader gives them to the
 background too (most battles: 600-656 tiles in all).
 
 So each background is one progressive tile set (tools/gba_battle_bg2.py,
-FF4 Ultimate's method): the picture resampled to the SNES's 160 lines, three
+FF4 Ultimate's method): the picture stretched along its lines to the SNES's 160, three
 palettes fitted from Advance's own six palette rows, and its 640 cells'
 tiles put in order by greedy elimination, each removed tile with a parent
 (an earlier tile, with flips). Stored: the first T tiles, the smallest

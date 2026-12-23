@@ -15,7 +15,7 @@
 .include "const.inc"
 
 .if ULTIMATE
-.import TitleInit_ext, TitleEarly_ext, TitleLogo_ext, TitleHide_ext
+.import TitleInit_ext, TitleEarly_ext, TitleLogo_ext, TitleHide_ext, TitleSong_ext
 .endif
 .export ShowCutscene_ext, Decomp_ext
 
@@ -895,7 +895,11 @@ _7f804b:
         stx     $1d00
         ldx     #$0418
         stx     $1d02
+.if ULTIMATE
+        jsl     TitleSong_ext           ; the load screen's song
+.else
         jsl     ExecSound_ext
+.endif
         rts
 @81f6:
 .if ULTIMATE

@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
 
-Build 30, `66C5BE2B` (CRC32 of `rom/ff5-ult.sfc`; the number is in the title's
+Build 31, `CFA2C7C0` (CRC32 of `rom/ff5-ult.sfc`; the number is in the title's
 corner: BUILD in tools/gba_title.py, one more for every ROM handed out;
 the file is always `ff5-ult.sfc` and release/README.txt lists the builds), branch `ccr-33b53179-uxuwfv`.
 Built from your own ROMs (`vanilla/` Japanese 1.0, `vanilla_gba/ff5a.gba`):

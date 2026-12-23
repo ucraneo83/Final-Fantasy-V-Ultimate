@@ -185,7 +185,7 @@ SAVE_CASES = [
     # New Game: the castle scene keeps time with its song
     dict(name="prologue", state=None, end=6750,
          env=dict(SRM="none", SEQ="700:start,760:a",
-                  TRACE="song=@EventCmd_b4,sfx=@EventCmd_b5"),
+                  TRACE="song=@EventCmd_b4,sfx=@EventCmd_b5", MEM="spcRam", WATCH="b9"),
          shots=[], check="prologue"),
 ]
 
@@ -341,6 +341,12 @@ def check_prologue(out, c):
             t.setdefault(m.group(2), []).append(int(m.group(1)))
     if len(t.get("sfx", [])) < 2 or not t.get("song"):
         return [f"the wind drake did not take off by frame {c['end']}"]
+    # $b9 of the sound chip: the channels playing. After New Game (760) the
+    # load screen's song started for two seconds and was cut (build 30)
+    for l in open(os.path.join(out, c["name"], "log.txt")):
+        m = re.match(r"f(\d+) 0000B9=([0-9A-F]+)", l)
+        if m and 770 < int(m.group(1)) < t["song"][0] - 1 and int(m.group(2), 16):
+            return [f"a song starts at frame {m.group(1)}, before the opening's"]
     n = t["sfx"][1] - t["song"][0]
     return [] if abs(n - 5588) <= 4 else [f"the take-off is {n} frames after the song's start, not 5588"]
 

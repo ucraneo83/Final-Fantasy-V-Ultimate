@@ -4,8 +4,9 @@ The method of FF4 Ultimate's W3b (its tools/gba_battle_bg2.py and
 docs/notes/battle_bg_options.md), for FF5's picture (32 x 17 cells, shown
 on the SNES's 20 rows):
 
-- the picture is resampled to 160 lines with a box filter (no row is
-  repeated: rows 17-19 used to repeat row 16, a visible band at the bottom);
+- the picture is stretched from 136 lines to 160 along its lines (stretch):
+  one row more in six, put straight below, made a step in every slanting line
+  (the floors' joints wobbled; user, build 30);
 - three palettes are fitted from Advance's own palette rows: its six rows are
   split between them (every split tried, the best refined), each side fitted
   to 15 colours on the 5-bit grid by weighted k-means on its unique colours,
@@ -15,7 +16,9 @@ on the SNES's 20 rows):
 - the tiles are put in order by greedy elimination: the tile whose cells
   lose least by moving to another surviving tile (in any flip) is removed
   and that move is its parent. For any budget N the cells whose tile is
-  past N follow the parents: one tile set serves every budget.
+  past N follow the parents: one tile set serves every budget. Lines count
+  apart from their colours (lines): a faint joint on a dark floor is a small
+  difference, and was the first thing lost.
 
 Differences are weighted by brightness (LUMA).
 """
@@ -36,12 +39,77 @@ def flips(t):
     return np.stack([a, a[:, :, ::-1], a[:, ::-1], a[:, ::-1, ::-1]], 1).reshape(len(t), 4, 64, 3)
 
 
+def blur(a, s):
+    """gaussian blur of a plane"""
+    r = int(3 * s + 0.5)
+    k = np.exp(-np.arange(-r, r + 1) ** 2 / (2 * s * s))
+    k /= k.sum()
+    for ax in (0, 1):
+        p = np.pad(a, [(r, r) if i == ax else (0, 0) for i in range(2)], mode="edge")
+        a = sum(k[j] * np.take(p, range(j, j + a.shape[ax]), ax) for j in range(2 * r + 1))
+    return a
+
+
+def gradient(img):
+    """The brightness's slopes, by the local contrast (a faint line counts as a
+    strong one)."""
+    y = (img * np.array([0.30, 0.59, 0.11])).sum(-1)
+    gx, gy = np.zeros_like(y), np.zeros_like(y)
+    gx[:, 1:-1] = (y[:, 2:] - y[:, :-2]) / 2
+    gy[1:-1] = (y[2:] - y[:-2]) / 2
+    n = np.sqrt(blur(gx * gx + gy * gy, 4)) + 2
+    return y, gx / n, gy / n
+
+
+def slant(img):
+    """How far the picture's lines go sideways in one row, at each pixel."""
+    _, gx, gy = gradient(img)
+    return np.clip(-blur(gx * gy, 2) / (blur(gx * gx, 2) + 0.03), -4, 4)
+
+
+SHARP = 2.5         # 1: rows mixed by their share of the new one; more: crisper
+
+
+def stretch(img, height):
+    """img with more rows, each made of the rows it covers moved sideways along
+    the lines to its own place."""
+    h, w, _ = img.shape
+    d = slant(img)
+    out = np.zeros((height, w, 3))
+    for y in range(height):
+        a, b = y * h / height, (y + 1) * h / height
+        c = (a + b) / 2 - 0.5                   # the new row's middle
+        q = min(max(c, 0), h - 1)
+        f = q - int(q)
+        dc = d[int(q)] * (1 - f) + d[min(h - 1, int(q) + 1)] * f
+        total = 0
+        for r in range(int(a), min(h - 1, int(np.ceil(b) - 1)) + 1):
+            wt = (min(b, r + 1) - max(a, r)) ** SHARP
+            x = np.arange(w) + dc * (r - c)
+            x0 = np.floor(x).astype(int)
+            u = np.clip((x - x0 - 0.5) * 1.6 + 0.5, 0, 1)[:, None]
+            out[y] += wt * (img[r, np.clip(x0, 0, w - 1)] * (1 - u) + img[r, np.clip(x0 + 1, 0, w - 1)] * u)
+            total += wt
+        out[y] /= total
+    return out
+
+
 def picture(g, i):
-    """Advance's picture resampled to the SNES battle field's 160 lines."""
-    from PIL import Image
-    img = bg1.render(g, i)
-    im = Image.fromarray(img.astype(np.uint8)).resize((256, ROWS * 8), Image.BOX)
-    return np.asarray(im, float)
+    """Advance's picture stretched to the SNES battle field's 160 lines."""
+    return np.round(np.clip(stretch(bg1.render(g, i).astype(float), ROWS * 8), 0, 255))
+
+
+LINE = 30.0         # what a line is worth beside the colours
+
+
+def lines(img):
+    """The picture's lines (not its grain): thin detail by the local contrast,
+    where the slopes around agree on a direction."""
+    y, gx, gy = gradient(img)
+    xx, yy, xy = blur(gx * gx, 2), blur(gy * gy, 2), blur(gx * gy, 2)
+    agree = np.sqrt((xx - yy) ** 2 + 4 * xy ** 2) / (xx + yy + 0.05)
+    thin = blur(y, 0.6) - blur(y, 2.5)
+    return thin / (np.sqrt(blur(thin * thin, 6)) + 1.5) * agree ** 2
 
 
 def rows_of(g, i):
@@ -165,14 +233,17 @@ def quantise(src, pals, grp):
     return idx + 1, pals[grp[:, None], idx]
 
 
-def progressive(src, rgb, keep):
+def progressive(src, rgb, keep, line):
     """Greedy elimination over the cells' own (quantised) tiles.
 
+    line: the source's lines, (n, 64) (each tile carries its own cell's).
     Returns order (tile ids, the kept ones first, then the removed ones,
     last removed first), parent and relflip per tile id (-1 for the kept)."""
     n = len(rgb)
-    sf = (src * LUMA).reshape(n, -1)
-    cf = (flips(rgb) * LUMA).reshape(n * 4, -1)
+    ln = line[..., None] * LINE
+    sf = np.concatenate([src * LUMA, ln], -1).reshape(n, -1)
+    fl = flips(np.repeat(ln, 3, -1))[..., :1]
+    cf = np.concatenate([flips(rgb) * LUMA, fl], -1).reshape(n * 4, -1)
     D = ((sf ** 2).sum(1)[:, None] - 2 * sf @ cf.T + (cf ** 2).sum(1)[None]).reshape(n, n, 4)
     D = np.maximum(D, 0)
     tile = np.arange(n)
@@ -181,7 +252,7 @@ def progressive(src, rgb, keep):
     parent = -np.ones(n, int)
     rel = np.zeros(n, int)
     XOR = np.array([[f ^ g for g in range(4)] for f in range(4)])
-    FL = flips(rgb) * LUMA
+    FL = np.concatenate([flips(rgb) * LUMA, fl], -1)
 
     def cost(r):
         m = np.nonzero(tile == r)[0]
@@ -245,12 +316,14 @@ def rms(a, b):
 
 
 def encode(g, i, keep, figures):
-    src = cells(picture(g, i))
+    pic = picture(g, i)
+    src = cells(pic)
+    line = cells(np.repeat(lines(pic)[..., None], 3, -1))[..., 0]
     pals, grp = palettes(src, rows_of(g, i))
     order, table = stand_in(pals, figures)
     pals = [pals[p] for p in order]
     grp = np.argsort(order)[grp]
     idx, rgb = quantise(src, pals, grp)
-    order, parent, rel = progressive(src, rgb, keep)
+    order, parent, rel = progressive(src, rgb, keep, line)
     return dict(src=src, pals=pals, grp=grp, idx=idx, rgb=rgb, table=table,
                 order=order, parent=parent, rel=rel)
