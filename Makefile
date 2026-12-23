@@ -218,6 +218,11 @@ $(GBA_BUILD)/battle_sprites2_ult.3bpp: src/gfx/battle_sprites2.3bpp tools/hand_s
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/hand_sprite.py src/gfx/battle_sprites2.3bpp $@
 
+$(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/btl_gauge.inc
+$(GBA_BUILD)/btl_gauge.inc: tools/battle_gauge.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/battle_gauge.py $@
+
 $(GBA_BUILD)/small_font_en.2bpp: $(GBA_ROM) src/gfx/small_font_jp.2bpp tools/gba_small_font.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_small_font.py $(GBA_ROM) src/gfx/small_font_jp.2bpp $@

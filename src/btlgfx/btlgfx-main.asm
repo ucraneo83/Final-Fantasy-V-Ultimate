@@ -58,7 +58,7 @@ SpellListFlags = $2f3c
 .import SpellTargetting_ext, SchoolPropU, ItemModeFlags_ext, CondemnName9
 .import BtlLabelTiles
 .export _c119ea
-.import GradBtlInit_ext, GradBtlNmi_ext, BtlNmiFast_ext
+.import GradBtlInit_ext, GradBtlNmi_ext, BtlNmiFast_ext, BtlGauge_ext
 SchoolProp := SchoolPropU
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
 .import ProphecyEn
@@ -9210,6 +9210,11 @@ _c13ff4:
         inx
         cpx     #$0004
         bne     @3ff6
+.if ::ULTIMATE
+        jsl     BtlGauge_ext            ; ex/grad_u.asm, as Advance's
+        rts
+        .res    $405b - $3ff4 - (* - _c13ff4)   ; (what follows keeps its place)
+.else
         ldx     #$bd63
         stx     $70
         clr_ay
@@ -9254,6 +9259,7 @@ _c13ff4:
         cpy     #$0004
         bne     @4009
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -36329,6 +36335,7 @@ _d0ddda:
 ;   +y: destination address (vram)
 ; +$70: size
 
+.export _d0de1a
 _d0de1a:
         phb
         pha

@@ -181,6 +181,12 @@ CASES += [
          env=dict(_FIGHT, SEQ=seq(_WALK, "720:right,800:left,880:left")),
          shots=[760, 920], check=None),
 ]
+# the ATB gauges, as Advance's: one charging (white), three full (yellow line,
+# the frame grey), in the party's window and in the "on whom" window, whose
+# rows are 8 lines lower (each bar's colour comes from the hdma table)
+CASES.append(dict(name="battle_gauge", state="w3_world", end=1270,
+                  env=dict(_FIGHT, SEQ=seq(_WALK, "640:a,700:a,1000:up,1040:a,1120:a,1180:a")),
+                  shots=[990, 1250], check=None))
 # menu_main: just the main menu (the A on Item is a second picture)
 CASES = [c for c in CASES if c["name"] != "menu_main"] + [
     dict(name="menu_main", state="w3_world", end=200, env=dict(SEQ="30:x"),

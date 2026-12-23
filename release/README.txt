@@ -44,6 +44,10 @@ SOURCE
   in the repository.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  33  34566DF4  2026-12-22  The ATB gauge in battle as Advance's: a thin grey
+                            frame that stays grey, the window's colour in it,
+                            a slim bar in line with the numbers, one yellow
+                            line when ready.
   32  B1704555  2026-12-22  Audit of builds 27-31: "Achievements" was half
                             grey where saving is not allowed; battle Item
                             window: "Right Hand" and "Left Hand" over the

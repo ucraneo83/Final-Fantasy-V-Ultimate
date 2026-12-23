@@ -19,12 +19,25 @@
 ; not when a fade or a flash changes it.
 
 .export GradFldInit_ext, GradFldNmi_ext, GradFldOff_ext, GradBtlInit_ext, GradBtlNmi_ext
-.export BtlNmiFast_ext
-.import _c119ea
+.export BtlNmiFast_ext, BtlGauge_ext
+.import _c119ea, _d0de1a
+
+; n of the gauge's tiles (btl_gauge.inc) to the font's code on
+.macro gauge_tiles from, code, n
+        ldx     #16 * n
+        stx     $70
+        ldx     #.loword(from)
+        ldy     #$4000 + 8 * code
+        lda     #^BtlGaugeGfx
+        jsl     _d0de1a
+.endmacro
 
 GR_LINE         = $317b54               ; scratch
 GR_KIND         = $317b50               ; field window: 0 dialogue, 1 map title
 GR_ON           = $317b52               ; the field's channel 0 is on
+GR_BC           = $317b56               ; battle: the four gauges' bar colours
+GR_BS           = $317b5e               ; which window they are set for: 0 the
+                                        ; party's, 1 "on whom", $ff to be set
 GR_SH           = $3478c0               ; the 18 shades
 GR_FLD_BOT      = $347900               ; dialogue at the bottom
 GR_FLD_MAP      = $347a00               ; the map title
@@ -40,6 +53,28 @@ GR_BTL          = $347c00               ; battle
 .macro gr_ramp h
         .repeat GR_BANDS, b
         gr_entry ((b + 1) * (h)) / GR_BANDS - (b * (h)) / GR_BANDS, 1, b
+        .endrepeat
+.endmacro
+
+; bg3 palette 3 is the ATB gauges': its colour 3 is their bar's, white or, for a
+; full one, yellow: set for each gauge in the lines before it
+GR_BAR          = GR_BANDS              ; "shade": GR_SH's 19th colour, white
+GR_GREY         = $4632                 ; the gauges' frame, as Advance's
+GR_YELLOW       = $037f                 ; as the names of who is ready
+
+; the command window: as gr_ramp4, but every third time palette 3's turn sets
+; the next gauge's colour (gauges are 12 lines apart, 7 high; the line after
+; one). The "on whom" window's gauges are 8 lines lower: there each of these
+; entries is the last line before a gauge, so they shift by one (GrBar)
+.macro gr_ramp_cmd h
+        .repeat h, i
+        .if (i .mod 12 = 11) && (i < 48)
+        gr_entry 1, 15, GR_BAR
+        .elseif (i * GR_BANDS + 27) / (h) >= GR_BANDS
+        gr_entry 1, 1 + 4 * (i .mod 4), GR_BANDS - 1
+        .else
+        gr_entry 1, 1 + 4 * (i .mod 4), (i * GR_BANDS + 27) / (h)
+        .endif
         .endrepeat
 .endmacro
 
@@ -90,8 +125,11 @@ GrBtl:
         gr_entry GR_MSG_Y - 4, 1, 0
         gr_ramp4 GR_MSG_H
         gr_first4
-        gr_entry GR_CMD_Y - GR_MSG_Y - GR_MSG_H - 4, 1, 0
-        gr_ramp4 GR_CMD_H
+GrBtlBar:
+        gr_entry 1, 15, GR_BAR          ; the first gauge's
+        gr_entry GR_CMD_Y - GR_MSG_Y - GR_MSG_H - 5, 1, 0
+GrBtlCmd:
+        gr_ramp_cmd GR_CMD_H
         .byte   0
 
 .a16
@@ -110,6 +148,8 @@ GrShades:
         inx2
         cpx     #GR_BANDS * 2
         bne     @band
+        lda     #$7fff                  ; (GR_BAR)
+        sta     f:GR_SH,x
         rts
 
 ; [ x: list (this bank, $e0), y: its hdma table; the data bank is $34 ]
@@ -181,7 +221,93 @@ GradBtlInit_ext:
         ldx     #.loword(GrBtl)
         ldy     #.loword(GR_BTL)
         jsr     GrTable
+        lda     #GR_GREY                ; the gauges' palette
+        sta     f:$7e7e25
+        lda     #$7fff
+        sta     f:$7e7e27
+        sta     f:GR_BC
+        sta     f:GR_BC + 2
+        sta     f:GR_BC + 4
+        sta     f:GR_BC + 6
+        pea     $7e7e                   ; their tiles, over the font's (the
+        plb                             ; screen is off)
+        plb
+        shorta0
+        gauge_tiles BtlGauge0A, $0a, 3
+        gauge_tiles BtlGauge50, $50, 2
+        gauge_tiles BtlGaugeCC, $cc, 1
+        gauge_tiles BtlGaugeD0, $d0, 2
+        gauge_tiles BtlGaugeF6, $f6, 9
+        lda     #$ff
+        sta     f:GR_BS
+        longa
         gr_end
+
+.a8
+; [ the ATB gauges (_c13ff4): their cells in the party window's text, and
+;   their bars' colours in the hdma table; data bank $7e, dp 0 ]
+BtlGauge_ext:
+        ldx     #$bd63                  ; row 0, column 25
+        stx     $70
+        ldy     #0
+@row:   lda     $b444,y                 ; who is in it
+        cmp     #$ff
+        beq     @next
+        longa
+        and     #$00ff
+        tax
+        lda     $3ed0,x                 ; the turn timer
+        and     #$00ff
+        beq     @full
+        lsr2
+        cmp     #32
+        bcc     :+
+        lda     #31
+:       sta     $74
+        lda     #$7fff
+        bra     @color
+@full:  lda     #32
+        sta     $74
+        lda     #GR_YELLOW
+@color: pha
+        lda     $70                     ; by the row (nobody in a slot takes
+        sec                             ; none)
+        sbc     #$bd63
+        lsr6
+        tax
+        pla
+        sta     f:GR_BC,x
+        lda     $74                     ; five cells
+        asl2
+        adc     $74
+        tax
+        phy
+        ldy     #0
+@cell:  lda     f:BtlGaugeCells,x
+        and     #$00ff
+        ora     #$0c00                  ; palette 3
+        sta     ($70),y
+        inx
+        iny2
+        cpy     #10
+        bne     @cell
+        lda     #$0005                  ; the window's edge
+        sta     ($70),y
+        ply
+        lda     $70
+        clc
+        adc     #$0080
+        sta     $70
+        shorta0
+@next:  iny
+        cpy     #4
+        bne     @row
+        lda     #$ff                    ; the nmi sets the colours
+        sta     f:GR_BS
+        rtl
+
+        .include "btl_gauge.inc"        ; tools/battle_gauge.py (build/gba)
+.a16
 
 ; [ the field's nmi starts: channel 0 back to its dma; data bank 0 ]
 ; (the hdma would start on what they leave there if they took too long)
@@ -291,7 +417,36 @@ GradBtlNmi_ext:
         lda     $bc84
         ora     #$10
         sta     f:hHDMAEN
+        lda     $b300                   ; the scroll of line 178: the window
+        cmp     f:GR_BS                 ; there is on the right screen
+        bne     GrBar
 @off:   rtl
+
+; [ the gauges' colours into the hdma table; a: 0 or 1, GR_BS ]
+; (entries of 3 bytes became 5; the colour is the 4th and 5th)
+GR_BAR0         = GR_BTL + (GrBtlBar - GrBtl) / 3 * 5 + 3
+.define GR_BARN(n) GR_BTL + ((GrBtlCmd - GrBtl) / 3 + 12 * (n) - 1) * 5 + 3
+GrBar:  sta     f:GR_BS
+        cmp     #$00
+        longa
+        bne     @low
+        lda     f:GR_BC
+        sta     f:GR_BAR0
+.repeat 3, i
+        lda     f:GR_BC + 2 + 2 * i
+        sta     f:GR_BARN(i + 1)
+.endrepeat
+        shorta0                         ; (b = 0: the battle's code counts on it)
+        rtl
+.a16
+@low:
+.repeat 4, i
+        lda     f:GR_BC + 2 * i
+        sta     f:GR_BARN(i + 1)
+.endrepeat
+        shorta0                         ; (b = 0: the battle's code counts on it)
+        rtl
+.a8
 
 ; [ the battle's nmi vector: _c119ea in fast rom ]
 ; The battle's logic takes just under 2 or 3 frames a turn of its loop, and

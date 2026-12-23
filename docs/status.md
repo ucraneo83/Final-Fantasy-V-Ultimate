@@ -2337,7 +2337,8 @@ three bugs found and fixed:
 - Names after an item or magic icon start 2 pixels further (V_ICON, menus and
   battle); a full name that only fits without the gap keeps what is left of it.
 - The ATB gauge (and Config's): its grey frame had become black with the
-  letters' shadow. Now as Advance's: a light rounded frame, a solid bar.
+  letters' shadow. Now a light rounded frame, a solid bar. (Said here to be as
+  Advance's; it was not: see build 33.)
 - The small "HP" label in battle is gone, as in Advance (it touched the digits).
 - The prologue's music, reported as still early: the sequence pointers inside
   the sound chip were logged in the original and in Ultimate (New Game at once,
@@ -2439,3 +2440,33 @@ blocks without an Ultimate branch are name lengths and layouts, where Ultimate
 keeps the Japanese ones on purpose; the 14 with data were each read ("PAUSE",
 "MASTER!", the character names, the menu text and the label tiles have their
 Ultimate source; only the hand labels had none).
+
+## The ATB gauge as Advance's (2026-12-22, build 33, the user's report)
+
+"Atb bars still look weird". Build 30's gauge had been drawn without Advance's
+beside it. Set beside it now (a battle of the GBA game, pixel by pixel), its
+faults: black inside instead of the window's colour; when full, the frame's
+top and bottom went yellow and its ends stayed white; a solid thick bar; a
+line lower than the numbers.
+
+- Advance's: 7 lines, a thin grey frame with round ends that never changes,
+  the window's gradient inside, a bar of 3 lines (white between grey), and
+  once full one yellow line. tools/battle_gauge.py draws it (28 pixels of
+  bar; Advance's 32 do not fit between the numbers and the window's edge).
+- Grey, white and the window's colour in one 2bpp tile need a palette without
+  the letters' black: bg3 palette 3, which no text of the battle uses (every
+  tilemap cell scanned through battles, summons, spells). Its colour 1 is the
+  gradient's (it was already one of the hdma table's four), 2 the grey, 3 the
+  bar's. White or yellow is set for each gauge by the same hdma table: one of
+  palette 3's turns in the gap between two gauges (gr_ramp_cmd, ex/grad_u.asm).
+- The "on whom" window's rows are 8 lines lower, past the next such turn: its
+  colours go one entry later. The nmi sets the entries (GrBar) when a gauge
+  was drawn (BtlGauge_ext) or the window changed (hofs of line 178, $7EB300).
+- The tiles go over the font's in the battle's vram only ($0A-$0C, $50-$51,
+  $CC, $D0-$D1, $F6-$FE), so Config's colour gauges are as before.
+- GrBar must return with b = 0: with it left at the colour's high byte the
+  first battle of a new game crashed (found by playing it, not released).
+- Checked: party of 1, 3 (a gap in the middle or first) and 4; three summons
+  and a black spell (palette 3 and the gradient never change); gauge off in
+  Config; both windows every 2 frames through opening and closing. Test
+  `battle_gauge`.

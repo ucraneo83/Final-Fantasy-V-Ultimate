@@ -67,8 +67,8 @@ def shape(code, rows):
     return [[1 if on[y][x] else 2 if shadow(x, y) else 0 for x in range(8)] for y in range(8)]
 
 
-# the battle's gauge (and Config's): the Japanese one has a grey frame, which
-# the black shadow colour would make black. As Advance's, a light rounded frame
+# Config's gauges (the battle puts its own over these tiles, tools/battle_gauge.py): the Japanese one has a grey frame, which
+# the black shadow colour would make black. A light rounded frame
 # and a solid bar; the track inside is dark. $F6-$FE, $0C: 0-8 pixels of bar; $0A,
 # $10 the ends, $0B the right end with the window's edge
 def gauge():
