@@ -1,12 +1,12 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `ff5-ult.sfc`, CRC32 **79D35DA6** (2026-12-22). Built from the private
+ROM `ff5-ult.sfc`, CRC32 **66C5BE2B** (2026-12-22). Built from the private
 repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
 ## Checked by script (Mesen core, headless)
 
-- **Regression suite** (27 cases): the opening from the meteor (Boko, the
+- **Regression suite** (28 cases): the opening from the meteor (Boko, the
   goblin battle, name entry, Lenna joins, dialogue portraits); random
   battles in a dungeon and on the world map with the field checked after
   each; battle timing (no lost key presses); every field menu (Job,

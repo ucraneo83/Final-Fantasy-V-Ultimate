@@ -2323,3 +2323,28 @@ three bugs found and fixed:
   the meteor's sound 13579 (13579), the next song 13853 (13853), the end of the
   scene one frame apart; the epilogue's event 330 within 20 frames of 6300.
   Suite 27/27 with the new case prologue, which fails on 6F0F1D02; make check.
+
+## Play-test to the Wind Shrine (2026-12-22, build 30)
+- "Other gained a level!", "Items gained a level!": Advance's codes $0C4 and
+  $0C6 were swapped in tools/gba_battle_text.py (the character and the ability
+  of the messages after a battle). "Gained <ability>!" showed a character's
+  name. All the variables of the 99 messages and the dialogue compared with the
+  Japanese ones: only these; the tool now checks them.
+- Main menu as Advance's: Job and Ability in a window, the rest in another, and
+  Order the size of the first (it lay across the list). The list's left edge
+  was hidden: the clip of the party's side started at tile 24, the window at
+  23. Rows packed in the tilemap and spread by MainScroll_ext, 14 lines each.
+- Names after an item or magic icon start 2 pixels further (V_ICON, menus and
+  battle); a full name that only fits without the gap keeps what is left of it.
+- The ATB gauge (and Config's): its grey frame had become black with the
+  letters' shadow. Now as Advance's: a light rounded frame, a solid bar.
+- The small "HP" label in battle is gone, as in Advance (it touched the digits).
+- The prologue's music, reported as still early: the sequence pointers inside
+  the sound chip were logged in the original and in Ultimate (New Game at once,
+  and after a long wait on the title), from the song's start to the forest:
+  the same positions within one frame for 12800 frames. The title shows the
+  build's number from now on, to know which ROM a report is about.
+- Checked (build 30, 66C5BE2B): a won battle with four levels, four job levels
+  and four abilities gained; the hand on the menu's nine rows, Order, an early
+  save's grey rows; Equip, Items, Magic, a shop, Window Color, charging gauges;
+  suite 28/28 (22 at once, six after renewing reviewed pictures); make check.

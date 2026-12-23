@@ -18,9 +18,13 @@ from gba_miss import lz77  # noqa: E402
 BLOCK, PALETTE = 0x3ECF48, 0x3ED388     # Advance (US): menu sprites
 HAND = 8 + 39 * 32                      # 4 tiles, 16 x 16
 LETTER, SHADOW, GREY = 1, 6, 0x3DEF
+# the number in the title's corner, one more for every ROM handed out: which one
+# a play-tester has
+BUILD = 30
 # word, x, y in the sheet, width: sprites of 16 x 16
 WORDS = (("PRESS ANY BUTTON", 0, 0, 112), ("New Game", 0, 16, 64),
-         ("Load Game", 64, 16, 64), ("Extra", 0, 32, 48))
+         ("Load Game", 64, 16, 64), ("Extra", 0, 32, 48),
+         (f"Build {BUILD}", 0, 48, 64))
 HAND_AT = (48, 32)
 
 

@@ -158,6 +158,9 @@ CASES += [
          env=dict(SEQ="30:x,80:down,94:down,108:down,130:a,160:a,260:l,380:l,500:r"),
          shots=[375, 495, 615], check=None),
 ]
+# Order over the Job and Ability window, the rest dimmed; and back
+CASES.append(dict(name="menu_order", state="w3_world", end=260, env=dict(SEQ="30:x,100:left,190:b"),
+                  shots=[170, 255], check=None))
 # menu_main: just the main menu (the A on Item is a second picture)
 CASES = [c for c in CASES if c["name"] != "menu_main"] + [
     dict(name="menu_main", state="w3_world", end=200, env=dict(SEQ="30:x"),

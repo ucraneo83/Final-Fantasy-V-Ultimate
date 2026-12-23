@@ -6807,7 +6807,7 @@ _cfdc:  jsr _c2d230
         and #$0080
         bne @d00a
 .if ULTIMATE
-        ldx #$64f0      ; (MainMenuScriptU: labels at column 24)
+        ldx #$63b0      ; Save (MainMenuScriptU: row 14, column 24)
 .else
         ldx #$64f2
 .endif
@@ -15167,7 +15167,7 @@ _c0f5e7:
 _c0f601:
 .if ULTIMATE
         .addr   0,      0,      _c3ad3f,MainMenuScriptU  ; + Achievements
-        .addr   0,      0,      _c3b816,MainMenuScrollU
+        .addr   0,      OrderScrollU,_c3b816,MainMenuScrollU
         .addr   _c3ac86,_c3ac98,MainCursorU,_c3abba      ; (cutscene-main.asm)
 .else
         .addr   0,      0,      _c3ad3f,_c3ad65
@@ -15833,7 +15833,11 @@ _c3aa38:
 ; c3/abba: ??? hardware values
 _c3abba:
         .word   $000f
+.if ULTIMATE                            ; (and hdma channel 5: OrderScrollU)
+        .byte   $1c,$00,$0c,$00,$00,$23,$30,$00,$00,$80,$10,$2a,$4a,$8a,$e4
+.else
         .byte   $1c,$00,$0c,$00,$00,$23,$30,$00,$00,$80,$10,$2a,$4a,$8a,$c4
+.endif
 
 ; c3/abcb
 _c3abcb:
@@ -15895,8 +15899,13 @@ _c3ac75:
 ; c3/ac86: ??? window 1 hdma table
 _c3ac86:
         .word   $0010
+.if ULTIMATE                            ; the commands' windows from tile 23
+        .byte   $7f,$00,$b7
+        .byte   $20,$00,$b7
+.else
         .byte   $7f,$00,$bf
         .byte   $20,$00,$bf
+.endif
         .byte   $1c,$00,$b7
 .if ULTIMATE
         .byte   $1c,$00,$b7     ; gil window at tile 23, as the time window
@@ -16046,14 +16055,23 @@ _c3ada6:
 ; c3/adc7
 _c3adc7:
         .byte   $05,$00,$40
+.if ULTIMATE                            ; as the Job and Ability window
+        .byte   $06,$02,$00,$17,$01,$09,$06
+        .byte   $04,$10,$00,$18,$03,$80
+.else
         .byte   $06,$02,$00,$18,$01,$07,$03
         .byte   $04,$10,$00,$19,$02,$80
+.endif
         .byte   $00
 
 ; c3/add8
 _c3add8:
         .byte   $05,$00,$40
+.if ULTIMATE
+        .byte   $02,$00,$00,$17,$01,$09,$06
+.else
         .byte   $02,$00,$00,$18,$01,$07,$03
+.endif
         .byte   $00
 
 ; c3/ade3
@@ -17108,11 +17126,14 @@ _c3b816:
 _c3b822:
         .byte   $0f,$1c,$74,$0c,$0c,$04,$0c,$0c,$0c,$00
 .if ULTIMATE
-; main menu (MainMenuScriptU): no skip between Ability and Item (line 43):
-; lines 15-155 at +4 (Job to Save, 16 px apart), 156-158 at +8 (the
-; window's bottom border), then as before
+; main menu (MainMenuScriptU, and Order over Job and Ability): in bank e0
+.import MainScroll_ext, OrderScroll_ext
 MainMenuScrollU:
-        .byte   $0f,$8d,$03,$0c,$0c,$04,$0c,$0c,$0c,$00
+        .byte   $fe
+        .addr   .loword(MainScroll_ext)
+OrderScrollU:
+        .byte   $fe
+        .addr   .loword(OrderScroll_ext)
 .endif
 
 ; c3/b82c

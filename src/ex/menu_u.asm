@@ -124,6 +124,55 @@ StatScrollB_ext:
         sline   216, 8, 0
         .byte   0
 
+; the main menu's commands: Job and Ability, the rest, then time and gil where
+; the SNES has them; 14 lines a command
+.export MainScroll_ext, OrderScroll_ext
+.macro  blankrow d, n                   ; n lines of row 2, between the borders
+        sline   d, n, 16
+.endmacro
+MainScroll_ext:
+        sline   0, 8, 0
+        sline   8, 8, 8                 ; the first window's border
+        blankrow 16, 2
+        sline   18, 8, 24               ; Job
+        blankrow 26, 6
+        sline   32, 8, 40               ; Ability
+        blankrow 40, 1
+        sline   41, 8, 48
+        sline   49, 8, 56               ; the second's
+        blankrow 57, 1
+.repeat 7, k
+        sline   58 + 14 * k, 8, 64 + 8 * k
+.if k < 6
+        blankrow 66 + 14 * k, 6
+.endif
+.endrep
+        blankrow 150, 1
+        sline   151, 8, 120
+        .byte   12
+        .word   12
+        .byte   12
+        .word   16
+        .byte   4
+        .word   20
+        .byte   12
+        .word   24
+        .byte   12
+        .word   28
+        .byte   12
+        .word   32
+        .byte   0
+OrderScroll_ext:
+        sline   0, 8, 0
+        sline   8, 8, 8
+        blankrow 16, 9
+        sline   25, 8, 24
+        blankrow 33, 8
+        sline   41, 8, 48
+        sline   49, 100, 64             ; nothing below
+        sline   149, 74, 64
+        .byte   0
+
 .a16
 ; [ the party beside its window ("use on whom", _c2af1b) ]
 

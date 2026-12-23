@@ -67,6 +67,23 @@ def shape(code, rows):
     return [[1 if on[y][x] else 2 if shadow(x, y) else 0 for x in range(8)] for y in range(8)]
 
 
+# the battle's gauge (and Config's): the Japanese one has a grey frame, which
+# the black shadow colour would make black. As Advance's, a light rounded frame
+# and a solid bar; the track inside is dark. $F6-$FE, $0C: 0-8 pixels of bar; $0A,
+# $10 the ends, $0B the right end with the window's edge
+def gauge():
+    out = {}
+    for k in range(9):
+        out[0xF6 + k] = ["11111111", "33333333", "22222222"] + ["3" * k + "2" * (8 - k)] * 3 + \
+                        ["22222222", "33333333"]
+    out[0x0C] = out[0xF6]               # (the empty part, battle and Config)
+    out[0x0A] = ["11111111", "11111113"] + ["11111132"] * 5 + ["11111113"]
+    out[0x10] = ["11111111", "31111111"] + ["23111111"] * 5 + ["31111111"]
+    out[0x0B] = ["11111232", "31111232"] + ["23111232"] * 5 + ["31111232"]
+    return {c: bytes(sum((int(ch) >> b & 1) << 7 - x for x, ch in enumerate(r)) for r in rows for b in (0, 1))
+            for c, rows in out.items()}
+
+
 def icon(t):
     px = [(t[2 * y] >> 7 - x & 1) | (t[2 * y + 1] >> 7 - x & 1) << 1 for y in range(8) for x in range(8)]
     grey, white = px.count(2), px.count(3)
@@ -96,6 +113,8 @@ def main():
             font[c * 16:(c + 1) * 16] = tile(shape(c, by[c]), 8)
     for c, src in ITEM.items():
         font[c * 16:(c + 1) * 16] = font[src * 16:(src + 1) * 16]
+    for c, t in gauge().items():
+        font[c * 16:(c + 1) * 16] = t
     # the battle's small "HP"/"MP" label halves (the Japanese font's $5D-$5F,
     # where the FF5U codes put the letters m, h, p): kept at the spare codes
     # LABEL_CODES for the battle's BG2 labels (gba_names.py BtlLabelTiles)

@@ -305,6 +305,11 @@ TitleDraw:
         pea     3
         jsr     TitleWord
         pla
+        lda     #200 << 8 | 192         ; the build's number, in the corner
+        ldx     #TM_GREY << 8 | (TM_TILE + $60)
+        pea     4
+        jsr     TitleWord
+        pla
         rts
 ; x in grey without a file
 @grey:  pha

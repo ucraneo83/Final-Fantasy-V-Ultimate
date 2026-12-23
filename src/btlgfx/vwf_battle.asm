@@ -122,6 +122,10 @@ V_PFIRST        = BV_VAR + 96           ; no ROW_PEND row below it (SendRows sta
 V_CUTS          = BV_VAR + 98           ; CutName: monster slot * 2
 V_PLAST         = BV_VAR + 100          ; no ROW_PEND row above it (SendRows stops there)
 
+V_ICON          = BV_VAR + 102          ; the run's first pixels left free: its text
+                                        ; follows an icon
+BV_ICON_GAP     = 2
+
 BV_MAGIC        = $5642
 
 ; ---------------------------------------------------------------------------
@@ -1086,7 +1090,25 @@ ConvertRow:
 :       sta     V_ALLOW
         lda     #BV_STR
         sta     V_STRP
-        lda     V_N
+        stz     V_ICON                  ; a name after its icon ($e3-$f4)
+        lda     V_J
+        sec
+        sbc     V_N
+        beq     :+
+        dec
+        asl
+        clc
+        adc     V_ROWO
+        tax
+        lda     a:BV_SRC,x
+        and     #$00ff
+        cmp     #$00e3
+        bcc     :+
+        cmp     #$00f5
+        bcs     :+
+        lda     #BV_ICON_GAP
+        sta     V_ICON
+:       lda     V_N
         sta     V_LEN
         jsr     Measure
         jsr     LongName
@@ -1174,7 +1196,8 @@ IsPool:
 Measure:
         lda     V_LEN
         sta     V_HASH
-        stz     V_PEN
+        lda     V_ICON
+        sta     V_PEN
         ldy     #0
 @loop:  cpy     V_LEN
         beq     @done
@@ -1298,8 +1321,21 @@ LongName:
         sec
         sbc     V_GAP
         cmp     V_PEN
-        bcc     @wide
-        pla
+        bcs     @fits
+        sta     V_TMP2                  ; not with the whole gap after the
+        lda     V_PEN                   ; icon: with what is left of it?
+        sec
+        sbc     V_ICON
+        cmp     V_TMP2
+        beq     :+
+        bcs     @wide
+:       eor     #$ffff
+        sec
+        adc     V_TMP2
+        sta     V_ICON
+        lda     V_TMP2
+        sta     V_PEN
+@fits:  pla
         pla
         pla
         rts
@@ -1830,7 +1866,8 @@ Render:
         stz     BV_SHAD,x
         dex2
         bpl     :-
-        stz     V_PEN
+        lda     V_ICON
+        sta     V_PEN
         ldy     #0
 @char:  cpy     V_LEN
         beq     @tiles

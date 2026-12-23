@@ -48,6 +48,9 @@ VWF_Q_SIZE      = $0400
 VWF_LONG        = $ff00                 ; full name being drawn (64 codes)
 
 VWF_RUNS        = 96
+ICON_FIRST      = $e3                   ; the item and magic icons
+ICON_LAST       = $f4
+ICON_GAP        = 2
 VWF_POOL        = 278
 VWF_POOL_SMALL  = 128                   ; name entry: no letter tiles
 VWF_CHR         = $7000                 ; menu bg chr base (vram words)
@@ -98,6 +101,8 @@ V_QHEAD         = VWF_VAR + 50
 V_QTAIL         = VWF_VAR + 52
 V_QSEG          = VWF_VAR + 54
 V_WAIT          = VWF_VAR + 56
+V_ICON          = $e8be                 ; (after VWF_MARK) the run's first pixels
+                                        ; left free: its text follows an icon
 V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters too
                                         ; (the achievements: names, descriptions)
 
@@ -373,7 +378,18 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
         clc
         adc     V_DST
         sta     V_CELL
-        lda     V_RUNN
+        stz     V_ICON                  ; a name after its icon: 2 pixels off
+        ldx     V_RUN0
+        beq     :+
+        lda     VWF_STR - 1,x
+        and     #$00ff
+        cmp     #ICON_FIRST
+        bcc     :+
+        cmp     #ICON_LAST + 1
+        bcs     :+
+        lda     #ICON_GAP
+        sta     V_ICON
+:       lda     V_RUNN
         sta     V_CELLS
         stz     V_PADS
         lda     V_FIELD
@@ -504,7 +520,8 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
 .proc Measure
         lda     V_RUNN
         sta     V_HASH
-        stz     V_PEN
+        lda     V_ICON
+        sta     V_PEN
         ldx     V_RUN0
         ldy     V_RUNN
 @hash:  lda     V_HASH                  ; hash = hash * 33 + code
@@ -634,8 +651,21 @@ VWF_LONG_OFS    = VWF_LONG - VWF_STR
         asl3
         inc                             ; (the last spacing column: no tile)
         cmp     V_PEN
-        bcc     @too_wide
-        pla                             ; fits: drop the saved short run
+        bcs     @fits
+        sta     V_TMP2                  ; not with the whole gap after the
+        lda     V_PEN                   ; icon: with what is left of it?
+        sec
+        sbc     V_ICON
+        cmp     V_TMP2
+        beq     :+
+        bcs     @too_wide
+:       eor     #$ffff
+        sec
+        adc     V_TMP2
+        sta     V_ICON
+        lda     V_TMP2
+        sta     V_PEN
+@fits:  pla                             ; fits: drop the saved short run
         pla
         pla
         pla
@@ -936,7 +966,8 @@ VWF_MAPS_END    = $7000
         dex2
         bpl     :-
 ; letters
-        stz     V_PEN
+        lda     V_ICON
+        sta     V_PEN
         ldx     V_RUN0
         ldy     V_RUNN
 @char:  phx

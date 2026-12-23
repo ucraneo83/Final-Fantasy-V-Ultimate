@@ -9284,12 +9284,14 @@ _c1405b:
         sta     $dbf6,y
         jsr     _c12dac
 .if ::ULTIMATE
-        lda     #$d0                    ; the small "HP" label: the japanese
-.else                                   ; halves at the spare codes (FF5U has
-        lda     #$5e                    ; letters at $5e/$5f; ff5u_charmap.py)
-.endif
+        lda     #$ff                    ; no small "HP" label over the numbers,
+        sta     $bd1f                   ; as Advance (they are taller here than
+        nop                             ; the japanese ones and touched it)
+.else
+        lda     #$5e
         sta     $bd1f
         inc
+.endif
         sta     $bd21
         lda     $0425
         beq     @409f
