@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `ff5-ult.sfc`, CRC32 **B2300D48** (2026-12-26). Built from the
+ROM `ff5-ult.sfc`, CRC32 **3CBC3E59** (2026-12-26). Built from the
 repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
@@ -93,9 +93,9 @@ A screenshot or a save helps most.
 
 ## Known gaps
 
-- **Finisher without the dash.** Advance's character runs to the enemy
-  between the light and the blow; here the light and the blow play from
-  where he stands. (Advance's own effects are all in since build 38.)
+- **Two summons sound as on the SNES.** Hellfire (Ifrit) and Earthen Wall
+  (Golem) have a new sound each in Advance; and the scene before Enuo's fight
+  lacks one sound.
 - Menus: the main menu does not show the place's name (Advance does); the
   save screen shows the four files at once (Advance: one a page).
 - In the ending's character scenes Advance's four jobs open with the

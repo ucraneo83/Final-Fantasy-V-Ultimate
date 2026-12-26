@@ -39,8 +39,8 @@
 
 
 .export EffRun_ext, EffLoad_ext, EffStart_ext, EffCast_ext, EffBC_ext, EffDraw_ext, EffSize_ext
-.export AttackAnimPropU, EffPlay_ext, EffTint_ext, EffMeteor_ext
-.import _c1014c
+.export AttackAnimPropU, EffPlay_ext, EffTint_ext, EffMeteor_ext, EffSlash_ext
+.import _c1014c, _c19be3
 .import _c19d93, _c1b69c, _c17b43, _c17a93
 
 .import AttackAnimScriptPtrs
@@ -730,6 +730,25 @@ EffMeteor_ext:
         shorta0
 @no:    rtl
 
+; [ Slash's effect: its own, or Finisher's blow when that is what the queue
+;   plays ($FC $0B, the blow's number in the second byte) ]
+
+EffSlash_ext:
+        ldx     #$010d
+        ldy     #$0002
+        lda     ($e7),y
+        cmp     #$0b
+        bne     @end
+        ldy     #$0004
+        lda     ($e7),y
+        longa
+        and     #$00ff
+        clc
+        adc     #$01af
+        tax
+        shorta0
+@end:   rtl
+
 ; [ the comets' tint (start function $11): Advance's $14F and $150 darker ]
 
 EffTint_ext:
@@ -775,13 +794,13 @@ EffPlay_ext:
         rtl
 
 @run:   cmp     #<($1d3 - $1af)
-        bcc     @one
+        jcc     @one
         cmp     #<($1de - $1af)
         bcc     @future
         cmp     #<($1fb - $1af)
         beq     @future
         cmp     #<($1e4 - $1af)
-        bcc     @one
+        jcc     @one
         cmp     #<($1e7 - $1af)
         bcs     @blow
 ; Combine: the gun at one target (Advance 0x05A600), then the shot at all
@@ -821,27 +840,41 @@ EffPlay_ext:
         lda     #$80
         sta     ($eb),y
         pla
-        bra     @play
+        jmp     @play
 @each:  lda     #$f0
         sta     ($eb),y
         pla
         jsr     @play
         lda     #<($1d9 - $1af)         ; and what heals them
-        bra     @play
+        jmp     @play
 @blow:  cmp     #<($1f6 - $1af)
-        bcc     @one
+        jcc     @one
         cmp     #<($1fa - $1af)
-        bcs     @one
-        pha                             ; Finisher: the light, the blow, the end
+        jcs     @one
+; Finisher (Advance 0x05AA48): the light, a third of a second, then the way of
+; the SNES's Slash: the attacker runs across, strikes (EffSlash_ext) and jumps
+; back; and the colours again
         jsr     @play
+        lda     #20
+@wait:  pha
+        c1call  _c102f2                 ; wait one frame
         pla
+        dec
+        bne     @wait
+        ldy     #$0003                  ; as Slash ($13: its sounds and pose),
+        lda     ($e7),y                 ; the blow's number after it
         sec
         sbc     #6
-        jsr     @play
+        iny
+        sta     ($e7),y
+        dey
+        lda     #$13
+        sta     ($e7),y
+        c1call  _c19be3
         lda     #<($1fa - $1af)
-        bra     @play
+        jmp     @play
 @one:   cmp     #<($1f5 - $1af)         ; Predict: the stars, the wheel
-        bne     @play
+        jne     @play
         jsr     @play
         lda     #<($1be - $1af)
 @play:  longa

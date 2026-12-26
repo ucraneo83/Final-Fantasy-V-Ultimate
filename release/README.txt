@@ -44,6 +44,9 @@ SOURCE
   in the repository.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  40  3CBC3E59  2026-12-26  Finisher: the character runs to the enemy, strikes
+                            and jumps back, as Advance's. The gem of Predict's
+                            wheel as Advance's.
   39  B2300D48  2026-12-26  Predictions aim at the party as Advance's: one
                             reaper in Pestilence, not four, and the healing
                             stars on each of the party; Combine's cannon fires

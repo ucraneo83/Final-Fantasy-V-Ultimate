@@ -216,11 +216,12 @@ def cover(c):
     return out
 
 
-def halved(c, how, pal):
+def halved(c, how, pal, hub):
     """a round picture (its middle between pixels -1 and 0) from a part of it,
     so that its sprites share tiles: "quarter" (the lower right one, mirrored),
     "half" (the lower one, turned) or "mirror" (that half the other way); each
-    sprite in one palette (the nearest colours for the other's)"""
+    sprite in one palette (the nearest colours for the other's); its middle as
+    it is, from the pixels hub (the same in every position of the wheel)"""
     rgb = [(v & 31, v >> 5 & 31, v >> 10 & 31) for v in pal]
 
     def at(x, y):
@@ -232,7 +233,8 @@ def halved(c, how, pal):
     out = []
     for by in range(-56, 56, 16):
         for bx in range(-56, 56, 16):
-            t = [[at(bx + x, by + y) for x in range(16)] for y in range(16)]
+            get = (lambda x, y: hub.get((x, y))) if bx == by == -8 else at
+            t = [[get(bx + x, by + y) for x in range(16)] for y in range(16)]
             n = [sum(v is not None and v[1] == p for r in t for v in r) for p in (0, 1)]
             if n == [0, 0]:
                 continue
@@ -433,7 +435,8 @@ def main():
                 a = cover(pixels(k, T))
             pics[k] = a
         for k, (o, how) in e.get("round", {}).items():
-            pics[int(k, 16)] = halved(pixels(int(o, 16), T), how, pal)
+            hub = pixels(int(min(e["round"]), 16), T)
+            pics[int(k, 16)] = halved(pixels(int(o, 16), T), how, pal, hub)
         pics = {k: v for k, v in pics.items() if v}
         for q in e.get("squeeze", []):
             part = {k: v for k, v in pics.items() if k in {int(i, 16) for i in q["frames"]}}

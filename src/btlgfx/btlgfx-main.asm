@@ -59,7 +59,8 @@ SpellListFlags = $2f3c
 .import BtlLabelTiles
 .export _c119ea
 .import GradBtlInit_ext, GradBtlNmi_ext, BtlNmiFast_ext, BtlGauge_ext
-.import EffPlay_ext, EffTint_ext, EffMeteor_ext
+.import EffPlay_ext, EffTint_ext, EffMeteor_ext, EffSlash_ext
+.export _c19be3
 .export _c1014c
 .export _c19d93, _c1b69c, _c17b43, _c17a93
 .import EffRun_ext, EffLoad_ext, EffStart_ext, EffCast_ext, EffBC_ext, EffDraw_ext, EffSize_ext
@@ -21945,7 +21946,11 @@ _c19be3:
         shorta0
         lda     $b0
         bpl     @9c22
+.if ULTIMATE
+        jsl     EffSlash_ext            ; x: $10d, or Finisher's blow
+.else
         ldx     #$010d
+.endif
         jsr     _c1b69c
         jsr     _c19d80       ; get pointer to character graphics properties
         lda     #$08

@@ -2646,7 +2646,12 @@ The rest of Advance's own effects, the same way.
 - The comets ($1D6) use Meteor's start function, which loads the damage
   numbers' colours over the effect's and tints red: both kept from them
   (EffMeteor_ext, EffTint_ext).
-- Left out: Finisher's dash.
+- **Finisher's dash (build 40)** is the SNES's own: Advance's routine is that of
+  the Samurai's Slash (_c19be3) with another effect in the middle.
+  EffPlay_ext calls it with the queue's number $13 (its sound and pose), and
+  EffSlash_ext gives the blow's effect there.
+- The middle of Predict's wheel is Advance's as it is, in the three positions
+  (the mirrored one had two lights on the gem).
 - Checked: each effect played and looked at; the six commands from the battle
   menu and the ten predictions through their countdown; back attacks; the
   SNES's 210 effects again (the same pictures as the original's). Tests
@@ -2667,3 +2672,15 @@ The rest of Advance's own effects, the same way.
   one and with four targets. $3B runs its 32 threads each frame and $3C 16 (the
   two were swapped). Open Fire's $1E8 and $1E9 share scripts with two of the
   shots, but start with $3F: the engine's threads only.
+
+## Advance's sounds past the SNES's (2026-12-26)
+
+- Advance plays the SNES's sound n as its song n + 100 (0x80E0224); the SNES
+  has 177 ($00-$B0), and all 48 of the new effects' are among them.
+- $B1-$BD are Advance's 13 more. $B1, $B2, $B7, $B8: the SNES's system sounds
+  ($10/$11/$14, $12, $18/$19, $1F), which are in another list there. $BC and
+  $B4: the effects of Hellfire ($064) and Earthen Wall ($066), the SNES's have
+  $76 and $1E. $B6 is empty. $B3, $B5, $B9-$BB, $BD: no effect, event or
+  constant plays them.
+- $B8 is also in event 2005 (before Enuo's fight), as a game sound ($48 B8 ->
+  the SNES's $B5 B8, which has no such sound): to fix.
