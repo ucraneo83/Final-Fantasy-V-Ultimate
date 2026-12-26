@@ -25750,7 +25750,7 @@ _c1b746:
         .addr   _c1e82f,_c1e82f,_c1e82f,_c1e82f,_c1e92c,_c1e92c,_c1e82f,_c1e82f
         .addr   _c1e92c,_c1e82f,_c1e82f,_c1e82f,_c1e82f,_c1e82f,_c1e82f,_c1e92c ; $30
 .if ULTIMATE                            ; ($3a-$3f: Advance's)
-        .addr   _c1e82f,_c1b745,_c1UltRun,_c1e82f,_c1UltRun,_c1UltRun
+        .addr   _c1e82f,_c1b745,_c1UltRun,_c1UltRun,_c1e92c,_c1UltRun
         .addr   _c1UltRun,_c1e82f
 .else
         .addr   _c1e82f,_c1b745,_c1b745

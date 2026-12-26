@@ -44,6 +44,10 @@ SOURCE
   in the repository.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  39  B2300D48  2026-12-26  Predictions aim at the party as Advance's: one
+                            reaper in Pestilence, not four, and the healing
+                            stars on each of the party; Combine's cannon fires
+                            once, and its shots show on every enemy.
   38  B0691903  2026-12-26  Condemn, Predict and what it brings, Open Fire,
                             Bladeblitz, Finisher and Combine with Advance's
                             own effects and sounds.

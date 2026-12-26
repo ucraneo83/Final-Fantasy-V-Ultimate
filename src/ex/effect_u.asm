@@ -752,9 +752,83 @@ EffTint_ext:
 
 EffPlay_ext:
         c1call  _c19d93                 ; (the numbers before are done)
+        ldy     #$0000                  ; whom it is aimed at, kept
+        lda     ($eb),y
+        pha
+        ldy     #$0004
+        lda     ($eb),y
+        pha
+        dey
+        lda     ($eb),y
+        pha
+        lda     ($e7),y                 ; n
+        jsr     @run
         ldy     #$0003
-        lda     ($e7),y
-        cmp     #<($1f6 - $1af)
+        pla
+        sta     ($eb),y
+        iny
+        pla
+        sta     ($eb),y
+        ldy     #$0000
+        pla
+        sta     ($eb),y
+        rtl
+
+@run:   cmp     #<($1d3 - $1af)
+        bcc     @one
+        cmp     #<($1de - $1af)
+        bcc     @future
+        cmp     #<($1fb - $1af)
+        beq     @future
+        cmp     #<($1e4 - $1af)
+        bcc     @one
+        cmp     #<($1e7 - $1af)
+        bcs     @blow
+; Combine: the gun at one target (Advance 0x05A600), then the shot at all
+        ldy     #$0003
+        pha
+        lda     #$80
+        sta     ($eb),y
+        pla
+        jsr     @play
+        lda     $03,s
+        ldy     #$0003
+        sta     ($eb),y
+        iny
+        lda     ($e7),y                 ; which shot
+        longa
+        and     #$00ff
+        asl
+        tax
+        lda     f:EffShots,x
+        tax
+        shorta0
+        jmp     @num
+; a prediction (Advance 0x058968): against the party, whomever it hits; one
+; picture (the first character's), but the judgment one for each
+@future:
+        pha
+        ldy     #$0000
+        lda     #$a0
+        sta     ($eb),y
+        ldy     #$0004
+        clr_a
+        sta     ($eb),y
+        dey
+        lda     $01,s
+        cmp     #<($1d8 - $1af)
+        beq     @each
+        lda     #$80
+        sta     ($eb),y
+        pla
+        bra     @play
+@each:  lda     #$f0
+        sta     ($eb),y
+        pla
+        jsr     @play
+        lda     #<($1d9 - $1af)         ; and what heals them
+        bra     @play
+@blow:  cmp     #<($1f6 - $1af)
         bcc     @one
         cmp     #<($1fa - $1af)
         bcs     @one
@@ -765,35 +839,11 @@ EffPlay_ext:
         sbc     #6
         jsr     @play
         lda     #<($1fa - $1af)
-        bra     @last
-@one:   pha
+        bra     @play
+@one:   cmp     #<($1f5 - $1af)         ; Predict: the stars, the wheel
+        bne     @play
         jsr     @play
-        pla
-        cmp     #<($1e4 - $1af)         ; Combine: the gun, then the shot
-        bcc     :+
-        cmp     #<($1e7 - $1af)
-        bcs     :+
-        ldy     #$0004
-        lda     ($e7),y
-        longa
-        and     #$00ff
-        asl
-        tax
-        lda     f:EffShots,x
-        tax
-        shorta0
-        jsr     @num
-        rtl
-:       cmp     #<($1d8 - $1af)         ; a prediction that heals too
-        bne     :+
-        lda     #<($1d9 - $1af)
-        bra     @last
-:       cmp     #<($1f5 - $1af)         ; Predict: the stars, the wheel
-        bne     @end
         lda     #<($1be - $1af)
-@last:  jsr     @play
-@end:   rtl
-
 @play:  longa
         and     #$00ff
         clc
@@ -827,8 +877,10 @@ EffStart_ext:
         pha
         shorta0
         plx
-        lda     f:EffInits,x            ; $01 copy the target's thread, $02 32
-        inx
+        lda     f:EffInits,x            ; $01 copy the target's thread, $02 32,
+        inx                             ; $04 a set of threads for each target
+        bit     #$04
+        bne     @sets
         lsr
         pha
         bcc     @nocopy
@@ -844,9 +896,23 @@ EffStart_ext:
         plx
         ldy     #$01f0
         bra     @off
+; ... but not when start function $3F runs the same script (Open Fire's $1E8,
+; $1E9: the engine's threads as they are), $08: also then
+@sets:  pha
+        bit     #$08
+        bne     @yes
+        lda     $d1bc
+        and     #$3f
+        cmp     #$3f
+        bne     @yes
+        pla
+        rtl
+@yes:   pla
+        jsr     TargetSets
+        jmp     @next
 @noa:   shorta0
 @no:    rtl
-@off8:  ldy     #$0070
+@off8:  ldy     #$01f0                  ; (all 32: some run with one set)
 @off:   clr_a
 :       sta     $d3e7,y
         longa
@@ -927,6 +993,170 @@ EffStart_ext:
         inx4
         shorta0
         jmp     @next
+
+; [ start functions $3B, $3C: the engine has made a thread (0-7) for each
+;   target; a set is those, in threads 0, 8, 16 or 24 on, with their script,
+;   delay and place changed. The rest of the 32 are off.
+;   a = the flags, x = the list: set, script, duration, delay +, x +, y +;
+;   $ff ends it ]
+
+TargetSets:
+        and     #$02
+        beq     @single
+        phx
+        c1call  _c1bdbf                 ; (threads 0-7 four times)
+        plx
+        bra     @mark
+@single:
+        phx                             ; one set: no others
+        ldx     #$0080
+@clr:   stz     $d3e7,x
+        longa
+        txa
+        clc
+        adc     #$0010
+        tax
+        shorta0
+        cpx     #$0200
+        bne     @clr
+        plx
+@mark:  stz     $7c                     ; the sets seen
+@next:  lda     f:EffInits,x
+        inx
+        cmp     #$ff
+        jeq     @rest
+        pha
+        phx
+        lsr3
+        tax
+        lda     f:@bitf,x
+        ora     $7c
+        sta     $7c
+        plx
+        pla
+        longa
+        and     #$00ff
+        asl4
+        tay                             ; its first thread
+        lda     f:EffInits,x
+        phx
+        asl
+        tax
+        lda     f:AttackAnimScriptPtrs,x
+        plx
+        sta     $7e
+        shorta0
+        lda     #$08
+        sta     $7d
+@one:   longa
+        lda     $7e
+        sta     $d3da,y
+        shorta0
+        lda     f:EffInits+2,x
+        sta     $d3dd,y
+        lda     $d3de,y
+        clc
+        adc     f:EffInits+3,x
+        beq     :+
+        bpl     :++
+:       lda     #$01
+:       sta     $d3de,y
+        lda     f:EffInits+4,x
+        jsr     SignA
+        clc
+        adc     $d1df,y
+        sta     $d1df,y
+        shorta0
+        lda     f:EffInits+5,x
+        jsr     SignA
+        .a16
+        clc
+        adc     $d1e1,y
+        sta     $d1e1,y
+        tya
+        clc
+        adc     #$0010
+        tay
+        shorta0
+        dec     $7d
+        bne     @one
+        longa
+        txa
+        clc
+        adc     #$0006
+        tax
+        shorta0
+        jmp     @next
+; the sets it does not have
+@rest:  phx
+        ldx     #$0000
+        ldy     #$0000
+@set:   lda     $7c
+        and     f:@bitf,x
+        bne     @has
+        lda     #$08
+        sta     $7d
+@off:   clr_a
+        sta     $d3e7,y
+        longa
+        tya
+        clc
+        adc     #$0010
+        tay
+        shorta0
+        dec     $7d
+        bne     @off
+        bra     @nset
+@has:   longa
+        tya
+        clc
+        adc     #$0080
+        tay
+        shorta0
+@nset:  inx
+        cpx     #$0004
+        bne     @set
+        plx
+; a thread of its own after them ($1E2): the first target's, for the rest of
+; its variables
+        lda     f:EffInits,x
+        cmp     #$ff
+        beq     @end
+        phx
+        longa
+        and     #$00ff
+        asl4
+        tay
+        shorta0
+        ldx     #$0000
+@from:  lda     $d3e7,x
+        bne     @copy
+        longa
+        txa
+        clc
+        adc     #$0010
+        tax
+        shorta0
+        cpx     #$0080
+        bne     @from
+        bra     @no
+@copy:  lda     #$10
+        sta     $7d
+@byte:  lda     $d1d8,x
+        sta     $d1d8,y
+        lda     $d3d8,x
+        sta     $d3d8,y
+        lda     $d5d8,x
+        sta     $d5d8,y
+        lda     $d7d8,x
+        sta     $d7d8,y
+        inx
+        iny
+        dec     $7d
+        bne     @byte
+@no:    plx
+@end:   rts
+@bitf:  .byte   1,2,4,8
 
 ; ---------------------------------------------------------------------------
 

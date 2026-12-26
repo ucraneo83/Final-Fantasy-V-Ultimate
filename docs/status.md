@@ -2650,5 +2650,20 @@ The rest of Advance's own effects, the same way.
 - Checked: each effect played and looked at; the six commands from the battle
   menu and the ten predictions through their countdown; back attacks; the
   SNES's 210 effects again (the same pictures as the original's). Tests
-  `adv_*` (12), which fail on build 37. Not set beside Advance's: an effect
-  on four targets (the bird of Pestilence shows once for each).
+  `adv_*` (12), which fail on build 37.
+- **Whom an effect is aimed at (build 39).** Build 38 gave every effect the
+  action's targets, so Pestilence showed four reapers and the healing after
+  Divine Judgment was on the monsters. Advance (0x058968) aims every
+  prediction at the party ($A0) and at one target ($80, one picture), but
+  Divine Judgment at all four ($F0); Combine's gun at one ($80), its shot at
+  all. EffPlay_ext does the same for the time of the effect. Found by the
+  user's question; set beside Advance's with a party of four and two goblins,
+  its countdown at the last tick (all ten).
+- **A set of threads for each target (build 39).** Start functions $3B and $3C
+  (the healing after the judgment, eleven of Combine's shots) and $1E2's keep
+  the engine's thread for each target and make sets of them (threads 0, 8, 16,
+  24 on), each with its script, place and delay. Build 38 had the set of one
+  target, as recorded with one goblin; now TargetSets, from recordings with
+  one and with four targets. $3B runs its 32 threads each frame and $3C 16 (the
+  two were swapped). Open Fire's $1E8 and $1E9 share scripts with two of the
+  shots, but start with $3F: the engine's threads only.

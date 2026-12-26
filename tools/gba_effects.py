@@ -506,6 +506,10 @@ def main():
             continue
         of[s] = len(ini)
         ini.append(e["init"]["flags"])
+        for b, sc, dur, delay, x, y in e["init"].get("sets", []):
+            ini += struct.pack("<BHBbbb", b, int(sc, 16), dur, delay, x, y)
+        if "sets" in e["init"]:
+            ini.append(0xFF)
         for t in e["init"]["threads"]:
             th, sc, dur, delay, off = t[:5]
             mode = {"": 0, "off": 0, "at": 1, "by": 2}[t[5] if len(t) > 5 else ""]
