@@ -11,7 +11,15 @@
 
 ; c4/1e3f
 SfxBRR:
+.if ULTIMATE
+; the sounds' waves, then the scripts of two sounds of Advance's: the songs'
+; instruments go after this block, wherever it ends (InitSound)
+        .word   $010e + SfxU_end - SfxU
+        .incbin "sfx_brr.dat", 2
+        .include "sfx_u.inc"
+.else
         .incbin "sfx_brr.dat"
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -58,6 +66,14 @@ SfxFreqMult:
 
 ; c4/1f95
 SfxScript:
+.if ULTIMATE
+        .incbin "sfx_script.dat", 0, 2 + 4 * $b4
+        .word   SfxU_ptr + SfxU_golem1 - SfxU, SfxU_ptr + SfxU_golem2 - SfxU
+        .incbin "sfx_script.dat", 2 + 4 * $b5, 4 * ($bc - $b5)
+        .word   SfxU_ptr + SfxU_ifrit1 - SfxU, SfxU_ptr + SfxU_ifrit2 - SfxU
+        .incbin "sfx_script.dat", 2 + 4 * $bd
+.else
         .incbin "sfx_script.dat"
+.endif
 
 ; ---------------------------------------------------------------------------

@@ -2682,5 +2682,17 @@ The rest of Advance's own effects, the same way.
   $B4: the effects of Hellfire ($064) and Earthen Wall ($066), the SNES's have
   $76 and $1E. $B6 is empty. $B3, $B5, $B9-$BB, $BD: no effect, event or
   constant plays them.
-- $B8 is also in event 2005 (before Enuo's fight), as a game sound ($48 B8 ->
-  the SNES's $B5 B8, which has no such sound): to fix.
+- $B8 is also in event 2005 (before Enuo's fight), as a game sound: $48 B8 is
+  now the SNES's $D0 1F 00 (tools/gba_events.py; it was $B5 B8, no sound).
+- **$B4 and $BC (build 41)** are scripts for the SNES's sound program,
+  sound/sfx_u.inc: a low tone shaken by noise that comes near, and a tone that
+  dips and climbs over rising noise, five seconds each as Advance's. The
+  script area ($2C00-$47FF) is full to 3 bytes, so they are after the sounds'
+  waves ($490E on, 102 bytes); the songs' instruments load where that block
+  ends. The biggest song (64) then ends at $D1D3.
+- Measured, not heard: both games' sound was recorded (Mesen's WaveRecord, a
+  runner of its own) without the music, and loudness, balance and spectrum
+  compared every quarter of a second.
+- Effect $167 has Advance's sound too ($09, the SNES's had $A1).
+- Saved states keep the sound chip's memory: the tests' states play nothing for
+  the two; a state made from power-on does.

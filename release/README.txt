@@ -44,6 +44,9 @@ SOURCE
   in the repository.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  41  C2BD5F55  2026-12-26  Hellfire (Ifrit) and Earthen Wall (Golem) with new
+                            sounds, as in Advance; the sound missing before
+                            Enuo's fight.
   40  3CBC3E59  2026-12-26  Finisher: the character runs to the enemy, strikes
                             and jumps back, as Advance's. The gem of Predict's
                             wheel as Advance's.

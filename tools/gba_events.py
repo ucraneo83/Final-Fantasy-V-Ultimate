@@ -320,6 +320,8 @@ class Translator:
             0x9f: lambda: [0xd5, p[0], p[1] << 4 | p[2], p[3] << 4 | p[4]],
             0xa4: lambda: [0xda, p[2] | p[4], p[0], p[1]],
             0x49: lambda: [0xb6, p[0]],
+            # (Advance's sound $B8 is the SNES's system sound $1F)
+            0x48: lambda: [0xd0, 0x1f, 0x00] if p[0] == 0xb8 else [0xb5, p[0]],
             0x70: lambda: [0xe9, p[0]],
             0x6f: lambda: [0xe8, p[0], p[2]],
             0x4f: lambda: [0xbb, p[0], p[1]],

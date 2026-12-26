@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
 
-Build 40, `3CBC3E59` (CRC32 of `rom/ff5-ult.sfc`; the number is in the title's
+Build 41, `C2BD5F55` (CRC32 of `rom/ff5-ult.sfc`; the number is in the title's
 corner: BUILD in tools/gba_title.py, one more for every ROM handed out;
 the file is always `ff5-ult.sfc` and release/README.txt lists the builds), branch `ccr-33b53179-uxuwfv`.
 Built from your own ROMs (`vanilla/` Japanese 1.0, `vanilla_gba/ff5a.gba`):
@@ -56,9 +56,11 @@ screenshot or a save next to it helps most.
   layouts, near Advance's, with its text and gradient.
 - In the ending's character scenes Advance's four jobs open with the
   Freelancer's animation (what Advance shows there is not known).
-- **Two summons sound as on the SNES.** Hellfire (Ifrit) and Earthen Wall
-  (Golem) have a new sound each in Advance; and the scene before Enuo's fight
-  lacks one sound.
+- **Two summons' sounds are made with the SNES's own.** Hellfire (Ifrit) and
+  Earthen Wall (Golem) have a new sound each in Advance; here they are written
+  for the SNES's sound program (length, loudness and tone measured against
+  Advance's), not Advance's recordings. After an update they need the console
+  reset once: a saved state keeps the old sound memory.
 - The Sealed Temple was tested event by event and exit by exit, not played
   in story order in one go.
 - "Greyed weapon icons" from an earlier play-test: the screen is not known

@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `ff5-ult.sfc`, CRC32 **3CBC3E59** (2026-12-26). Built from the
+ROM `ff5-ult.sfc`, CRC32 **C2BD5F55** (2026-12-26). Built from the
 repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
@@ -93,9 +93,11 @@ A screenshot or a save helps most.
 
 ## Known gaps
 
-- **Two summons sound as on the SNES.** Hellfire (Ifrit) and Earthen Wall
-  (Golem) have a new sound each in Advance; and the scene before Enuo's fight
-  lacks one sound.
+- **Two summons' sounds are made with the SNES's own.** Hellfire (Ifrit) and
+  Earthen Wall (Golem) have a new sound each in Advance; here they are written
+  for the SNES's sound program (length, loudness and tone measured against
+  Advance's), not Advance's recordings. After an update they need the console
+  reset once: a saved state keeps the old sound memory.
 - Menus: the main menu does not show the place's name (Advance does); the
   save screen shows the four files at once (Advance: one a page).
 - In the ending's character scenes Advance's four jobs open with the

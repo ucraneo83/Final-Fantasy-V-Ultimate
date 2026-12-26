@@ -406,6 +406,10 @@ def main():
     rec = bytearray(int(v, 16) for v in re.findall(r"\$([0-9a-f]{2})", m.group(1)))
     assert len(rec) == 5 * OLDREC, len(rec)
     rec += bytes(5 * (NREC - OLDREC))
+    # the sounds Advance changed: Hellfire's ($064), Earthen Wall's ($066), $167
+    for r in range(OLDREC):
+        if not 0xF3 <= r <= 0xFF:
+            rec[5 * r + 4] = g[REC + 8 * r + 5]
     sheets = {int(k, 16): v for k, v in cfg["effects"].items()}
     for r in list(range(0xF3, 0x100)) + list(range(OLDREC, NREC)):
         x = g[REC + 8 * r:REC + 8 * r + 6]
