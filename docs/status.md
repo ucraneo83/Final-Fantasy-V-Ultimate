@@ -218,7 +218,8 @@ Plan: docs/plan.md.
   sheets (LZ77, pointers at 0x130008, 57 tiles of which the SNES uses 48 in
   a fixed order: checked on 113 of the 114 SNES sheets) and palettes
   (0x23EDC6). Galuf never takes these jobs in Advance (empty sheets there):
-  he gets his SNES Mime sprite. Ultimate keeps 26 jobs per character in new
+  his SNES Mime sheet, taken instead, is empty too (he has left before the
+  jobs can be earned: never seen). Ultimate keeps 26 jobs per character in new
   tables (banks E8-EB, palettes EC) read by battle and menu.
 - The menu's sprite tile copy picked its source bank among D2-D4; it now
   copies from any bank.
@@ -2550,3 +2551,36 @@ was made with the button.
 - Checked: 20 flips end on the first page's exact picture; every frame of a
   flip; the longest item names; a Freelancer's 12 icons; Equip after a job
   change; the party's data untouched. Tests `status_page2`, `equip_back`.
+
+## Check of the new sprites and effects (2026-12-26, build 36, no change to the ROM)
+
+Asked by the user ("did you check all new sprites and spell effects?").
+
+- **Monsters.** All 495 used pictures against Advance's (0x130790): the same
+  pixels, but for Enuo's 17th row and the two parts of Neo Exdeath and the
+  tree, cut differently, and three with 9 pixels fewer. The new designs have
+  Advance's colours; SNES monsters keep the SNES's, which Advance made
+  brighter (0.06 of 1 on average, none darker, no other hue). In battle: the
+  110 formations in use of $200-$27E, each monster's picture found on the
+  screen pixel for pixel (Enuo 92 %, the missing row; hidden forms and one
+  back attack, mirrored, looked at).
+- **Jobs.** The four jobs of Bartz, Lenna, Krile and Faris: no tile of
+  Advance's sheets is lost; in battle all 16 stand pixel for pixel, with the
+  poses of attack, casting, weakness, KO and victory seen.
+- **Effects of the SNES game** (test: every attack $12-$F1 cast in the
+  original and in Ultimate; oam, attack tiles and palettes recorded): 206 of
+  them and the 15 summons ($80, $81, $DE, $F1 have no effect in either) draw
+  the same pictures. Different on purpose: the hand (its shadow) and "Miss".
+- **Advance's new effects are not in Ultimate.** The table of effect records
+  (SNES $D838EC, 5 bytes) is at 0x118858 in Advance, 8 bytes each: graphics
+  type and index, palette, script, script's high byte, start function,
+  sound. Equal to the SNES's up to $1AE, but for $F3-$FF (Dark Arts,
+  Predict's ranks: empty in the SNES, so Ultimate shows nothing) and six
+  sound or function bytes; $1AF-$1FC are 78 new effects ($1BF the caster's
+  of Dark Arts, $1EE and $1EA Open Fire, $1F4 Bladeblitz, $1F5 and $1BE
+  Predict, $0FF Condemn; Oath's demon casts an SNES attack, $0B6 seen in
+  both games). Ultimate plays $082 for Condemn, $013 for Predict, no effect
+  but the attack's for Open Fire, Bladeblitz, Finisher. They use scripts
+  $106-$17F and mostly new graphics. The SNES's scripts are in Advance byte
+  for byte, in the same format (around 0x1137xx), so the new ones can be
+  ported as scripts. The loader takes the id in r0 at 0x08004348.

@@ -93,6 +93,11 @@ A screenshot or a save helps most.
 
 ## Known gaps
 
+- **Advance's own effects for its new magic and commands are missing.** Dark
+  Arts show no effect and play no sound (the name, then the damage).
+  Condemn, Predict and Combine play an effect of the SNES game instead of
+  Advance's; Open Fire, Bladeblitz and Finisher show a plain attack. What
+  they do is right.
 - Menus: the main menu does not show the place's name (Advance does); the
   save screen shows the four files at once (Advance: one a page).
 - In the ending's character scenes Advance's four jobs open with the
