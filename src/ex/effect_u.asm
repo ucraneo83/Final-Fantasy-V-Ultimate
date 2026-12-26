@@ -39,7 +39,9 @@
 
 
 .export EffRun_ext, EffLoad_ext, EffStart_ext, EffCast_ext, EffBC_ext, EffDraw_ext, EffSize_ext
-.export AttackAnimPropU
+.export AttackAnimPropU, EffPlay_ext, EffTint_ext, EffMeteor_ext
+.import _c1014c
+.import _c19d93, _c1b69c, _c17b43, _c17a93
 
 .import AttackAnimScriptPtrs
 .import C1Rtl_u, _c1fd27, _c1c099, _c1bdbf, _c1e45b, _c10996, _c109b9
@@ -54,6 +56,7 @@ EF_UAGE         = $7d11                 ; 4: EF_CLK when last drawn from
 EF_FIRST        = $7d15                 ; scratch: where the set goes
 EF_TMP          = $7d16                 ; 2
 EF_SZ           = $7d18                 ; 14: the oam's high table for sprites 8-63
+EF_PAL          = $7d26                 ; 2: its palettes (from EffPals)
 EF_LAST         = $317c00               ; 2 x 32: each thread's last picture
 
 ; jsr to a routine of bank c1 (registers and flags pass both ways; it defines
@@ -92,14 +95,8 @@ EffLoad_ext:
         longa
         asl5
         asl
-        tax
-        ldy     #$0000
-@pal:   lda     f:EffPals,x
-        sta     $7e09+$0140,y
-        inx2
-        iny2
-        cpy     #$0040
-        bne     @pal
+        sta     EF_PAL
+        jsr     LoadPals
 ; its sheet
         lda     $f586
         sec
@@ -703,6 +700,110 @@ EffSize_ext:
 
 ; ---------------------------------------------------------------------------
 
+; [ the effect's two sprite palettes ]
+
+.a16
+LoadPals:
+        ldx     EF_PAL
+        ldy     #$0000
+@pal:   lda     f:EffPals,x
+        sta     $7e09+$0140,y
+        inx2
+        iny2
+        cpy     #$0040
+        bne     @pal
+        rts
+.a8
+
+; [ start function $11 (Meteor's) loads the damage numbers' colours, which
+;   Advance's effects would show: theirs again (the numbers load them too) ]
+
+EffMeteor_ext:
+        c1call  _c1014c
+        lda     $f587
+        beq     @no
+        lda     $f586
+        cmp     #$06
+        bcc     @no
+        longa
+        jsr     LoadPals
+        shorta0
+@no:    rtl
+
+; [ the comets' tint (start function $11): Advance's $14F and $150 darker ]
+
+EffTint_ext:
+        lda     #$ef
+        sta     $7e
+        lda     $f587
+        beq     :+
+        lda     $f586
+        cmp     #$4f
+        beq     @dark
+        cmp     #$50
+        bne     :+
+@dark:  lda     #$bf
+        sta     $7e
+:       clr_a
+        rtl
+
+; [ the queue's command $FC $0B: effect $1AF + n, or the ones that follow
+;   each other for a command, as Advance's routines (its table 0x079B..) ]
+
+EffPlay_ext:
+        c1call  _c19d93                 ; (the numbers before are done)
+        ldy     #$0003
+        lda     ($e7),y
+        cmp     #<($1f6 - $1af)
+        bcc     @one
+        cmp     #<($1fa - $1af)
+        bcs     @one
+        pha                             ; Finisher: the light, the blow, the end
+        jsr     @play
+        pla
+        sec
+        sbc     #6
+        jsr     @play
+        lda     #<($1fa - $1af)
+        bra     @last
+@one:   pha
+        jsr     @play
+        pla
+        cmp     #<($1e4 - $1af)         ; Combine: the gun, then the shot
+        bcc     :+
+        cmp     #<($1e7 - $1af)
+        bcs     :+
+        ldy     #$0004
+        lda     ($e7),y
+        longa
+        and     #$00ff
+        asl
+        tax
+        lda     f:EffShots,x
+        tax
+        shorta0
+        jsr     @num
+        rtl
+:       cmp     #<($1d8 - $1af)         ; a prediction that heals too
+        bne     :+
+        lda     #<($1d9 - $1af)
+        bra     @last
+:       cmp     #<($1f5 - $1af)         ; Predict: the stars, the wheel
+        bne     @end
+        lda     #<($1be - $1af)
+@last:  jsr     @play
+@end:   rtl
+
+@play:  longa
+        and     #$00ff
+        clc
+        adc     #$01af
+        tax
+        shorta0
+@num:   stz     $db6a
+        c1call  _c1b69c
+        rts
+
 ; [ start functions $3A-$3F: the threads as Advance starts them ]
 
 EffCast_ext:                            ; (the caster's effect: no copies)
@@ -871,12 +972,12 @@ EffBC_ext:
 @no:    rtl
 @tbl:   .addr   Bc00,Bc00,Bc00,Bc03,Bc04,Bc05,Bc06,Bc07 ; $00
         .addr   Bc08,Bc09,Bc0a,Bc0b,Bc0c,Bc0d,Bc0e,Bc0f
-        .addr   Bc10,Bc11,Bc12,Bc13,Bc14,Bc15,Bc00,Bc00 ; $10
-        .addr   Bc00,Bc19,Bc1a,Bc00,Bc00,Bc00,Bc00,Bc00
-        .addr   Bc00,Bc00,Bc00,Bc00,Bc00,Bc00,Bc00,Bc00 ; $20
-        .addr   Bc00,Bc00,Bc00,Bc00,Bc00,Bc00,Bc00,Bc00
-        .addr   Bc00,Bc00,Bc00,Bc33,Bc00,Bc35,Bc36,Bc00 ; $30
-        .addr   Bc00,Bc00,Bc00,Bc3b
+        .addr   Bc10,Bc11,Bc12,Bc13,Bc14,Bc15,Bc00,Bc17 ; $10
+        .addr   Bc18,Bc19,Bc1a,Bc1b,Bc1c,Bc1d,Bc1e,Bc1f
+        .addr   Bc20,Bc21,Bc00,Bc00,Bc24,Bc25,Bc26,Bc27 ; $20
+        .addr   Bc28,Bc29,Bc2a,Bc2b,Bc2c,Bc2d,Bc2e,Bc2f
+        .addr   Bc30,Bc31,Bc32,Bc33,Bc00,Bc35,Bc36,Bc00 ; $30
+        .addr   Bc38,Bc39,Bc3a,Bc3b
 
 Bc00:   rts
 
@@ -1466,6 +1567,507 @@ Bc1a:   jsr     ThreadNo
         sta     $d1dd,x
         jmp     Again
 @there: stz     $d1e3,x
+        rts
+
+; [ the thread's offsets from its angle and radius; the first picture ]
+
+SetOff: jsr     Round
+        lda     $86
+        sta     $d1dc,x
+        lda     $87
+        sta     $d1dd,x
+        rts
+
+; [ angle a (its sine's a + $40), radius $7e, speed $7f ]
+
+SetArc: phx
+        ldx     $84
+        sta     $ce7b,x
+        clc
+        adc     #$40
+        sta     $cebb,x
+        lda     $7e
+        sta     $cdfb,x
+        sta     $ce3b,x
+        lda     $7f
+        sta     $cefb,x
+        plx
+        rts
+
+; [ the radius on by a ]
+
+Widen:  phy
+        ldx     $84
+        c1call  _c109b9
+        ldx     $78
+        ply
+        rts
+
+; Predict ($1BE): a light goes out from the wheel's middle ($17 its way: one
+; of the four quarters, $18 each step until 68 pixels away)
+Bc17:   jsr     ThreadNo
+        c1call  _c1fc96
+        sta     $7c
+        lda     $84
+        cmp     #$05
+        bcs     :+                      ; threads 1-4: a quarter each
+        dec
+        asl6
+        sta     $7d
+        lda     $7c
+        and     #$3f
+        clc
+        adc     $7d
+        sta     $7c
+:       c1call  _c1fc96
+        and     #$01
+        clc
+        adc     #$04
+        sta     $7f
+        lda     #$01
+        sta     $7e
+        lda     $7c
+        jsr     SetArc
+        jsr     SetOff
+        stz     $d1e3,x
+        rts
+
+Bc18:   jsr     ThreadNo
+        jsr     Round
+        phx
+        ldx     $84
+        lda     $cdfb,x
+        cmp     #$44
+        bcs     @there
+        lda     $cefb,x
+        plx
+        jsr     Widen
+        lda     $86
+        sta     $d1dc,x
+        lda     $87
+        sta     $d1dd,x
+        dey3
+        bra     @pic
+@there: plx
+@pic:   lda     #$04
+        sta     $7e
+        lda     $d7de,x
+        cmp     #$02
+        bcc     :+
+        dec     $7e
+:       inc     $d5e1,x
+        lda     $d5e1,x
+        cmp     $7e
+        bcc     @done
+        stz     $d5e1,x
+        inc     $d7de,x
+        lda     $d7de,x
+        cmp     #$04
+        bcc     @done
+        stz     $d7de,x
+@done:  rts
+
+; the cannon, where the caster is
+Bc24:   longa
+        lda     $d5d8,x
+        clc
+        adc     #$0006
+        sta     $d1df,x
+        lda     $d5da,x
+        clc
+        adc     #$0028
+        sta     $d1e1,x
+        shorta0
+        rts
+
+; Predict ($1F5): three stars a third of a circle apart ($25-$27) go round
+; ($28-$2A each step) and come together ($2B-$2D)
+Bc25:   lda     #$40
+        bra     Star
+Bc26:   lda     #$95
+        bra     Star
+Bc27:   lda     #$ea
+Star:   pha
+        jsr     ThreadNo
+        lda     #$19
+        sta     $7e
+        lda     #$0e
+        sta     $7f
+        pla
+        jsr     SetArc
+        jsr     SetOff
+        stz     $d1e3,x
+        rts
+
+Bc28:
+Bc29:
+Bc2a:   jsr     ThreadNo
+StarStep:
+        lda     $d5e1,x                 ; every 8 steps the next of 4 pictures
+        inc
+        sta     $d5e1,x
+        cmp     #$08
+        bcc     :+
+        stz     $d5e1,x
+        inc     $d7de,x
+        lda     $d7de,x
+        and     #$03
+        sta     $d7de,x
+        phx
+        asl2
+        sta     $7e
+        lda     $84                     ; threads 0-2
+        clc
+        adc     $7e
+        tax
+        lda     f:@pics,x
+        plx
+        sta     $d1e3,x
+:       jsr     SetOff
+        jmp     Turn
+@pics:  .byte   3,6,10,0, 4,7,11,0, 5,8,12,0, 4,7,11,0
+
+Bc2b:
+Bc2c:
+Bc2d:   jsr     ThreadNo
+        jsr     StarStep
+        lda     #$ff
+        jsr     Widen
+        phx
+        ldx     $84
+        lda     $ce3b,x
+        plx
+        cmp     #$02
+        bcc     :+
+        dey3
+:       rts
+
+; Predict ($1F5): dust drawn in ($2E its place, $2F each step), again until
+; the stars have come together ($30)
+Bc2e:   jsr     ThreadNo
+        c1call  _c1fc96
+        sta     $7c
+        lda     $84
+        cmp     #$07
+        bcs     :+                      ; threads 3-6: a quarter each
+        asl6
+        sec
+        sbc     #$c0
+        sta     $7d
+        lda     $7c
+        and     #$3f
+        clc
+        adc     $7d
+        sta     $7c
+:       c1call  _c1fc96
+        and     #$07
+        clc
+        adc     #$25
+        sta     $7e
+        c1call  _c1fc96
+        and     #$03
+        eor     #$ff                    ; -(n) - 4
+        sec
+        sbc     #$03
+        sta     $7f
+        lda     $7c
+        jsr     SetArc
+        jsr     SetOff
+        stz     $d1e3,x
+        stz     $d7de,x
+        c1call  _c1fc96
+        and     #$01
+        bne     :+
+        rts
+:       lda     #$02
+        sta     $d7de,x
+        rts
+
+Bc2f:   jsr     ThreadNo
+        jsr     Round
+        phx
+        ldx     $84
+        lda     $cdfb,x
+        cmp     #$09
+        bcc     @there
+        lda     $cefb,x
+        plx
+        jsr     Widen
+        lda     $86
+        sta     $d1dc,x
+        lda     $87
+        sta     $d1dd,x
+        jmp     Again
+@there: plx
+        rts
+
+Bc30:   lda     $ce3b
+        cmp     #$0c
+        bcc     @end
+        lda     $ce3b+1
+        cmp     #$0c
+        bcc     @end
+        lda     $ce3b+2
+        cmp     #$0c
+        bcc     @end
+        tya
+        sec
+        sbc     #$07
+        tay
+@end:   rts
+
+; Combine ($1FC): four lights round the target ($31), 32 steps each ($32),
+; two of their pictures behind it
+Bc31:   jsr     ThreadNo
+        lda     $84                     ; threads 1, 9, 17, 25: 1, 3, 5, 7
+        lsr2
+        ora     #$01
+        asl5
+        phx
+        ldx     $84
+        sta     $ce7b,x
+        clc
+        adc     #$40
+        sta     $cebb,x
+        lda     #$18
+        sta     $cdfb,x
+        lda     #$08
+        sta     $ce3b,x
+        lda     #$20
+        sta     $cefb,x
+        plx
+        jmp     SetOff
+
+Bc32:   jsr     ThreadNo
+        jsr     Round
+        phy
+        ldx     $84
+        lda     #$04
+        c1call  _c10996
+        ldx     $84
+        lda     $cebb,x
+        sta     $7e
+        dec     $cefb,x                 ; steps left
+        lda     $cefb,x
+        ldx     $78
+        ply
+        cmp     #$00
+        beq     @end
+        lda     $7e
+        lsr3
+        and     #$01
+        sta     $7e
+        lda     $87
+        bpl     :+
+        lda     $7e
+        ora     #$02
+        sta     $7e
+:       lda     $7e
+        sta     $d1e3,x
+        lda     $86
+        sta     $d1dc,x
+        lda     $87
+        sta     $d1dd,x
+        jmp     Again
+@end:   stz     $d1e3,x
+        rts
+
+; prediction 0 ($1D3): the lights rise ($1B) until the last thread ends them
+; ($1C); its rays twice, at two places ($1D)
+Bc1b:   longa
+        lda     $d1e1,x
+        cmp     #40
+        bmi     :+
+        dec
+        sta     $d1e1,x
+        dey3
+:       shorta0
+        inc     $d5e1,x
+        lda     $d5e1,x
+        cmp     #$04
+        bcc     @done
+        stz     $d5e1,x
+        inc     $d1e3,x
+        lda     $d1e3,x
+        cmp     #$04
+        bcc     @done
+        stz     $d1e3,x
+@done:  rts
+
+Bc1c:   phy
+        phx
+        ldx     #$0000
+@loop:  longa
+        lda     $d3da,x                 ; its script
+        sta     $7c
+        shorta0
+        lda     $72
+        sta     $7e
+        lda     $d3df,x
+        tay
+@find:  lda     [$7c],y
+        cmp     #$ff
+        beq     @end
+        iny
+        bra     @find
+@end:   tya
+        sta     $d3df,x
+        longa
+        txa
+        clc
+        adc     #$0010
+        tax
+        shorta0
+        cpx     #$0050
+        bne     @loop
+        plx
+        ply
+        rts
+
+Bc1d:   lda     $d5e1,x
+        bne     @done
+        inc     $d5e1,x
+        tya
+        sec
+        sbc     #$10
+        tay
+        cpx     #$0060
+        beq     @six
+        cpx     #$0070
+        bne     @done
+        longa
+        lda     $d1df,x
+        clc
+        adc     #20
+        sta     $d1df,x
+        lda     $d1e1,x
+        sec
+        sbc     #10
+        bra     @set
+@six:   longa
+        lda     $d1df,x
+        sec
+        sbc     #25
+        sta     $d1df,x
+        lda     $d1e1,x
+        sec
+        sbc     #5
+@set:   sta     $d1e1,x
+        shorta0
+        lda     #$19
+        sta     $d3de,x
+@done:  rts
+
+; prediction 8 ($1DB): the wind crosses the screen ($1E, $1F) with leaves
+; ($20, $21), up and down as it goes
+Bc1e:   jsr     ThreadNo
+        phx
+        ldx     $84
+        stz     $ce7b,x
+        stz     $cebb,x
+        lda     #$0f
+        sta     $cdfb,x
+        sta     $ce3b,x
+        lda     #$04
+        sta     $cefb,x
+        plx
+        jsr     SetOff
+        stz     $d1e3,x
+        rts
+
+Bc1f:   jsr     Drift
+        inc     $d5e1,x
+        lda     $d5e1,x
+        cmp     #$03
+        bcc     :+
+        stz     $d5e1,x
+        lda     $d1e3,x
+        eor     #$01
+        and     #$01
+        sta     $d1e3,x
+:       rts
+
+Drift:  jsr     ThreadNo
+        jsr     Round
+        jsr     Turn
+        lda     $87
+        sta     $d1dd,x
+        longa
+        lda     $d1df,x
+        clc
+        adc     #3
+        sta     $d1df,x
+        cmp     #$010e + 8
+        bcs     :+
+        dey3
+:       shorta0
+        rts
+
+Bc20:   jsr     ThreadNo
+        phx                             ; one note or two (as its start
+        ldx     $84                     ; function gives them)
+        lda     f:@notes,x
+        plx
+        sta     $d7de,x
+        stz     $7c
+        lda     $84
+        cmp     #$02
+        bcc     @first
+        c1call  _c1fc96
+        sta     $7c
+@first: c1call  _c1fc96
+@mod:   cmp     #$03
+        bcc     @rest
+        sbc     #$03
+        bra     @mod
+@rest:  adc     #$08                    ; + 3 x thread + 8
+        adc     $84
+        adc     $84
+        adc     $84
+        sta     $7e
+        c1call  _c1fc96
+        and     #$07
+        clc
+        adc     #$04
+        sta     $7f
+        lda     $7c
+        clc
+        adc     #$40
+        jsr     SetArc
+        phx
+        ldx     $84
+        lda     $7c
+        sta     $cebb,x
+        plx
+        jsr     SetOff
+        stz     $d1e3,x
+        c1call  _c1fc96
+        and     #$07
+        sta     $d1dc,x
+        rts
+
+@notes: .byte   12,12,13,13,13,12,12,12
+
+Bc21:   jmp     Drift
+
+; the shake (command $81) off and on, the wave (command $84)
+Bc38:   lda     #$00
+        bra     Shake
+Bc39:   lda     #$06
+Shake:  sta     $7e
+        jsr     ThreadNo
+        lda     $84
+        and     #$07
+        c1call  _c17b43
+        rts
+
+Bc3a:   iny
+        lda     [$70],y
+        sta     $7e
+        jsr     ThreadNo
+        lda     $84
+        and     #$07
+        c1call  _c17a93
         rts
 
 Bc33:   longa

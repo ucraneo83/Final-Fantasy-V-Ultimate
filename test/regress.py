@@ -224,6 +224,34 @@ CASES += [
          env=dict(_DARK, SEQ=seq(_WALK, "640:a,720:down,760:a,820:a")),
          shots=[960, 1040, 1125], check=None),
 ]
+# Advance's effects for its commands ($FC $0B in the queue): the clock, the
+# cannon and its shot, the blade, Combine with two kinds of ammo; Predict
+# and Finisher act after their delay (the others attack meanwhile: Wait mode
+# stops the time in their menus)
+def _command(name, cmd, keys, shots, items=""):
+    return dict(name=name, state="w3_world", end=max(shots) + 5, check=None, shots=shots,
+                env=dict(_FIGHT, POKE=f"20:516={cmd}" + items, SEQ=seq(_WALK, keys)))
+
+
+CASES += [
+    _command("adv_condemn", "5d", "640:a,720:a,800:a", [930, 1000]),
+    _command("adv_open_fire", "5f", "640:a,720:a", [800, 850, 880]),
+    _command("adv_bladeblitz", "61", "640:a,720:a", [776, 782]),
+    _command("adv_combine", "60", "640:a,720:a,790:right,820:a,900:a", [1000, 1170],
+             ",20:640=79,20:641=fc,20:740=63,20:741=63"),
+    _command("adv_combine_blitz", "60", "640:a,720:a,790:right,820:a,900:a", [1080, 1100, 1225],
+             ",20:640=7b,20:641=f3,20:740=63,20:741=63"),
+    _command("adv_predict", "5e", ",".join(["640:a,720:a,800:a"] + [f"{f}:a" for f in range(900, 3300, 14)]),
+             [3400, 3420, 3500, 3540]),
+    _command("adv_finisher", "62", ",".join(["640:a,720:a"] + [f"{f}:a" for f in range(904, 3400, 14)]),
+             [2712, 2736, 2744, 2800], ",20:ff49=50"),        # (Gladiator level 5)
+]
+# a prediction comes true (its countdown set to 2, its kind by hand): the
+# lights, the comets (their own colours), the rocks (an effect with no picture
+# before them), the judgment and what heals after it, the bird and the rings
+CASES += [dict(name=f"adv_future_{k}", state="w3_world", end=max(sh) + 5, check=None, shots=sh,
+               env=dict(_FIGHT, POKE=f"640:ffa3=02,640:ffa4=00,640:ffab=0{k}", SEQ=seq(_WALK)))
+          for k, sh in ((0, [740, 770]), (3, [740, 800]), (4, [700, 850]), (5, [740, 830]), (9, [725, 860]))]
 # menu_main: just the main menu (the A on Item is a second picture)
 CASES = [c for c in CASES if c["name"] != "menu_main"] + [
     dict(name="menu_main", state="w3_world", end=200, env=dict(SEQ="30:x"),

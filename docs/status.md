@@ -2617,5 +2617,38 @@ scripts, routines and pictures, in the SNES's effect engine.
   attacker, two targets; cast from the menu; the frame's time (the top black
   band on every frame of Doomsday and Hellwind as in an SNES summon); the
   SNES's effects again in both games (210 of them, the same pictures). Tests `dark_arts`, `dark_arts_load`.
-- To do: Condemn ($1E1), Predict ($1F5, $1BE and its outcomes), Open Fire
-  ($1EE, $1EA), Bladeblitz ($1F4), Finisher, Combine ($1E4-$1EF, $1BB-$1BD).
+
+## Advance's battle effects: its new commands (2026-12-26, build 38)
+
+The rest of Advance's own effects, the same way.
+
+- **Which effect plays** was read from the callers of Advance's effect player
+  (0x8019CEC): Condemn $1E1; Predict $1F5, then $1BE; its outcomes, table
+  0x12CFA4 ($1D3-$1D6, $1FB, $1D8 and then $1D9, $1DA-$1DD); Open Fire by shot
+  ($1EC-$1EF, whose scripts go on to $1E8-$1EB); Bladeblitz $1F4, each hand;
+  Finisher by character, tables 0x12CFB8 and 0x12CFC2 (light $1F6-$1F9, blow
+  $1F0-$1F3, end $1FA); Combine by ammo ($1E4-$1E6, going on to $1BB-$1BD),
+  then by shot, table 0x12CEE4.
+- **The queue's command $FC $0B** (Advance's type $20): effect $1AF + n, with
+  the ones that follow (EffPlay_ext). UltSetEff puts it in the queue.
+- **Script command $BC n is 1-based** in Advance's table (0x8004D94 + 4n).
+  $17-$32 and $38-$3A are new here; $38/$39 are the SNES's shake ($81) and $3A
+  its wave ($84). $37 stops Advance's sound players: nothing to do here.
+- $87 $05 (a place on the enemies' side) is Advance's: the SNES has $00-$04,
+  and jumped into data.
+- **All of Advance's scripts ($106 on) draw with Advance's tiles**, also those
+  whose pictures the SNES has: their graphics numbers mean nothing there. An
+  effect with no picture has an empty sheet with one entry (the search needs
+  one).
+- Predict's wheel (104 x 104 pixels in three positions, 66 sprites and 256
+  tiles each) is made from a quarter (upright) and a half (turned; mirrored for
+  the third), each sprite in one palette: 45 sprites, 114 tiles.
+- The comets ($1D6) use Meteor's start function, which loads the damage
+  numbers' colours over the effect's and tints red: both kept from them
+  (EffMeteor_ext, EffTint_ext).
+- Left out: Finisher's dash.
+- Checked: each effect played and looked at; the six commands from the battle
+  menu and the ten predictions through their countdown; back attacks; the
+  SNES's 210 effects again (the same pictures as the original's). Tests
+  `adv_*` (12), which fail on build 37. Not set beside Advance's: an effect
+  on four targets (the bird of Pestilence shows once for each).

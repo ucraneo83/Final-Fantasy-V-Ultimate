@@ -44,6 +44,9 @@ SOURCE
   in the repository.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  38  B0691903  2026-12-26  Condemn, Predict and what it brings, Open Fire,
+                            Bladeblitz, Finisher and Combine with Advance's
+                            own effects and sounds.
   37  4BDF5548  2026-12-26  Dark Arts with Advance's own effects and sounds, and
                             the caster's (they showed nothing before).
   36  1400C658  2026-12-23  Status: A shows a second page (what is equipped),

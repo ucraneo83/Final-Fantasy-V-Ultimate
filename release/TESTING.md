@@ -1,12 +1,12 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `ff5-ult.sfc`, CRC32 **4BDF5548** (2026-12-26). Built from the
+ROM `ff5-ult.sfc`, CRC32 **B0691903** (2026-12-26). Built from the
 repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
 ## Checked by script (Mesen core, headless)
 
-- **Regression suite** (40 cases): the opening from the meteor (Boko, the
+- **Regression suite** (52 cases): the opening from the meteor (Boko, the
   goblin battle, name entry, Lenna joins, dialogue portraits); random
   battles in a dungeon and on the world map with the field checked after
   each; battle timing (no lost key presses); every field menu (Job,
@@ -93,10 +93,9 @@ A screenshot or a save helps most.
 
 ## Known gaps
 
-- **Advance's own effects for its new commands are missing** (Dark Arts have
-  theirs since build 37). Condemn, Predict and Combine play an effect of the
-  SNES game instead; Open Fire, Bladeblitz and Finisher show a plain attack.
-  What they do is right.
+- **Finisher without the dash.** Advance's character runs to the enemy
+  between the light and the blow; here the light and the blow play from
+  where he stands. (Advance's own effects are all in since build 38.)
 - Menus: the main menu does not show the place's name (Advance does); the
   save screen shows the four files at once (Advance: one a page).
 - In the ending's character scenes Advance's four jobs open with the

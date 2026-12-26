@@ -27167,11 +27167,19 @@ CmdOpenFire:
         sta f:ULT_SHOT
         lda #$5f                        ; name: Open Fire
         c2call GFXCmdAttackNameA
-        lda #$01                        ; animation: Advance's $50 in P3c
+        lda #$01
         c2call GFXCmdAbilityAnim
+        lda f:ULT_SHOT                  ; Advance's: the cannon and its shot
+        tax8
+        lda f:ShotAnim,X
+        jsr UltSetEff
         c2call MagicAtkTypeSingleTarget
         c2call FinishCommand
         jml GFXCmdDamageNumbers
+
+; the cannon's effects $1EC-$1EF by shot (Advance 0x12CE84, 0x12CE54 + 6)
+ShotAnim:
+        .byte   $3d,$3d,$3d,$3d,$3e,$3e,$3e,$3e,$3e,$3e,$3f,$3f,$3f,$3f,$40,$40
 
 ; [ attack type $84: cannon shot, Advance 0x05BA1C ]
 ; shot = CannonShots[CannonIndex[ULT_SHOT]] (12 bytes: status 1-4, power,
@@ -27349,9 +27357,9 @@ BladeblitzHand:
         stz GFXQueue::Flag,X
         lda #$FC
         sta GFXQueue::Cmd,X
-        lda #$01
+        lda #$0b
         sta GFXQueue::Type,X
-        lda #$04                        ; fight animation (Advance's $52 in P3c)
+        lda #<($1f4 - $1af)             ; Advance's: a blade across them all
         sta GFXQueue::Data1,X
         pla
         sta GFXQueue::Data2,X           ; hand
@@ -27418,8 +27426,14 @@ CmdFinisher:
         c2call BuildTargetBitmask
         lda #$62                        ; name: Finisher
         c2call GFXCmdAttackNameA
-        lda #$01                        ; animation: Advance's $53 in P3c
+        lda #$01
         c2call GFXCmdAbilityAnim
+        ldx AttackerOffset              ; Advance's: each character's colour
+        lda CharStruct::CharRow,X
+        and #$07
+        tax8
+        lda f:FinisherAnim,X
+        jsr UltSetEff
         c2call MagicAtkTypeSingleTarget
         c2call FinishCommand
         jml GFXCmdDamageNumbers
@@ -27437,6 +27451,11 @@ CmdFinisher:
         lda #$70                        ; "Attempt failed..."
         sta MessageBoxes,X
         jml GFXCmdMessage
+
+; the light before it, $1F6-$1F9: Bartz, Lenna, Galuf, Faris, Krile
+; (Advance 0x12CFB8)
+FinisherAnim:
+        .byte   $47,$48,$4a,$49,$4a,$4a,$4a,$4a
 
 ; [ attack type $81: Finisher, Advance 0x05B850 ]
 ; 9999 damage of the Gladiator's element (Bartz wind, Lenna water, Galuf
@@ -28164,6 +28183,7 @@ CmdCombine:
         adc f:CombineIndex3,X           ; (x * 2 + x)
         clc
         adc $10
+        sta f:PO_TMP                    ; (0-47)
         adc #$6b
         sta TempSpell
         stz TempAttachedSpell
@@ -28171,21 +28191,18 @@ CmdCombine:
         lda #$01
         sta TempIsEffect
         c2call CastSpell
-        lda f:PO_TMP                    ; a SNES spell's animation by item
-        tax8                            ; (Advance's own ones are not a
-        lda f:CombineAnim,X             ; SNES-style table)
-        jsr UltSetAnim
+        lda f:PO_TMP                    ; animation: Advance's gun for the
+        xba                             ; ammo, then the shot's effect
+        lda f:PO_TMP
+:       cmp #3
+        bcc :+
+        sbc #3
+        bra :-
+:       clc
+        adc #<($1e4 - $1af)
+        jsr UltSetEff
         jml BtlRts
 @fail:  jml CmdNotYet                   ; no shot: nothing happens
-
-; animation (spell id, $FC $07) by Combine item: Flame Scroll Firaga, Water
-; Scroll Aqua Breath, Lightning Scroll Thundaga, Ash Bio, Shuriken Comet,
-; Fuma Shuriken Death, Turtle Shell Slowga, Dragon Fang Flame Thrower, Dark
-; Matter Confuse, Goliath Tonic Gravity, Power Drink Berserk, Iron Draft
-; Break, Speed Shake Banish, Hero Cocktail Curaga, Gold Needle 1000
-; Needles, Mallet Mini
-CombineAnim:
-        .byte   $30,$84,$32,$2f,$3f,$34,$40,$92,$1a,$3c,$20,$2e,$47,$1e,$9d,$17
 
 ; [ CastSpell's message: AttackMessageTbl[TempSpell], none for Advance's
 ;   special abilities ($69 and up, TempIsEffect) ]
@@ -28539,8 +28556,8 @@ CmdCondemn:
         lda #$01
         sta TempIsEffect
         c2call CastSpell
-        lda #$82                        ; animation: the blue magic Doom's
-        jsr UltSetAnim
+        lda #<($1e1 - $1af)             ; animation: Advance's clock
+        jsr UltSetEff
         jml BtlRts
 
 ; [ attack type $83: Condemn, Advance 0x05B8DC ]
@@ -28796,8 +28813,8 @@ CmdPredict:
         lda #$01
         sta TempIsEffect
         c2call CastSpell
-        lda #$13                        ; animation: Libra's
-        jsr UltSetAnim
+        lda #<($1f5 - $1af)             ; animation: Advance's stars and wheel
+        jsr UltSetEff
         jml BtlRts
 
 ; [ attack type $82: Predict's rank, Advance 0x05CE30: the countdown
@@ -28922,9 +28939,8 @@ PredictEnd:
 @ret:   rts
 ; 1: enemies, 2: party
 @side:  .byte   1,3,3,3,3,3,2,2,3,2
-; SNES spell animations for Advance's own: Holy, Aqua Breath, Firaga,
-; Meteor, Gravity, Holy, White Wind, Regen, Aeroga, Bio
-@anim:  .byte   $33,$84,$30,$45,$3c,$33,$9e,$38,$91,$2f
+; Advance's effects - $1AF (its table 0x12CFA4)
+@anim:  .byte   $24,$25,$26,$27,$4c,$29,$2b,$2c,$2d,$2e
 
 ; [ attack type $86 (Ultimate): Predict's outcome on a target, Advance
 ;   0x0590BC ]
@@ -29233,6 +29249,42 @@ UltMonsterBits:
         sta f:UTA_MT
         rts
 
+; [ the last command or special ability animation queued ($FC $01, $02)
+;   becomes one of Advance's own effects ($FC $0B): $1AF + A, for the shots B ]
+UltSetEff:
+        pha
+        ldx #0
+        ldy #$ffff
+@l:     lda GFXQueue::Flag,X
+        cmp #$ff
+        beq @e
+        lda GFXQueue::Cmd,X
+        cmp #$fc
+        bne :+
+        lda GFXQueue::Type,X
+        beq :+
+        cmp #$03
+        bcs :+
+        txy
+:       inx
+        inx
+        inx
+        inx
+        inx
+        cpx #$0200
+        bcc @l
+@e:     pla
+        cpy #$ffff
+        beq :+
+        tyx
+        sta GFXQueue::Data1,X
+        xba
+        sta GFXQueue::Data2,X
+        lda #$0b
+        sta GFXQueue::Type,X
+:       tdc                             ; (B clear again)
+        rts
+
 ; [ the last special ability animation queued ($FC $02) becomes a spell
 ;   animation without the caster ($FC $07, A), as Advance's own ]
 UltSetAnim:
@@ -29341,7 +29393,18 @@ UltTimerAction:
 :       lda f:UTA_TYPE
         sta AtkType,X
         lda f:UTA_ANIM
+        pha
+        lda f:UTA_TYPE
+        cmp #$86                        ; a prediction: Advance's effect
+        beq :+
+        pla
         jsr UltSetAnim
+        bra :++
+:       lda #0
+        xba
+        pla
+        jsr UltSetEff
+:
         c2call ProcessCommands
         lda #$0a                        ; C1: execute graphics script
         c2call CallC1

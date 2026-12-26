@@ -59,6 +59,9 @@ SpellListFlags = $2f3c
 .import BtlLabelTiles
 .export _c119ea
 .import GradBtlInit_ext, GradBtlNmi_ext, BtlNmiFast_ext, BtlGauge_ext
+.import EffPlay_ext, EffTint_ext, EffMeteor_ext
+.export _c1014c
+.export _c19d93, _c1b69c, _c17b43, _c17a93
 .import EffRun_ext, EffLoad_ext, EffStart_ext, EffCast_ext, EffBC_ext, EffDraw_ext, EffSize_ext
 .import AttackAnimPropU
 .export C1Rtl_u, _c1fd27, _c1c099, _c1bdbf, _c1e45b, _c10996, _c109b9
@@ -19563,6 +19566,9 @@ _c18b69:
 _c18b7d:
         .addr   _c1b677,_c18d5f,_c18cf1,_c18cf1,_c18be4,_c18c37,_c101fe,_c1b68c
         .addr   _c18ba9,_c18baa,_c18b93
+.if ULTIMATE
+        .addr   _c1UltPlay              ; $0b: Advance's (its type $20)
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -25856,6 +25862,11 @@ _c1UltBC:
 
 C1Rtl_u:
         rtl
+
+; [ graphics command $0b ]
+_c1UltPlay:
+        jsl     EffPlay_ext
+        rts
 .else
         .addr   _c1b8b9
 .endif
@@ -26442,7 +26453,11 @@ _c1bcdb:
 
 _c1bcde:
         jsr     _c1bd5f
+.if ULTIMATE
+        jsl     EffMeteor_ext           ; (Advance's keep their colours)
+.else
         jsr     _c1014c
+.endif
         ldx     $e9
         stx     $70
         clr_axy
@@ -26469,9 +26484,13 @@ _c1bcde:
         bne     @bceb
         jsr     _c18d3b
         beq     @bd22
+.if ULTIMATE
+        jsl     EffTint_ext             ; (darker for Advance's comets)
+.else
         lda     #$ef
         sta     $7e
         clr_a
+.endif
         jsr     _c17b02
 @bd22:  rts
 
@@ -32160,6 +32179,9 @@ _c1e64f:
 
 _c1e665:
         .addr   _c1e6d5,_c1e699,_c1e6a6,_c1e66f,_c1e67c
+.if ULTIMATE
+        .addr   _c1e6b1                 ; $05: Advance's (the enemies' side)
+.endif
 
 ; ---------------------------------------------------------------------------
 

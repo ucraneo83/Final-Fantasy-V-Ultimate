@@ -27,7 +27,7 @@ import sys
 
 REC, SCR, FRM, TIL, PAL = 0x118858, 0x1122A4, 0x115630, 0x11795C, 0x1186D4
 NEW = 0x106                             # first script of Advance's own
-NSCR, NREC, OLDREC = 0x187, 0x1FD, 0x1AF
+NSCR, NREC, OLDREC = 0x187, 0x1FE, 0x1AF
 DX, DY = 8, 40                          # a place on Advance's screen on the SNES's
 UNIT, UNITS = 32, 4
 MAXSPR = 52
@@ -39,6 +39,7 @@ SIZES = {(0, 0): (1, 1), (0, 1): (2, 2), (0, 2): (4, 4), (0, 3): (8, 8),
          (1, 0): (2, 1), (1, 1): (4, 1), (1, 2): (4, 2), (1, 3): (8, 4),
          (2, 0): (1, 2), (2, 1): (1, 4), (2, 2): (2, 4), (2, 3): (4, 8)}
 # script commands: how many bytes follow (the others: none)
+SHOTS = 0x12CEE4
 PARAMS = {0x80: 1, 0x82: 1, 0x83: 1, 0x84: 1, 0x85: 1, 0x86: 1, 0x87: 1, 0x88: 1, 0x8B: 1,
           0xA4: 1, 0xAE: 2, 0xB1: 1, 0xB2: 1, 0xB3: 1, 0xB4: 1, 0xBC: 1, 0xC3: 1,
           0xC5: 2, 0xC8: 1, 0xCA: 1, 0xD0: 1, 0xD2: 1, 0xD7: 1, 0xD8: 1, 0xEA: 1,
@@ -215,6 +216,40 @@ def cover(c):
     return out
 
 
+def halved(c, how, pal):
+    """a round picture (its middle between pixels -1 and 0) from a part of it,
+    so that its sprites share tiles: "quarter" (the lower right one, mirrored),
+    "half" (the lower one, turned) or "mirror" (that half the other way); each
+    sprite in one palette (the nearest colours for the other's)"""
+    rgb = [(v & 31, v >> 5 & 31, v >> 10 & 31) for v in pal]
+
+    def at(x, y):
+        if how == "quarter":
+            return c.get((max(x, -1 - x), max(y, -1 - y)))
+        if how == "mirror":
+            x = -1 - x
+        return c.get((x, y) if y >= 0 else (-1 - x, -1 - y))
+    out = []
+    for by in range(-56, 56, 16):
+        for bx in range(-56, 56, 16):
+            t = [[at(bx + x, by + y) for x in range(16)] for y in range(16)]
+            n = [sum(v is not None and v[1] == p for r in t for v in r) for p in (0, 1)]
+            if n == [0, 0]:
+                continue
+            p = int(n[1] > n[0])
+
+            def colour(v):
+                if v is None or v[1] == p:
+                    return v[0] if v else 0
+                w = rgb[16 * v[1] + v[0]]
+                return min(range(1, 16), key=lambda i: sum((a - b) ** 2 for a, b in zip(rgb[16 * p + i], w)))
+            t = [[colour(v) for v in r] for r in t]
+            q = tuple(bytes(t[8 * b + y][8 * a + x] | t[8 * b + y][8 * a + x + 1] << 4
+                            for y in range(8) for x in range(0, 8, 2)) for b in (0, 1) for a in (0, 1))
+            out.append((bx, by, q, p))
+    return out
+
+
 def turned(q, h, v):
     if len(q) == 1:
         return (flip(q[0], h, v),)
@@ -373,9 +408,11 @@ def main():
     for r in list(range(0xF3, 0x100)) + list(range(OLDREC, NREC)):
         x = g[REC + 8 * r:REC + 8 * r + 6]
         s = x[2] | x[3] << 8
-        gfx = 0xA0 if s >= NEW and sheets.get(s, {}).get("frames") else x[0]
+        gfx = 0xA0 if s >= NEW and "frames" in sheets.get(s, {}) else x[0]
         rec[5 * r:5 * r + 5] = bytes((gfx, x[1] & 0x7F | (s >> 8) << 7, s & 255, x[4], x[5]))
     L += ['.segment "eff_data"', "", "AttackAnimPropU:"] + byte(rec, 5) + [""]
+    L += ["EffShots:                               ; Combine's 48 shots: their effects"]
+    L += ["        .word   " + ",".join("$%03x" % v for v in struct.unpack_from("<48H", g, SHOTS))]
     L += ["EffPals:"]
     for n in range(97):
         c = colours(n)
@@ -386,7 +423,7 @@ def main():
     frames, sets_, heads, report = bytearray(2), [], {}, []
     for s, e in sorted(sheets.items()):
         fr = [int(k, 16) for k in e.get("frames", [])]
-        if not fr:
+        if "frames" not in e:           # (an empty list: nothing is drawn)
             continue
         T, pal = tiles_of(s), colours(g[REC + 8 * int(e["record"], 16) + 1] & 0x7F)
         pics = {}
@@ -395,6 +432,8 @@ def main():
             if len(a) > e.get("sprites", MAXSPR):
                 a = cover(pixels(k, T))
             pics[k] = a
+        for k, (o, how) in e.get("round", {}).items():
+            pics[int(k, 16)] = halved(pixels(int(o, 16), T), how, pal)
         pics = {k: v for k, v in pics.items() if v}
         for q in e.get("squeeze", []):
             part = {k: v for k, v in pics.items() if k in {int(i, 16) for i in q["frames"]}}
@@ -442,6 +481,9 @@ def main():
             rr.append((r[0], len(r), len(frames)))
             for k in r:
                 frames += struct.pack("<H", ptrs.get(k, 0))
+        if not rr:                      # (the search needs one: an empty picture)
+            rr = [(0x7FFF, 1, len(frames))]
+            frames += struct.pack("<H", 0)
         heads[s] = (first, base, rr)
         report.append("%03x: %d pictures, %d sets (%s units)%s" % (
             s, len(pics), len(groups), "+".join(str(t[2]) for t in sets_[base:]), ", loaded first" if first else ""))
