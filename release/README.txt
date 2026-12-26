@@ -39,11 +39,13 @@ NOTES
     same sources.
 
 SOURCE
-  Private repository Final-Fantasy-V-Ultimate. Built with make from your own
+  Public repository Final-Fantasy-V-Ultimate on GitHub. Built with make from your own
   ROMs (the Japanese 1.0 SNES ROM and the US GBA ROM); nothing from them is
   in the repository.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
+  37  4BDF5548  2026-12-26  Dark Arts with Advance's own effects and sounds, and
+                            the caster's (they showed nothing before).
   36  1400C658  2026-12-23  Status: A shows a second page (what is equipped),
                             with Advance's A "More"; its B "Back" on Equip.
   35  6990D6C0  2026-12-23  L and R change the character on Job and Ability

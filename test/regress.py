@@ -212,6 +212,18 @@ CASES += [
 CASES.append(dict(name="magic_whom", state="w3_world", end=510,
                   env=dict(SEQ="30:x,80:down,110:a,130:down,145:down,165:a,250:a,310:a,390:a,450:b"),
                   shots=[380, 500], check=None))
+# Advance's own effects (ex/effect_u.asm), cast from the Dark Arts list: Dark
+# Haze (the caster's sparks, eight pieces, all loaded first) and Deep Freeze
+# (tiles that are loaded while it plays); afterwards the battle as before
+_DARK = dict(_FIGHT, POKE="20:516=5b,20:ff62=ff,20:ff63=03,20:50a=e7,20:50b=03,20:50c=e7,20:50d=03")
+CASES += [
+    dict(name="dark_arts", state="w3_world", end=1090,
+         env=dict(_DARK, SEQ=seq(_WALK, "640:a,720:right,760:a,820:a")),
+         shots=[900, 980, 1085], check=None),
+    dict(name="dark_arts_load", state="w3_world", end=1130,
+         env=dict(_DARK, SEQ=seq(_WALK, "640:a,720:down,760:a,820:a")),
+         shots=[960, 1040, 1125], check=None),
+]
 # menu_main: just the main menu (the A on Item is a second picture)
 CASES = [c for c in CASES if c["name"] != "menu_main"] + [
     dict(name="menu_main", state="w3_world", end=200, env=dict(SEQ="30:x"),

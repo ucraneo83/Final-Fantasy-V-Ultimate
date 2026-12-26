@@ -1299,3 +1299,7 @@ UltJobAbilityCount      := UltJobs::JobAbilityCount
 ; full names of every list and short -> full names (tools/gba_names.py)
 .segment "ex_names"
 .include "names_en.asm"
+
+; ---------------------------------------------------------------------------
+
+.include "effect_u.asm"                 ; advance's battle effects

@@ -66,6 +66,10 @@ addressing; $31:6400 + slot x $400: each slot's copy (load/save copy it).
 | $31:7B06 | 2 | scratch |
 | $31:7B10 | 20 | the load screen's Extra (ex/extra.asm): work variables; the first word (in Extra) cleared at power on |
 
+$31:7C00-$7C3F: Advance's battle effects (ex/effect_u.asm), each thread's last
+picture; and in work RAM $7E:7D09-$7D28, the entries of sprites 0-7 in the
+effects' oam copy, which the game never uses. Neither is saved data.
+
 ### SRAM banks $32-$34 (2026-12-10)
 
 SRAM is 64 KB. While a battle runs, banks $32-$34 ($6000-$7FFF each, the last

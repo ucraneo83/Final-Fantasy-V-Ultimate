@@ -59,6 +59,12 @@ SpellListFlags = $2f3c
 .import BtlLabelTiles
 .export _c119ea
 .import GradBtlInit_ext, GradBtlNmi_ext, BtlNmiFast_ext, BtlGauge_ext
+.import EffRun_ext, EffLoad_ext, EffStart_ext, EffCast_ext, EffBC_ext, EffDraw_ext, EffSize_ext
+.import AttackAnimPropU
+.export C1Rtl_u, _c1fd27, _c1c099, _c1bdbf, _c1e45b, _c10996, _c109b9
+.export _c1e058, _c1e0bc, _c1fbd9, _c1c409, _c102f2, _c1fc96
+.export _c1df09, _c11aa6, _c1ded1
+AttackAnimProp := AttackAnimPropU       ; (the SNES's records, then Advance's)
 SchoolProp := SchoolPropU
 .import BattleMsgEnPtrs, BattleDlgEnPtrs
 .import ProphecyEn
@@ -68,6 +74,9 @@ BTLNAME_JOB     = 2
 BTLNAME_CMD     = 3
 BTLNAME_SPECIAL = 4
 BTLNAME_MSPEC   = 5
+.endif
+.if !ULTIMATE
+AttackAnimProp := _d838ec
 .endif
 .import TheEndGfx
 .import TheEndCheck_ext
@@ -14196,6 +14205,9 @@ _c16486:
         mvn     #$7e,#$00
         shorta0
         plb
+.if ULTIMATE
+        jsl     EffSize_ext
+.endif
         rts
 
 ; ---------------------------------------------------------------------------
@@ -14388,7 +14400,15 @@ _c165d7:
         ply
         bra     @6603
 @6600:  jsr     _c1697d
-@6603:  lda     $d1e3,y     ; frame offset ???
+@6603:
+.if ULTIMATE
+        lda     $7d09                   ; EF_ON: pictures of Advance's
+        beq     :+
+        jsl     EffDraw_ext
+        rts
+:
+.endif
+        lda     $d1e3,y     ; frame offset ???
         longa
         clc
         adc     $d1da,y     ; frame index
@@ -23658,20 +23678,20 @@ _c1a847:
         stx     $80
         jsr     _c1fe67       ; ++$82 = +$7e * +$80
         ldx     $82
-        lda     f:_d838ec,x   ; graphics type
+        lda     f:AttackAnimProp,x   ; graphics type
 
 ; type 0: spell 1
         and     #$e0
         bne     @a866
         and     #$1f
-        lda     f:_d838ec,x   ; graphics index
+        lda     f:AttackAnimProp,x   ; graphics index
         jsr     _c1aabe       ; load spell 1 graphics
         bra     @a8ba
 
 ; type 1: spell 2
 @a866:  cmp     #$20
         bne     @a875
-        lda     f:_d838ec,x
+        lda     f:AttackAnimProp,x
         and     #$1f
         jsr     _c1aace       ; load spell 2 graphics
         bra     @a8ba
@@ -23679,7 +23699,7 @@ _c1a847:
 ; type 2: spell 3
 @a875:  cmp     #$40
         bne     @a884
-        lda     f:_d838ec,x
+        lda     f:AttackAnimProp,x
         and     #$1f
         jsr     _c1aade       ; load spell 3 graphics
         bra     @a8ba
@@ -23687,7 +23707,7 @@ _c1a847:
 ; type 3: weapon hit
 @a884:  cmp     #$60
         bne     @a893
-        lda     f:_d838ec,x
+        lda     f:AttackAnimProp,x
         and     #$1f
         jsr     _c1aa9e       ; load weapon hit graphics
         bra     @a8ba
@@ -23695,37 +23715,40 @@ _c1a847:
 ; type 4: animals
 @a893:  cmp     #$80
         bne     @a8ba
-        lda     f:_d838ec,x
+        lda     f:AttackAnimProp,x
         and     #$1f
         jsr     _c1aaee       ; load animals graphics
-        lda     f:_d838ec+1,x   ; palette index
+        lda     f:AttackAnimProp+1,x   ; palette index
         and     #$7f
         ldy     #$0140
         jsr     _c1aa3e       ; load attack palette (16-colors)
-        lda     f:_d838ec+1,x   ; palette index
+        lda     f:AttackAnimProp+1,x   ; palette index
         and     #$7f
         ldy     #$0160
         jsr     _c1aa3e       ; load attack palette (16-colors)
         bra     @a8d2
 
 ; type 5, 6, 7: no graphics
-@a8ba:  lda     f:_d838ec+1,x   ; palette index
+@a8ba:  lda     f:AttackAnimProp+1,x   ; palette index
         and     #$7f
         ldy     #$0140
         jsr     _c1aa1d       ; load attack palette (8-colors)
-        lda     f:_d838ec+1,x   ; palette index
+        lda     f:AttackAnimProp+1,x   ; palette index
         and     #$7f
         ldy     #$0160
         jsr     _c1aa1d       ; load attack palette (8-colors)
-@a8d2:  lda     f:_d838ec+2,x   ; script
+@a8d2:  lda     f:AttackAnimProp+2,x   ; script
         sta     $f586
-        lda     f:_d838ec+1,x   ; msb of byte 1
+        lda     f:AttackAnimProp+1,x   ; msb of byte 1
         lsr7
         sta     $f587
-        lda     f:_d838ec+3,x   ; init function
+        lda     f:AttackAnimProp+3,x   ; init function
         sta     $f582
-        lda     f:_d838ec+4,x   ; sound effect
+        lda     f:AttackAnimProp+4,x   ; sound effect
         sta     $f583
+.if ULTIMATE
+        jsl     EffLoad_ext             ; Advance's: colours, pictures (ex/effect_u.asm)
+.endif
         stz     $db3c
         stz     $db3d
         rts
@@ -25479,6 +25502,14 @@ _c1b536:
         bcc     @b573
         cmp     #$a2
         bcc     @b574
+.if ULTIMATE
+        cmp     #$f3
+        bcc     @b573
+        cmp     #$fd
+        bcs     @b573
+        ldx     #$01bf
+        bra     _c1b58b
+.endif
 @b573:  rts
 @b574:  cmp     #$73
         beq     @b57d
@@ -25547,7 +25578,11 @@ _c1b58b:
         tay
         cmp     #$80
         bne     @b5f1
-@b602:  jsr     _c1e810
+@b602:
+.if ULTIMATE
+        jsl     EffCast_ext
+.endif
+        jsr     _c1e810
         jsr     _c1e81e
         inc     $d110
 @b60b:  lda     #$01
@@ -25708,7 +25743,12 @@ _c1b746:
         .addr   _c1e92c,_c1e92c,_c1e92c,_c1d2d0,_c1e82f,_c1e92c,_c1e92c,_c1e82f ; $20
         .addr   _c1e82f,_c1e82f,_c1e82f,_c1e82f,_c1e92c,_c1e92c,_c1e82f,_c1e82f
         .addr   _c1e92c,_c1e82f,_c1e82f,_c1e82f,_c1e82f,_c1e82f,_c1e82f,_c1e92c ; $30
+.if ULTIMATE                            ; ($3a-$3f: Advance's)
+        .addr   _c1e82f,_c1b745,_c1UltRun,_c1e82f,_c1UltRun,_c1UltRun
+        .addr   _c1UltRun,_c1e82f
+.else
         .addr   _c1e82f,_c1b745,_c1b745
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -25794,7 +25834,31 @@ _c1b847:
         .addr   _c1bbb8,_c1bb8e,_c1bb59,_c1d2d0,_c1bb2b,_c1baf6,_c1ba65,_c1ba3d ; $20
         .addr   _c1ba22,_c1ba12,_c1b846,_c1b846,_c1b9f6,_c1b9cb,_c1b9af,_c1b961
         .addr   _c1b9f0,_c1b989,_c1bfcb,_c1bfe1,_c1c019,_c1bff7,_c1c008,_c1b8bc ; $30
+.if ULTIMATE
+        .addr   _c1b8b9,_c1b846         ; $38 ($3a-$3f: Advance's)
+        .addr   _c1UltStart,_c1UltStart,_c1UltStart
+        .addr   _c1UltStart,_c1UltStart,_c1UltStart
+
+_c1UltStart:
+        jsl     EffStart_ext            ; ex/effect_u.asm
+        rts
+
+; [ 32 threads, all of them each frame ]
+_c1UltRun:
+        jsr     _c1e908
+        jsl     EffRun_ext
+        jmp     _e97b
+
+; [ script command $bc ]
+_c1UltBC:
+        jsl     EffBC_ext
+        rts
+
+C1Rtl_u:
+        rtl
+.else
         .addr   _c1b8b9
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -27488,7 +27552,11 @@ _c1c512:
         .addr   _c1e326,_c1e51b,_c1fc64,_c1fc6d,_c1e096,_c1e3ec,_c1e086,_c1e3a4 ; $a0
         .addr   _c1e4de,_c1e058,_c1e022,_c1dfe0,_c1e203,_c1e184,_c1de8d,_c1de62
         .addr   _c1de08,_c1dd98,_c1ddb4,_c1ddd0,_c1ddec,_c1de3b,_c1dd48,_c1dd72 ; $b0
+.if ULTIMATE
+        .addr   _c1dcdf,_c1dd15,_c1dca7,_c1dc74,_c1UltBC,_c1dc4d,_c1dc3b,_c1e372
+.else
         .addr   _c1dcdf,_c1dd15,_c1dca7,_c1dc74,_c1d2d0,_c1dc4d,_c1dc3b,_c1e372
+.endif
         .addr   _c1dbf0,_c1dbd6,_c1dbe3,_c1dba9,_c1d2d0,_c1db9c,_c1e340,_c1e551 ; $c0
         .addr   _c1db7d,_c1db8d,_c1db54,_c1db67,_c1db2b,_c1dae4,_c1da59,_c1dac2
         .addr   _c1da2c,_c1da04,_c1d9ed,_c1d9b5,_c1d99a,_c1d990,_c1d903,_c1d8bf ; $d0
@@ -37552,12 +37620,24 @@ _d97d2d:
         .byte   $07,$07,$07,$07,$08
 
 ; d9/7d42: pointers to attack animation scripts (+$D90000)
+.if ULTIMATE
+.pushseg
+.segment "eff_scripts"                  ; the SNES's scripts, then Advance's
+AttackAnimScriptPtrs:
+        ptr_tbl AttackAnimScript
+        .include "eff_script_ptrs.inc"  ; tools/gba_effects.py
+AttackAnimScript:
+        .incbin "attack_anim_script.dat"
+        .include "eff_scripts.inc"
+.popseg
+.else
 AttackAnimScriptPtrs:
         ptr_tbl AttackAnimScript
 
 ; d9/7f4e: attack animation scripts (262 items, variable size)
 AttackAnimScript:
         .incbin "attack_anim_script.dat"
+.endif
 
 ; d9/9655: attack animation target palettes (16 * 32 bytes)
 AttackTargetPal:

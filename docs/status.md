@@ -2584,3 +2584,38 @@ Asked by the user ("did you check all new sprites and spell effects?").
   $106-$17F and mostly new graphics. The SNES's scripts are in Advance byte
   for byte, in the same format (around 0x1137xx), so the new ones can be
   ported as scripts. The loader takes the id in r0 at 0x08004348.
+
+## Advance's battle effects: the Dark Arts (2026-12-26, build 37)
+
+Asked by the user after the check above ("Go"). Not imitations: Advance's
+scripts, routines and pictures, in the SNES's effect engine.
+
+- **What Advance added** to the engine (its code keeps the SNES's order and
+  variables, so each routine has its place): scripts $106-$186; the script
+  command $BC n (58 small routines); start functions $3A-$3F; pictures made of
+  sprites placed one by one (449 past the SNES's 1397) with tiles of their own
+  for each script, up to 239; palettes of 32 colours. A script may go on past
+  $FF: $F6 $0F takes the party's attacks to that second half.
+- **tools/gba_effects.py** joins the SNES's records and scripts with
+  Advance's, and makes the pictures 8 x 8 and 16 x 16 sprites with their tiles
+  in sets. tools/gba_effects.json holds numbers measured in Advance: the
+  threads each start function leaves, the pictures an effect shows, and which
+  of them share a set. Places on Advance's screen are 8 to the right and 40
+  down on the SNES's.
+- **ex/effect_u.asm** has the routines. An effect's tiles have 128 places
+  ($7000-$77FF), four units; a set takes one or two (or all four, loaded
+  first) and is sent when a picture needs it, through the game's queue.
+- Limits: 52 sprites at once and 128 tiles. The pool (Evil Mist), the ice
+  (Deep Freeze) and the great pillar (Doomsday) have their nearest tiles
+  merged; the pillar loses its top while many crescents show.
+- Under the pool the monsters keep their priority when they change colour
+  ($BC $3B, not Advance's: the SNES's $EE takes it away).
+- The caster's sparks (record $1BF) play before $F3-$FC.
+- Checked: each thread's pictures and places against Advance's, step by step
+  (the same but for random places and the way back to the caster, which
+  depends on where he is); the party, an enemy and a back attack as the
+  attacker, two targets; cast from the menu; the frame's time (the top black
+  band on every frame of Doomsday and Hellwind as in an SNES summon); the
+  SNES's effects again in both games (210 of them, the same pictures). Tests `dark_arts`, `dark_arts_load`.
+- To do: Condemn ($1E1), Predict ($1F5, $1BE and its outcomes), Open Fire
+  ($1EE, $1EA), Bladeblitz ($1F4), Finisher, Combine ($1E4-$1EF, $1BB-$1BD).

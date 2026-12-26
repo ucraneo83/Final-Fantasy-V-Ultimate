@@ -182,6 +182,14 @@ $(GBA_BUILD)/battle_bg_u.dat $(GBA_BUILD)/battle_bg_u2.dat $(GBA_BUILD)/battle_b
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_battle_bg.py $(GBA_ROM) src/gfx/attack_pal/pal_0006.pal src/gfx/attack_pal/pal_0007.pal $(GBA_BUILD)
 
+# Advance's battle effects (tools/gba_effects.py, ex/effect_u.asm)
+EFF_FILES = $(GBA_BUILD)/eff_data.inc $(GBA_BUILD)/eff_scripts.inc $(GBA_BUILD)/eff_script_ptrs.inc
+$(OBJ_DIR)/ex-ult.o: src/ex/effect_u.asm
+$(OBJ_DIR)/btlgfx-ult.o $(OBJ_DIR)/ex-ult.o: $(EFF_FILES)
+$(EFF_FILES) &: $(GBA_ROM) src/btlgfx/btlgfx-main.asm tools/gba_effects.py tools/gba_effects.json
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_effects.py $(GBA_ROM) src/btlgfx/btlgfx-main.asm $(GBA_BUILD)
+
 # the field's yes/no window in English (tools/gba_yesno.py)
 $(OBJ_DIR)/gfx-ult.o: $(GBA_BUILD)/window_ult.4bpp
 $(GBA_BUILD)/window_ult.4bpp: $(GBA_ROM) src/gfx/window_jp.4bpp tools/gba_yesno.py tools/gba_font.py tools/ff5u_charmap.py

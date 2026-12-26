@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
 
-Build 36, `1400C658` (CRC32 of `rom/ff5-ult.sfc`; the number is in the title's
+Build 37, `4BDF5548` (CRC32 of `rom/ff5-ult.sfc`; the number is in the title's
 corner: BUILD in tools/gba_title.py, one more for every ROM handed out;
 the file is always `ff5-ult.sfc` and release/README.txt lists the builds), branch `ccr-33b53179-uxuwfv`.
 Built from your own ROMs (`vanilla/` Japanese 1.0, `vanilla_gba/ff5a.gba`):
@@ -23,7 +23,7 @@ Japanese ROM (C1BC267D).
 
 ## Checked on this build
 
-- Regression suite (test/regress.py): 38 cases (opening, battles, every
+- Regression suite (test/regress.py): 40 cases (opening, battles, every
   field menu, save, load, battle timing and speed, the airship's speed,
   leaving the Bestiary, Extra, Achievements and Window Color frame by frame,
   L and R in Equip, Magic and Status, the achievements' icons,
@@ -56,11 +56,10 @@ screenshot or a save next to it helps most.
   layouts, near Advance's, with its text and gradient.
 - In the ending's character scenes Advance's four jobs open with the
   Freelancer's animation (what Advance shows there is not known).
-- **Advance's own effects for its new magic and commands are missing.** Dark
-  Arts show no effect and play no sound (the name, then the damage).
-  Condemn, Predict and Combine play an effect of the SNES game instead of
-  Advance's; Open Fire, Bladeblitz and Finisher show a plain attack. What
-  they do is right.
+- **Advance's own effects for its new commands are missing** (Dark Arts have
+  theirs since build 37). Condemn, Predict and Combine play an effect of the
+  SNES game instead; Open Fire, Bladeblitz and Finisher show a plain attack.
+  What they do is right.
 - The Sealed Temple was tested event by event and exit by exit, not played
   in story order in one go.
 - "Greyed weapon icons" from an earlier play-test: the screen is not known
