@@ -24025,12 +24025,14 @@ EncounterCheck_ext:
         tax
         shorta
         lda     f:RNGTbl,x
-        pha                             ; random value of the tests (not in $0f:
-                                        ; the world map keeps its group there)
+        tay                             ; random value of the tests (not in $0f: the
+        nop                             ; world map keeps its group there; both callers
+                                        ; are done with y). The nops keep the code
         lda     #$a3
         jsr     PartyHasAbility
         bcc     @lure
-        lda     1,s
+        tya                             ; behind this routine where it was
+        nop
         and     #$7f
         bne     @none
         lda     $0e
@@ -24040,7 +24042,8 @@ EncounterCheck_ext:
 @lure:  lda     #$a5
         jsr     PartyHasAbility
         bcc     @roll
-        lda     1,s
+        tya
+        nop
 :       cmp     #5                      ; random mod 5
         bcc     :+
         sbc     #5
@@ -24049,8 +24052,7 @@ EncounterCheck_ext:
         bne     @roll
 @sure:  lda     #$ff
         sta     $0e
-@roll:  pla
-        inc     $4f                     ; _c0cc52
+@roll:  inc     $4f                     ; _c0cc52
         bne     :+
         lda     $0b60
         clc
@@ -24067,8 +24069,7 @@ EncounterCheck_ext:
         plx
         cmp     $0e                     ; carry set: no battle
         rtl
-@none:  pla
-        plx
+@none:  plx
         sec
         rtl
 

@@ -2787,9 +2787,13 @@ battle beside the Library of the Ancients, over a broken background.
 - `EncounterCheck_ext` (Advance's Lure and Read Ahead, since P3b, 2026-12-08)
   kept its random number in $0f. The world map's check has the terrain's offset
   into the battle groups there and uses it afterwards, so the group was a random
-  one, at odd offsets even no group at all. The number is on the stack now.
+  one, at odd offsets even no group at all. The number is in y now. The routine
+  is as long as before, so the ROM differs from build 44's in 10 bytes: those
+  six and the header's checksum.
   Dungeons do not use $0f and were right.
 - Battles forced in 8 places of World 1 with changing random seeds, compared
   with the original's tables: 176 of 176 right (build 44: 3 of 208).
+- 18 cases of the suite walk into a fight at a spot whose battle is another one
+  now; they are given the battle of before ($19f) and match their old pictures.
 - `world_encounter_0..3` in the suite; no other routine of ours in field-main.asm
   writes a variable that the code around it still needs.

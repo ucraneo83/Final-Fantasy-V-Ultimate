@@ -306,6 +306,13 @@ SAVE_CASES = [
 ]
 
 
+# the pictures of the cases that walk into a fight were made when that step gave
+# battle $19f (build 44 and before); they keep it, world_encounter_* look at the
+# choice itself
+for _c in CASES:
+    if _c["env"].get("FIELD") == _FIGHT["FIELD"] and _c["shots"]:
+        _c["env"] = dict(_c["env"], POKE=",".join(filter(None, [_c["env"].get("POKE"), "58:4f0=9f,58:4f1=01"])))
+
 # --- running ---------------------------------------------------------------
 
 def run_case(rom, states, out, c):
