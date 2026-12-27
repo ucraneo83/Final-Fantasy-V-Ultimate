@@ -60,6 +60,9 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  43  62D04C38  2026-12-27  In the opening the clouds pass over Bartz and Boko
+                            (they stayed solid), and Lenna lies under the
+                            sheet of her bed, from the scene's first frame.
   42  6CC651B7  2026-12-27  Advance's own opening before the title: Square Enix
                             presents, the crystals, seven scenes, the meteor;
                             the ribbon "ULTIMATE" on the title, The Prelude

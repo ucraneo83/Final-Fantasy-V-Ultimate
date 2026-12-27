@@ -2745,3 +2745,17 @@ Found by letting it run; nobody had waited.
   the pixel, and in banks C0-C2 only the addresses of moved routines differ. The
   old pictures stay: run those cases with `--states` of build 41 (C2BD5F55) as
   long as that holds.
+
+## The opening: clouds over people, Lenna in bed (build 43, 2026-12-27)
+
+From the user's play test of build 42.
+
+- **Clouds**: the SNES blends sprites with a see-through layer only if they use
+  sprite palettes 4-7, and Bartz and Boko had 0 and 1: now 4 and 5, with the
+  sprites' bit in the colour math ($2131 = $73).
+- **Lenna's bed**: all characters were drawn over the whole map; now as Advance
+  has them (its priority 2 -> the SNES's 2): the sheet covers her, the yard the
+  ship's crew, all but the one at the bow. She was missing for the scene's first
+  23 frames too (the recording's picture memory was a moment old): every frame of
+  the seven scenes compared with Advance's sprite list, no other gap.
+- `intro` has pictures of both (2294, 3434, 3494).

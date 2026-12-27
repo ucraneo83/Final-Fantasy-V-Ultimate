@@ -473,7 +473,7 @@ class Film:
             p.reg(f0, 0x2C, 0x13)
             p.reg(f0, 0x2D, 0x04)
             p.reg(f0, 0x30, 0x02)
-            p.reg(f0, 0x31, 0x63)
+            p.reg(f0, 0x31, 0x73)                       # (the characters too: sprite palettes 4-7 only)
         else:
             p.reg(f0, 0x2C, on | 0x10)
         p.reg(f0, 0x01, 0x03)
@@ -481,7 +481,7 @@ class Film:
         sheet, rows = Sheet(), {}
         used = sorted({q[5] for f, L in s["sprites"] for q in L})
         for r in used:
-            rows[r] = len(rows)
+            rows[r] = len(rows) + (4 if clouds else 0)
         base = np.zeros((256, 3), int)
         base[:128] = rgb(self.pal(s["pal"], 128))
         for r in range(8):
@@ -494,7 +494,8 @@ class Film:
             out = []
             for x, y, big, t, fl, r, pr in L:
                 px = self.people[t:t + 4].reshape(2, 2, 8, 8).swapaxes(1, 2).reshape(16, 16) if big else self.people[t]
-                out.append(spr(x + LEFT, y + TOP, sheet.put(px), rows[r], 3, fl, big))
+                # (Advance's priority 2: parts of the map cover them, the bed, the rigging)
+                out.append(spr(x + LEFT, y + TOP, sheet.put(px), rows[r], 2 if pr == 2 else 3, fl, big))
             lists.append((f, [q for q in out if q]))
         text = []
         if caption is not None:

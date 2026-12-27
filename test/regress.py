@@ -283,7 +283,7 @@ SAVE_CASES = [
     # its work ram empty again
     dict(name="intro", state=None, end=7100,
          env=dict(SRM="none", DUMP="2000:a10,1000:40"),
-         shots=[270, 500, 1500, 1900, 2350, 2700, 3000, 3600, 4000, 4500, 4800, 5180, 5400, 5920, 6300, 7100],
+         shots=[270, 500, 1500, 1900, 2294, 2350, 2700, 3000, 3434, 3494, 3600, 4000, 4500, 4800, 5180, 5400, 5920, 6300, 7100],
          check="intro"),
     # the title with its ribbon, its menu; left alone, the staff roll
     dict(name="title", state=None, end=2600,
