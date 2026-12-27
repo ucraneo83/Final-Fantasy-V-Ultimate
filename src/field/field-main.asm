@@ -24025,11 +24025,12 @@ EncounterCheck_ext:
         tax
         shorta
         lda     f:RNGTbl,x
-        sta     $0f                     ; random value of the tests
+        pha                             ; random value of the tests (not in $0f:
+                                        ; the world map keeps its group there)
         lda     #$a3
         jsr     PartyHasAbility
         bcc     @lure
-        lda     $0f
+        lda     1,s
         and     #$7f
         bne     @none
         lda     $0e
@@ -24039,7 +24040,7 @@ EncounterCheck_ext:
 @lure:  lda     #$a5
         jsr     PartyHasAbility
         bcc     @roll
-        lda     $0f
+        lda     1,s
 :       cmp     #5                      ; random mod 5
         bcc     :+
         sbc     #5
@@ -24048,7 +24049,8 @@ EncounterCheck_ext:
         bne     @roll
 @sure:  lda     #$ff
         sta     $0e
-@roll:  inc     $4f                     ; _c0cc52
+@roll:  pla
+        inc     $4f                     ; _c0cc52
         bne     :+
         lda     $0b60
         clc
@@ -24065,7 +24067,8 @@ EncounterCheck_ext:
         plx
         cmp     $0e                     ; carry set: no battle
         rtl
-@none:  plx
+@none:  pla
+        plx
         sec
         rtl
 

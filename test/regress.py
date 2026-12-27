@@ -187,6 +187,13 @@ CASES += [
 CASES.append(dict(name="battle_gauge", state="w3_world", end=1270,
                   env=dict(_FIGHT, SEQ=seq(_WALK, "640:a,700:a,1000:up,1040:a,1120:a,1180:a")),
                   shots=[990, 1250], check=None))
+# which battle a step on the world map starts, with four random seeds: one of
+# the spot's own (builds until 44 took any region's, or none that exists)
+CASES += [dict(name=f"world_encounter_{i}", state="w3_world", end=200,
+               env=dict(FIELD=f"30:p:16a9=ff;p:b4f={seed:02x}",
+                        SEQ=seq([f"{f}:down" for f in range(40, 90, 4)]), WATCH="4f0,4f1"),
+               shots=[], check="encounter")
+          for i, seed in enumerate((0x11, 0x52, 0x93, 0xd4))]
 # riding the black chocobo out of its wood (its song stopped the game in builds
 # 41-43, see music_data.py) and back
 CASES.append(dict(name="black_chocobo", state="w3_world", end=1250,
@@ -404,6 +411,18 @@ def check_speed(out, c):
         return [f"only {len(gaps)} ticks of the turn timers seen"]
     mean = sum(gaps) / len(gaps)
     return [f"the battle's clock ticks every {mean:.2f} frames (2.7 at most)"] if mean > 2.7 else []
+
+
+WORLD3_BATTLES = (0x163, 0x164, 0x165)     # the desert there
+
+
+def check_encounter(out, c):
+    """The battle is one the original has for this spot (World 3, 226,40)."""
+    v = {}
+    for _, a, x in watched(out, c):
+        v[a] = x
+    n = v.get(0x4F0, 0) | v.get(0x4F1, 0) << 8
+    return [] if n in WORLD3_BATTLES else [f"battle ${n:x} does not belong to this spot"]
 
 
 def check_airship(out, c):
@@ -647,6 +666,8 @@ def main():
             fails += check_intro(out, c)
         elif c["check"] == "fade":
             fails += check_fade(out, c)
+        elif c["check"] == "encounter":
+            fails += check_encounter(out, c)
         elif c["check"] == "airship":
             fails += check_airship(out, c)
         for s in c["shots"]:

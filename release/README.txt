@@ -60,6 +60,11 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  45  157D1841  2026-12-27  The monsters met on the world map are the right
+                            ones for each place again. In all earlier builds
+                            since 2026-12-08 they came from any part of the
+                            game, at times a mix of bosses in a broken
+                            picture. Dungeons were not affected.
   44  66605D5F  2026-12-27  Riding the black chocobo stopped the game (builds
                             41 to 43): fixed. The music of the Library of the
                             Ancients and two more pieces had wrong instruments

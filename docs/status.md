@@ -2778,3 +2778,18 @@ black screen in builds 41-43, not in the original.
 - Dialogue import: a line that ends in a hyphen within a word joins the next
   without a space, and a box too long is split at a sentence's end (14 of the
   2305 texts).
+
+## World map battles came from any region (build 45, 2026-12-27)
+
+Found by the scripted playthrough: Ifrit, Wing Raptor and two Grand Aevis in one
+battle beside the Library of the Ancients, over a broken background.
+
+- `EncounterCheck_ext` (Advance's Lure and Read Ahead, since P3b, 2026-12-08)
+  kept its random number in $0f. The world map's check has the terrain's offset
+  into the battle groups there and uses it afterwards, so the group was a random
+  one, at odd offsets even no group at all. The number is on the stack now.
+  Dungeons do not use $0f and were right.
+- Battles forced in 8 places of World 1 with changing random seeds, compared
+  with the original's tables: 176 of 176 right (build 44: 3 of 208).
+- `world_encounter_0..3` in the suite; no other routine of ours in field-main.asm
+  writes a variable that the code around it still needs.
