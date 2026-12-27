@@ -35,6 +35,8 @@ before "The End"; Start skips; no MSU-1 means the game plays normally).
 
   Writes `ff5-ult.msu` (113.5 MB) and `ff5-ult-101.pcm`, `ff5-ult-102.pcm`
   (needs ffmpeg, numpy, Pillow). Put them next to `rom/ff5-ult.sfc`.
+  The files must have the ROM's name: for a ROM handed out as
+  `Final Fantasy V - Ultimate.sfc`, give `"Final Fantasy V - Ultimate"` instead of `ff5-ult`.
   Opening 1700 frames (113 s), ending 2445 frames (163 s), 15 fps.
 - Player: `src/ex/movie.asm` (the FF3 Ultimate player, FF5 hooks):
   movie 0 at power-on, in `Start` before the title cutscene; movie 1 when

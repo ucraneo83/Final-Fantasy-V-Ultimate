@@ -5,10 +5,19 @@ Final Fantasy V (Japan 1.0) on the SNES with the content and look of Final
 Fantasy V Advance (GBA), plus the PSX movies through MSU-1.
 
 FILE
-  ff5-ult.sfc    the ROM (4 MB, HiROM). Every build has this name, so the
-                 emulator keeps finding your save: put the new file over
-                 the old one. The builds are listed at the end; the title
-                 screen shows the number in its corner (from build 30 on).
+  Final Fantasy V - Ultimate.sfc
+      the ROM (4 MB, HiROM). Every build has this name, so the emulator
+      keeps finding your save: put the new file over the old one. The
+      builds are listed at the end; the title screen shows the number in
+      its corner (from build 30 on).
+
+  Until 2026-12-26 the file was called ff5-ult.sfc. To keep a save from
+  then, give it the new name too:
+      ff5-ult.srm      ->  Final Fantasy V - Ultimate.srm
+  and the same for the movies, if you use them:
+      ff5-ult.msu      ->  Final Fantasy V - Ultimate.msu
+      ff5-ult-101.pcm  ->  Final Fantasy V - Ultimate-101.pcm
+      ff5-ult-102.pcm  ->  Final Fantasy V - Ultimate-102.pcm
 
 WHAT IS IN IT
   * Advance's English script, names, menus and fonts; proportional text in
@@ -48,7 +57,7 @@ SOURCE
   contributors, under the GNU GPL v3 (LICENSE in the repository), as are the
   additions.
 
-BUILDS (newest first; CRC32 of ff5-ult.sfc)
+BUILDS (newest first; CRC32 of the ROM)
   41  C2BD5F55  2026-12-26  Hellfire (Ifrit) and Earthen Wall (Golem) with new
                             sounds, as in Advance; the sound missing before
                             Enuo's fight.
