@@ -60,6 +60,12 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  44  66605D5F  2026-12-27  Riding the black chocobo stopped the game (builds
+                            41 to 43): fixed. The music of the Library of the
+                            Ancients and two more pieces had wrong instruments
+                            or notes in those builds. Words with a hyphen at a
+                            line's end ("a-wasting") read right, and long
+                            dialogue is split at the end of a sentence.
   43  62D04C38  2026-12-27  In the opening the clouds pass over Bartz and Boko
                             (they stayed solid), and Lenna lies under the
                             sheet of her bed, from the scene's first frame.

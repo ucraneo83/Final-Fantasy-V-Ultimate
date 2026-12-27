@@ -111,6 +111,38 @@ def gba_boxes(codes):
     return boxes, faces
 
 
+def hyphen(para):
+    """a line that ends within a word (fire-, a-): the next goes on without a space"""
+    letters = {ch_code[c] for c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"}
+    return len(para) > 1 and para[-1] == ("c", ch_code["-"]) and para[-2][0] == "c" and para[-2][1] in letters
+
+
+def by_sentence(toks, npages, fit):
+    """one paragraph on npages pages (lists of lines), each ending with a sentence, or a dash; the most
+    even way. None: it does not work out"""
+    if npages == 1:
+        o = fit([toks])
+        return [o] if len(o) <= LINES else None
+    best = None
+    ends = {ch_code[c] for c in ".!?"}
+    for k in range(1, len(toks) - 1):
+        kind, v = toks[k - 1]
+        stop = toks[k] == ("c", ch_code[" "]) and kind == "c" and v in ends
+        dash = (kind, v) == ("c", EM_DASH)
+        if not stop and not dash:
+            continue
+        first = fit([toks[:k]])
+        if len(first) > LINES:
+            break
+        rest = by_sentence(toks[k + 1:] if stop else toks[k:], npages - 1, fit)
+        if rest:
+            n = [len(first)] + [len(q) for q in rest]
+            cost = (dash, max(n) - min(n))
+            if best is None or cost < best[0]:
+                best = cost, [first] + rest
+    return best and best[1]
+
+
 def convert(codes, jp, widths, space_w, log, page_waits=None):
     jp_waits = [int(n) for n in re.findall(r"\{wait:(\d+)\}", jp)]
     gba_waits = [c for c in codes if 0xBA <= c <= 0xBD]
@@ -184,37 +216,47 @@ def convert(codes, jp, widths, space_w, log, page_waits=None):
                     toks.pop(0)
                 if not toks:
                     continue
-                if para and para[-1] != ("c", EM_DASH):
+                if para and para[-1] != ("c", EM_DASH) and not hyphen(para):
                     para.append(sp)
                 para += toks
             lines = [para]
             STATS["reflowed"] += 1
-        fitted = []
-        for toks in lines:
-            while px(toks) > LINE_PX and toks and toks[0] == sp:
-                toks.pop(0)
-            while px(toks) > LINE_PX or len(toks) > LINE_BYTES:
-                # break at the last space that fits
-                w, cut = 0, None
-                for k, (kind, v) in enumerate(toks):
-                    w += widths.get(v, 0) if kind == "c" else VAR_PX.get(v, 0) if kind == "var" else 0
-                    if w > LINE_PX or k >= LINE_BYTES:
+        def fit(lines):
+            fitted = []
+            for toks in lines:
+                while px(toks) > LINE_PX and toks and toks[0] == sp:
+                    toks = toks[1:]
+                while px(toks) > LINE_PX or len(toks) > LINE_BYTES:
+                    # break at the last space that fits
+                    w, cut = 0, None
+                    for k, (kind, v) in enumerate(toks):
+                        w += widths.get(v, 0) if kind == "c" else VAR_PX.get(v, 0) if kind == "var" else 0
+                        if w > LINE_PX or k >= LINE_BYTES:
+                            break
+                        if (kind, v) == ("c", ch_code[" "]):
+                            cut = k
+                    if cut is None:
+                        log.append("line too wide, no space to break")
                         break
-                    if (kind, v) == ("c", ch_code[" "]):
-                        cut = k
-                if cut is None:
-                    log.append("line too wide, no space to break")
-                    break
-                fitted.append(toks[:cut])
-                toks = toks[cut + 1:]
-            fitted.append(toks)
-        # emit the box, one page per chunk of even length
+                    fitted.append(toks[:cut])
+                    toks = toks[cut + 1:]
+                fitted.append(toks)
+            return fitted
+
+        fitted = fit(lines)
+        # emit the box, a page at a time: as many pages as its lines need, each
+        # to the end of a sentence if that works out, else of even length
         npages = (len(fitted) + LINES - 1) // LINES
         if npages > 1:
             STATS["split"] += 1
-            per = (len(fitted) + npages - 1) // npages
-            for p in range(npages - 1):
-                chunk = fitted[p * per:(p + 1) * per]
+            alone = len(lines) == 1 and ("c", ch_code[":"]) not in lines[0][20:]    # (no second speaker in it)
+            pages = by_sentence(lines[0], npages, fit) if alone else None
+            if pages:
+                STATS["sentences"] += 1
+            else:
+                per = (len(fitted) + npages - 1) // npages
+                pages = [fitted[p * per:(p + 1) * per] for p in range(npages)]
+            for chunk in pages[:-1]:
                 out += head
                 for li, toks in enumerate(chunk):
                     if li:
@@ -224,7 +266,7 @@ def convert(codes, jp, widths, space_w, log, page_waits=None):
                     for kind, v in toks:
                         out += bytes([v]) if kind in ("c", "var") else v
                 out += bytes([0x01] * (LINES + 1 - len(chunk)))
-            fitted = fitted[(npages - 1) * per:]
+            fitted = pages[-1]
         out += head
         for li, toks in enumerate(fitted):
             if li:
@@ -245,7 +287,7 @@ def convert(codes, jp, widths, space_w, log, page_waits=None):
 
 
 ch_code = {}
-STATS = {"reflowed": 0, "split": 0, "portraits": 0}
+STATS = {"reflowed": 0, "split": 0, "sentences": 0, "portraits": 0}
 
 
 def main():

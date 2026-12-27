@@ -187,6 +187,12 @@ CASES += [
 CASES.append(dict(name="battle_gauge", state="w3_world", end=1270,
                   env=dict(_FIGHT, SEQ=seq(_WALK, "640:a,700:a,1000:up,1040:a,1120:a,1180:a")),
                   shots=[990, 1250], check=None))
+# riding the black chocobo out of its wood (its song stopped the game in builds
+# 41-43, see music_data.py) and back
+CASES.append(dict(name="black_chocobo", state="w3_world", end=1250,
+                  env=dict(FIELD="10:w:191:47:14;@200;e:759",
+                           SEQ=seq([f"{f}:a" for f in range(260, 1250, 44)])),
+                  shots=[600, 1200], check=None))
 # L and R in Job and Ability; after a change they do nothing and the tabs go
 CASES += [
     dict(name="lr_job", state="w3_world", end=620,

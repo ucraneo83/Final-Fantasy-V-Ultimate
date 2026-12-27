@@ -8,13 +8,28 @@
 ; | description: background music data                                      |
 ; +-------------------------------------------------------------------------+
 
+; one song and two instruments lie in segments of their own, at fixed places:
+; their pointers are taken from those labels, not counted from the start of the
+; block, which may move
+.macro sound_ptr_tbl label, i1, label1, i2, label2
+        .repeat label::ARRAY_LENGTH, i
+        .if i = i1
+                .faraddr label1
+        .elseif i = i2
+                .faraddr label2
+        .else
+                .faraddr label::.ident(.sprintf("_%d", i))
+        .endif
+        .endrep
+.endmacro
+
 ; c4/3b97: pointers to song scripts
 SongScriptPtrs:
-        ptr_tbl_far SongScript
+        sound_ptr_tbl SongScript, $41, SongScript_41, -1, 0
 
 ; c4/3c6f: pointers to instrument brr samples
 SampleBRRPtrs:
-        ptr_tbl_far SampleBRR
+        sound_ptr_tbl SampleBRR, 33, SampleBRR_33, 29, SampleBRR_2f
 
 ; c4/3cd8
 SampleLoopStart:
@@ -863,6 +878,7 @@ SongScript:
 .segment "song_script_41"
 
 ; d0/c800
+SongScript_41:
         .incbin "song_script_41.dat"
 
 ; ---------------------------------------------------------------------------
@@ -870,11 +886,13 @@ SongScript:
 .segment "sample_brr_33"
 
 ; d4/f000
+SampleBRR_33:
         .incbin "sample_brr_33.dat"
 
 .segment "sample_brr_2f"
 
 ; db/f800
+SampleBRR_2f:
         .incbin "sample_brr_2f.dat"
 
 ; ---------------------------------------------------------------------------

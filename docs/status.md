@@ -2759,3 +2759,22 @@ From the user's play test of build 42.
   23 frames too (the recording's picture memory was a moment old): every frame of
   the seven scenes compared with Advance's sprite list, no other gap.
 - `intro` has pictures of both (2294, 3434, 3494).
+
+## The black chocobo stopped the game (build 44, 2026-12-27)
+
+Found by the scripted playthrough: mounting it (event 759, song $1a) hung on a
+black screen in builds 41-43, not in the original.
+
+- Build 41's two new sounds made the block of sound effects 102 bytes longer, so
+  the music data after it moved. `song_script_41`, `sample_brr_33` and
+  `sample_brr_2f` lie in segments of their own and did not, but their pointers
+  were counted from the start of the block that moved. Wrong: the instruments
+  $1e and $22 (songs $1a, $32, $38) and the song $41. Song $1a asked for 90 KB of
+  instruments: more than the sound chip has.
+- The pointers now come from those three pieces' own labels
+  (`sound_ptr_tbl`, src/sound/song-data.asm).
+- `test/music_data.py` compares every song and instrument, through the tables,
+  with the original's; `black_chocobo` in the suite plays the ride.
+- Dialogue import: a line that ends in a hyphen within a word joins the next
+  without a space, and a box too long is split at a sentence's end (14 of the
+  2305 texts).
