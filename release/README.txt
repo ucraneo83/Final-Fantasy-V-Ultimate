@@ -8,8 +8,8 @@ FILE
   Final Fantasy V - Ultimate.sfc
       the ROM (4 MB, HiROM). Every build has this name, so the emulator
       keeps finding your save: put the new file over the old one. The
-      builds are listed at the end; the title screen shows the number in
-      its corner (from build 30 on).
+      builds are listed at the end (builds 30 to 41 show their number in
+      the title screen's corner).
 
   Until 2026-12-26 the file was called ff5-ult.sfc. To keep a save from
   then, give it the new name too:
