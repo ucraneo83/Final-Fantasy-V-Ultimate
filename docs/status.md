@@ -2696,3 +2696,52 @@ The rest of Advance's own effects, the same way.
 - Effect $167 has Advance's sound too ($09, the SNES's had $A1).
 - Saved states keep the sound chip's memory: the tests' states play nothing for
   the two; a state made from power-on does.
+
+## Advance's own opening, the ribbon (build 42, 2026-12-27)
+
+Advance plays an opening of its own after the logos when no button is pressed
+(107 s); left alone, its title goes on to the SNES title and staff roll as ours.
+Found by letting it run; nobody had waited.
+
+- **What it is**: hard-coded, no event scripts. Ten scene lists at 0x12D2A8
+  (records: time, op, arguments), captions 5544-5548 (table 0x12D654), night
+  palettes 0x3E4840 + 0x108 x k (crystal room, flight, camp fire, house, castle,
+  red room, world map), the world's own tiles 0x272CF0 and sea colours 0x13C9CA,
+  "Square Enix presents" 0x263340, crystals 0x31745C, meteor 0x254E60, stars
+  0x2F592C, sparks 0x318410. The scenes are SNES maps 10, 59, 15, 77, 7, 121, 9,
+  the characters SNES map sprites. Song $28, sounds 93 and 2.
+- **Here**: `tools/gba_intro.py` works out every frame (from the user's ROMs and
+  the measured numbers in `tools/gba_intro.json`) and writes a list of commands
+  for each part; `src/ex/intro_u.asm` carries them out: sprites, graphics, scroll,
+  brightness through tables, mode 7. At power-on, unless the MSU-1 movie is there.
+  The world map and the meteor are mode 7; captions are a layer, or sprites
+  where the map has three; the flight's clouds are the map's BG3 at half.
+- **Not the same**: the star field (its layout was not found in the ROM: Advance's
+  stars, strewn at random), the crystals (sizes in steps of 9 %, Advance scales
+  them freely), the haze (light added; Advance blends towards white), the ten
+  frames after a part's start while its graphics are sent (black).
+- **Room**: 360 KB in what banks C8, CB, CD, E5, E7, EB, EC, F1, F2, F3 and F7
+  had left. About 40 KB remain free, in pieces of 8 KB and less.
+- **Checked**: a picture each second beside Advance's (its screen colours put
+  aside: a pixel is off when its colour stands for another one than elsewhere):
+  0 % in the crystal room, castle and red room, under 1 % on the ship and in the
+  house; the camp fire scores as Advance's own data does. The song by its notes: it starts
+  with Advance's frame (43.8 to 43.6) and has faded out half a second after it;
+  the SNES's own tempo is 2.5 % slower.
+- **The title's song**: Advance's title plays its song 8, The Prelude, until New
+  Game is chosen or the staff roll comes; the SNES's was silent (it loads the
+  roll's song at volume 0). `TitleMusic_ext` plays $08 after that load, so both
+  songs' instruments are there: the roll's song starts as many frames before the
+  logo turns as in build 41 (62-63), the opening's first notes 5506 frames before
+  the wind drake's take-off (the same). Not compared: Advance's load screen.
+- **Ribbon**: our own drawing (`assets/title_ribbon.txt`, the letters), sprites
+  16-51, 16 tiles more, sprite palettes 0 and 1, all put back for the staff roll.
+- **Tests**: `intro`, `title` (with its songs), `title_menu`; `prologue` counts from
+  the song's first notes (its loading is 24 frames shorter now); the cases from power-on press A at 160.
+- **The battle cases' pictures** depend on the start state: a battle seeds its
+  luck with the sum of the first 2000 bytes of work ram. With states made
+  through the new opening 18 battle cases and the opening (Boko's run) come out
+  with other luck; from build 41's states build 42 gives all 19 pictures again to
+  the pixel, and in banks C0-C2 only the addresses of moved routines differ. The
+  old pictures stay: run those cases with `--states` of build 41 (C2BD5F55) as
+  long as that holds.

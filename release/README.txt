@@ -27,13 +27,15 @@ WHAT IS IN IT
     Omega Mk.II, Neo Shinryu, Enuo, Advance's own story edits, NPCs, chests
     and fortune tellers.
   * Advance's battle backgrounds, monster graphics, dialogue portraits and
-    letter shadow; a title menu (New Game, Load Game, Extra), Extra with
+    letter shadow; Advance's own opening at power-on (any button ends it); a
+    title menu (New Game, Load Game, Extra) under our ribbon, Extra with
     the Bestiary of a file and the Music Player; 95 achievements (the old
     Steam list), each with its icon; dash; the cleared game's save (a star
     on the file).
   * L and R show the previous and next character in Equip, Status and Magic.
   * The PSX movies through MSU-1. Without the .msu/.pcm files the game runs
-    and the movies are skipped.
+    and the movies are skipped; with them the PSX opening plays at power-on
+    instead of Advance's.
 
 PLAYING
   Tested in Mesen only. Other accurate SNES emulators and MSU-1 carts should
@@ -58,6 +60,11 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  42  6CC651B7  2026-12-27  Advance's own opening before the title: Square Enix
+                            presents, the crystals, seven scenes, the meteor;
+                            the ribbon "ULTIMATE" on the title, The Prelude
+                            there as in Advance (it was silent), and no build
+                            number any more.
   41  C2BD5F55  2026-12-26  Hellfire (Ifrit) and Earthen Wall (Golem) with new
                             sounds, as in Advance; the sound missing before
                             Enuo's fight.

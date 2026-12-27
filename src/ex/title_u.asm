@@ -16,12 +16,16 @@
 ; A button while the logo still rises brings the menu at once. The menu waits;
 ; "PRESS ANY BUTTON" does not: the staff roll plays, and a button there comes
 ; back to the title.
+; The ribbon "ULTIMATE" is there with the logo, over its reflection: sprites
+; 16-51, 16 tiles more ($0b0-$0bf) and sprite palettes 0 and 1 (all put back
+; for the staff roll).
 ; New Game starts the game at once; Load Game opens the load screen; Extra its
 ; screen (ex/extra.asm). B in either comes back here, on the same choice.
 
 .export TitleInit_ext, TitleEarly_ext, TitleLogo_ext, TitleHide_ext
 .export Boot_ext, TitlePick_ext, TitleBack_ext, TitleNew_ext, TitleOpen_ext, TitleLoadB_ext
 .import CommonReturn, _c2a4f0
+.include "sound/song_script.inc"
 
 TM_SAVES        = $317b80               ; a saved game exists
 TM_CUR          = $317b82               ; the hand's row: 0-2
@@ -33,7 +37,9 @@ TM_NEW          = $317b8c               ; pressed now
 TM_PAL          = $317b8e               ; palettes: 0 to do, 1 one done, 2 both
 TM_LOGO         = $317b90               ; the logo is up
 TM_TIME         = $317b92
-TM_KEEP         = $317ba0               ; the palettes that were there (64 bytes)
+TM_KEEP         = $317ba0               ; the palettes that were there (128 bytes)
+TM_SPR          = $317c20               ; and the sprites 16-51 (144 bytes),
+TM_HIGH         = $317cb0               ; their high bits (9)
 
 TM_OAM          = $0200
 TM_TILE         = $80                   ; (of name page 1)
@@ -101,7 +107,22 @@ TitleInit_ext:
         stx     hDMA0::SIZE
         lda     #$01
         sta     hMDMAEN
+        ldx     #$4b00                  ; .. the ribbon's other 16
+        stx     hVMADDL
+        ldx     #$0200
+        stx     hDMA0::SIZE
+        sta     hMDMAEN
         stz     hVMAINC
+        ldx     #143                    ; the sprites that are there
+:       lda     TM_OAM + 64,x
+        sta     f:TM_SPR,x
+        dex
+        bpl     :-
+        ldx     #8
+:       lda     TM_OAM + $204,x
+        sta     f:TM_HIGH,x
+        dex
+        bpl     :-
         plb
         plp
         rtl
@@ -197,11 +218,12 @@ TitleSound:
         plp
         rts
 
-; [ the two palettes, one a frame, in what is left of the vertical blank ]
+; [ the four palettes (2, 3, 0, 1), one a frame, in what is left of the vertical
+;   blank ]
 .a16
 TitlePal:
         lda     f:TM_PAL
-        cmp     #2
+        cmp     #4
         bcs     @done
         shorta
         lda     hHVBJOY
@@ -210,10 +232,7 @@ TitlePal:
         lda     f:TM_PAL
         asl4
         tax                             ; x: colour (0 or 16)
-        shorta
-        clc
-        adc     #TM_CGRAM
-        sta     hCGADD
+        jsr     TitleColour
         longa
         txa
         asl
@@ -229,13 +248,11 @@ TitlePal:
         longa
         lda     1,s
         lsr
-        shorta
-        clc
-        adc     #TM_CGRAM
-        sta     hCGADD
+        jsr     TitleColour
+        .a8
         plx
         ldy     #32
-:       lda     f:TitleGfx + $1000,x
+:       lda     f:TitleGfx + $1200,x
         sta     hCGDATA
         inx
         dey
@@ -248,8 +265,45 @@ TitlePal:
 @late:  longa
         rts
 
+; [ a (a16, its low byte): colour of the four palettes -> cgram address (a8) ]
+.a16
+TitleColour:
+        shorta
+        clc
+        adc     #TM_CGRAM - 128
+        and     #63
+        ora     #128
+        sta     hCGADD
+        rts
+        .a16
+
+; [ the ribbon: with the logo, or the menu ]
+.a16
+TitleRibbon:
+        lda     f:TM_PAL
+        cmp     #4
+        bcc     @done
+        lda     f:TM_SHOWN
+        ora     f:TM_LOGO
+        beq     @done
+        ldx     #142
+:       lda     f:TitleGfx + $1280,x
+        sta     TM_OAM + 64,x
+        dex2
+        bpl     :-
+        shorta
+        ldx     #8
+:       lda     f:TitleGfx + $1280 + 144,x
+        sta     TM_OAM + $204,x
+        dex
+        bpl     :-
+        longa
+@done:  rts
+
 ; [ the sprites, in the list the cutscene's nmi sends ]
+.a16
 TitleDraw:
+        jsr     TitleRibbon
         ldx     #15 * 4                 ; none
         lda     #$f000
 :       sta     TM_OAM,x
@@ -376,10 +430,22 @@ TitleHide_ext:
         bpl     :-
         stz     TM_OAM + $200
         stz     TM_OAM + $202
+        ldx     #142
+:       lda     f:TM_SPR,x
+        sta     TM_OAM + 64,x
+        dex2
+        bpl     :-
+        shorta
+        ldx     #8
+:       lda     f:TM_HIGH,x
+        sta     TM_OAM + $204,x
+        dex
+        bpl     :-
+        longa
         lda     f:TM_PAL
-        cmp     #2
+        cmp     #4
         bcc     @done
-        ldx     #0                      ; a palette in each of two vertical
+        ldx     #0                      ; a palette in each of four vertical
 @pal:   shorta                          ; blanks
 :       lda     hHVBJOY
         bmi     :-
@@ -388,17 +454,15 @@ TitleHide_ext:
         longa
         txa
         lsr
-        shorta
-        clc
-        adc     #TM_CGRAM
-        sta     hCGADD
+        jsr     TitleColour
+        .a8
         ldy     #32
 :       lda     f:TM_KEEP,x
         sta     hCGDATA
         inx
         dey
         bne     :-
-        cpx     #64
+        cpx     #128
         bne     @pal
 @done:  plb
         plp
@@ -410,6 +474,14 @@ TitleHide_ext:
 Boot_ext:
         lda     #0                      ; movie 0: the PSX opening (MSU-1)
         jsl     PlayMovie_ext
+        lda     f:$002002               ; without the movies ("S-MSU1"): Advance's
+        cmp     #'S'                    ; own opening (ex/intro_u.asm)
+        bne     :+
+        lda     f:$002003
+        cmp     #'-'
+        beq     :++
+:       jsl     Intro_ext
+:
         jsl     ClearBoot_ext           ; no cleared-game save in progress
         longa
         lda     #0
@@ -472,6 +544,23 @@ TitleOpen_ext:
         shorta
         pla
         jml     ExtraTitle              ; ex/extra.asm
+
+; [ the title begins (a8 i16; the staff roll's song, unheard, is at $1d00: its
+;   instruments are then there when the roll starts): Advance's title plays The
+;   Prelude, the SNES's was silent ]
+.export TitleMusic_ext
+.a8
+TitleMusic_ext:
+        jsl     ExecSound_ext
+        lda     #SONG::THE_PRELUDE
+        sta     f:$001d01
+        lda     #$01
+        sta     f:$001d00
+        lda     #$08
+        sta     f:$001d02
+        lda     #$0f
+        sta     f:$001d03
+        jml     ExecSound_ext
 
 ; [ the title has ended: the song again, for the load screen (a8, the command
 ;   at $1d00). New Game goes past that screen: its two seconds before the

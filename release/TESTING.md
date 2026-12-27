@@ -1,12 +1,17 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `Final Fantasy V - Ultimate.sfc`, CRC32 **C2BD5F55** (2026-12-26).
+ROM `Final Fantasy V - Ultimate.sfc`, CRC32 **6CC651B7** (2026-12-27).
 Built from the repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
 ## Checked by script (Mesen core, headless)
 
-- **Regression suite** (52 cases): the opening from the meteor (Boko, the
+- **Advance's opening** (build 42): beside Advance's own, a picture each second:
+  the maps, characters, clouds and captions are the same; the stars are strewn
+  anew, the crystals grow in small steps, the haze at the horizon is a near one.
+  The title plays The Prelude, as Advance's; the staff roll keeps time with
+  its own song.
+- **Regression suite** (55 cases): the opening from the meteor (Boko, the
   goblin battle, name entry, Lenna joins, dialogue portraits); random
   battles in a dungeon and on the world map with the field checked after
   each; battle timing (no lost key presses); every field menu (Job,

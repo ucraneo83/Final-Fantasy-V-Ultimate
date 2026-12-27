@@ -198,9 +198,15 @@ $(GBA_BUILD)/window_ult.4bpp: $(GBA_ROM) src/gfx/window_jp.4bpp tools/gba_yesno.
 
 # the title menu's sprites (tools/gba_title.py)
 $(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/title_menu.dat
-$(GBA_BUILD)/title_menu.dat: $(GBA_ROM) tools/gba_title.py tools/gba_font.py tools/gba_miss.py
+$(GBA_BUILD)/title_menu.dat: $(GBA_ROM) assets/title_ribbon.txt tools/gba_title.py tools/gba_font.py tools/gba_miss.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_title.py $(GBA_ROM) $@
+
+# Advance's own opening (tools/gba_intro.py)
+$(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/intro_u.inc
+$(GBA_BUILD)/intro_u.inc: $(GBA_ROM) tools/gba_intro.py tools/gba_intro.json tools/gba_font.py tools/gba_text.py tools/gba_miss.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_intro.py $(GBA_ROM) $(GBA_BUILD)
 
 # the achievements' icons (tools/gen_achieve_icons.py)
 $(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/achieve_icons.dat

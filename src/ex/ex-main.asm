@@ -585,6 +585,11 @@ BattleWrap_ext:
 .include "menu_u.asm"                   ; menu screens as Advance (R4)
 .include "grad_u.asm"                   ; the other windows' gradient
 .include "title_u.asm"                  ; the title screen's menu
+
+; Advance's own opening, before the title at power-on
+.pushseg
+.include "intro_u.asm"
+.popseg
 .include "shop_u.asm"                   ; the shop's dance and marks
 
 ; Config as Advance's (P6, the GBA menu look; tools/gba_config_u.py)

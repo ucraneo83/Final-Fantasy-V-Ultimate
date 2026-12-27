@@ -268,16 +268,28 @@ SAVE_CASES = [
                           "260:a", "330:a", A44(420, 650)),
                   DUMP="500:600"),
          shots=[250, 400, 700], check=None),
-    dict(name="load", state=None, end=1700,
-         env=dict(SEQ="700:start,740:a,990:a,1120:a", DUMP="500:600"),
-         shots=[1700], check="load"),
+    # (from power-on: a button at 160 ends Advance's opening)
+    dict(name="load", state=None, end=1880,
+         env=dict(SEQ="160:a,880:start,920:a,1170:a,1300:a", DUMP="500:600"),
+         shots=[1880], check="load"),
     # from the title: Extra, the Bestiary's file, back to Extra
-    exit_case("exit_extra", "560:start,620:down,690:a,860:a,960:a", 1100, None),
+    exit_case("exit_extra", "160:a,740:start,800:down,870:a,1040:a,1140:a", 1280, None),
     # New Game: the castle scene keeps time with its song
-    dict(name="prologue", state=None, end=6750,
-         env=dict(SRM="none", SEQ="700:start,760:a",
+    dict(name="prologue", state=None, end=6930,
+         env=dict(SRM="none", SEQ="160:a,880:start,940:a",
                   TRACE="song=@EventCmd_b4,sfx=@EventCmd_b5", MEM="spcRam", WATCH="b9"),
          shots=[], check="prologue"),
+    # Advance's opening to its end: a picture of each scene, the title after it,
+    # its work ram empty again
+    dict(name="intro", state=None, end=7100,
+         env=dict(SRM="none", DUMP="2000:a10,1000:40"),
+         shots=[270, 500, 1500, 1900, 2350, 2700, 3000, 3600, 4000, 4500, 4800, 5180, 5400, 5920, 6300, 7100],
+         check="intro"),
+    # the title with its ribbon, its menu; left alone, the staff roll
+    dict(name="title", state=None, end=2600,
+         env=dict(SRM="none", SEQ="160:a", MEM="spcRam", WATCH="ec"), shots=[900, 2600], check="title"),
+    dict(name="title_menu", state=None, end=700,
+         env=dict(SRM="none", SEQ="160:a,420:a"), shots=[480, 700], check=None),
 ]
 
 
@@ -398,6 +410,12 @@ def check_airship(out, c):
     return [f"{slow} of {len(gaps)} steps of the airship took more than 2 frames"] if slow else []
 
 
+def check_intro(out, c):
+    d = dumps(os.path.join(out, c["name"]))
+    n = [sum(1 for v in d.get(a, b"\1") if v) for a in (0x2000, 0x1000)]
+    return [f"the opening left {n[0]} + {n[1]} bytes in its work ram"] if any(n) else []
+
+
 def check_fade(out, c):
     """No pixel gets brighter than on the screen being left before the picture
     is black (Config's help drew itself over it for two frames, 87C8C1F2)."""
@@ -421,8 +439,9 @@ def check_fade(out, c):
 
 
 def check_prologue(out, c):
-    """The wind drake takes off 5588 frames after the Opening Theme starts, as
-    in the original (6715 in 6F0F1D02: the English pages' pauses were too long,
+    """The wind drake takes off 5506 frames after the Opening Theme's first
+    notes (5588 after its command: how long the instruments take to load depends
+    on the songs before it), as in the original (6715 in 6F0F1D02: the English pages' pauses were too long,
     and the whole prologue up to the meteor late by as much)."""
     import re
     t = {}
@@ -432,14 +451,44 @@ def check_prologue(out, c):
             t.setdefault(m.group(2), []).append(int(m.group(1)))
     if len(t.get("sfx", [])) < 2 or not t.get("song"):
         return [f"the wind drake did not take off by frame {c['end']}"]
-    # $b9 of the sound chip: the channels playing. After New Game (760) the
-    # load screen's song started for two seconds and was cut (build 30)
+    # $b9 of the sound chip: the channels playing. After New Game (940) the
+    # load screen's song started for two seconds and was cut (build 30). The
+    # title's own (build 42) ends first
+    ended = False
     for l in open(os.path.join(out, c["name"], "log.txt")):
         m = re.match(r"f(\d+) 0000B9=([0-9A-F]+)", l)
-        if m and 770 < int(m.group(1)) < t["song"][0] - 1 and int(m.group(2), 16):
-            return [f"a song starts at frame {m.group(1)}, before the opening's"]
-    n = t["sfx"][1] - t["song"][0]
-    return [] if abs(n - 5588) <= 4 else [f"the take-off is {n} frames after the song's start, not 5588"]
+        if m and 950 < int(m.group(1)) < t["song"][0] - 1:
+            if not int(m.group(2), 16):
+                ended = True
+            elif ended:
+                return [f"a song starts at frame {m.group(1)}, before the opening's"]
+    if not ended:
+        return ["the title's song does not end before the opening's"]
+    quiet, first = False, None
+    for l in open(os.path.join(out, c["name"], "log.txt")):
+        m = re.match(r"f(\d+) 0000B9=([0-9A-F]+)", l)
+        if m and first is None and int(m.group(1)) > t["song"][0]:
+            if not int(m.group(2), 16):
+                quiet = True
+            elif quiet:
+                first = int(m.group(1))
+    if first is None:
+        return ["the opening's song does not start"]
+    n = t["sfx"][1] - first
+    return [] if abs(n - 5506) <= 4 else [f"the take-off is {n} frames after the song's first notes, not 5506"]
+
+
+def check_title(out, c):
+    """The title plays The Prelude (song 8, as Advance's; it was silent until
+    build 41), its staff roll the main theme (song 0)."""
+    import re
+    ids = []
+    for l in open(os.path.join(out, c["name"], "log.txt")):
+        m = re.match(r"f(\d+) 0*%s=([0-9A-F]+)" % c["env"]["WATCH"].upper(), l)
+        if m:
+            ids.append((int(m.group(1)), int(m.group(2), 16)))
+    at = lambda f: ([v for g, v in ids if g <= f] or [None])[-1]  # noqa: E731
+    return [f"song {at(f)} at frame {f}, not {n}" for f, n in ((900, 8), (c["end"], 0)) if at(f) != n]
 
 
 def check_nosave(out, c):
@@ -560,8 +609,11 @@ def main():
         run_case(rom, states, out, sc[1])
         sc[2]["env"]["SRM"] = sc[1]["env"]["SRM"]
         run_case(rom, states, out, sc[2])
-        run_case(rom, states, out, sc[3])
-        cases = cases + sc
+        cases = cases + sc[:3]
+    alone = [c for c in SAVE_CASES[3:] if want is None or c["name"] in want]     # (from power-on, without a save)
+    with ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(lambda c: run_case(rom, states, out, c), alone))
+    cases = cases + alone
     lines, bad = [], 0
     from PIL import Image
     for c in cases:
@@ -581,8 +633,12 @@ def main():
             fails += check_speed(out, c)
         elif c["check"] == "prologue":
             fails += check_prologue(out, c)
+        elif c["check"] == "title":
+            fails += check_title(out, c)
         elif c["check"] == "nosave":
             fails += check_nosave(out, c)
+        elif c["check"] == "intro":
+            fails += check_intro(out, c)
         elif c["check"] == "fade":
             fails += check_fade(out, c)
         elif c["check"] == "airship":

@@ -15,7 +15,7 @@
 .include "const.inc"
 
 .if ULTIMATE
-.import TitleInit_ext, TitleEarly_ext, TitleLogo_ext, TitleHide_ext, TitleSong_ext
+.import TitleInit_ext, TitleEarly_ext, TitleLogo_ext, TitleHide_ext, TitleSong_ext, TitleMusic_ext
 .endif
 .export ShowCutscene_ext, Decomp_ext
 
@@ -779,7 +779,11 @@ _7f804b:
         stx     $1d00
         ldx     #$0018
         stx     $1d02
+.if ULTIMATE
+        jsl     TitleMusic_ext          ; the title's song (as Advance)
+.else
         jsl     ExecSound_ext
+.endif
         lda     #$10
         sta     $7ff101
         longa

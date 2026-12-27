@@ -53,7 +53,7 @@ EOF
 }
 
 if want ng_worldmap; then
-  SEQ=$(python3 -c "print(','.join(['1000:start','1100:a','1200:a','1300:a','1400:a','1500:a','1600:start','1700:a','1800:a']+[f'{f}:a' for f in range(2000,19500,90)]))")
+  SEQ=$(python3 -c "print(','.join(['160:a','1000:start','1100:a','1200:a','1300:a','1400:a','1500:a','1600:start','1700:a','1800:a']+[f'{f}:a' for f in range(2000,19500,90)]))")
   run ng_worldmap 20000 SRM=none SEQ="$SEQ"
 fi
 if want ng_meteor; then
@@ -71,7 +71,7 @@ if want ng_lenna; then
     WIN=1 SEQ="$SEQ" ONCE="0143=0d:60:right:75:a"
 fi
 if want w3_world; then
-  run w3_world 1590 SRM="$SAVES/22 Side Quests.srm" SEQ="700:start,740:a,990:a,1120:a"
+  run w3_world 1770 SRM="$SAVES/22 Side Quests.srm" SEQ="160:a,880:start,920:a,1170:a,1300:a"
 fi
 if want w3_lethe; then
   # the way into Advance's areas by its own events (R2a): the third and
