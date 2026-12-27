@@ -14,6 +14,12 @@ your own ROMs at build time.
 - Ripped files are not ignored by git (upstream layout): stage files by name,
   or run `make distclean` before committing.
 
+What this project adds to the disassembly was built with Claude, from
+Anthropic, under the maintainer's supervision. The disassembly itself is the
+work of everything8215, mechPenSketch, tylerpersonal and its other
+contributors; its README and its licence (GNU GPL v3, [LICENSE](LICENSE)) are
+kept, and what is added here is under the same licence.
+
 The original disassembly README follows.
 
 ---

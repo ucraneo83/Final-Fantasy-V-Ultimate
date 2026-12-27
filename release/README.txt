@@ -42,6 +42,11 @@ SOURCE
   Public repository Final-Fantasy-V-Ultimate on GitHub. Built with make from your own
   ROMs (the Japanese 1.0 SNES ROM and the US GBA ROM); nothing from them is
   in the repository.
+  What this project adds to the disassembly it is based on was built with
+  Claude, from Anthropic, under the maintainer's supervision. The disassembly
+  is the work of everything8215, mechPenSketch, tylerpersonal and its other
+  contributors, under the GNU GPL v3 (LICENSE in the repository), as are the
+  additions.
 
 BUILDS (newest first; CRC32 of ff5-ult.sfc)
   41  C2BD5F55  2026-12-26  Hellfire (Ifrit) and Earthen Wall (Golem) with new
