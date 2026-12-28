@@ -328,7 +328,7 @@ GradFldOff_ext:
 GradFldNmi_ext:
         lda     $b5                     ; a window is open
         jeq     @off
-        ldx     $0971
+        jsr     FaceRowsNmi             ; (face2_u.asm; x = $0971)
         cpx     $0c02
         bne     @off
         ldx     #.loword(GR_FLD_MAP)

@@ -242,30 +242,15 @@ FaceGfx:
         lda     S_CLR
         beq     @tiles
         cmp     #2
-        beq     :+
+        bcs     :+
         inc     S_CLR
         bra     @tiles
-:       stz     S_CLR
-        stz     hVMAINC                 ; (step after the low byte)
-        stz     hMDMAEN
-        stz     hDMA0::CTRL
-        lda     #<hVMDATAL
-        sta     hDMA0::HREG
-        ldx     #DLG_VRAM
-        stx     hVMADDL
-        ldx     #.loword(FillPlane0)
-        stx     hDMA0::ADDR
-        lda     #^FillPlane0
-        sta     hDMA0::ADDR_B
-        ldx     #DLG_VSIZE
-        stx     hDMA0::SIZE
-        lda     #$01
-        sta     hMDMAEN
-        lda     #$80
-        sta     hVMAINC
+:       jsr     FillHalf                ; (face2_u.asm)
+        bra     @tiles
+        .res    45, $ea                 ; (what follows stays where it was)
 @tiles: lda     f:F_REST
         beq     :+
-        jmp     Restore
+        jmp     RestoreLater            ; (face2_u.asm: an nmi later)
 :       lda     F_LOAD
         beq     @done
         lda     f:F_SAVED
@@ -443,7 +428,7 @@ FillPlane0:
         beq     @same
         lda     F_SHOWN
         beq     :+
-        jsr     Hide
+        jsr     HideFirst               ; (face2_u.asm)
 :       lda     F_TARGET
         beq     @done
         cmp     F_GIVEUP

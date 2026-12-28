@@ -2797,3 +2797,35 @@ battle beside the Library of the Ancients, over a broken background.
   now; they are given the battle of before ($19f) and match their old pictures.
 - `world_encounter_0..3` in the suite; no other routine of ours in field-main.asm
   writes a variable that the code around it still needs.
+
+## The dialogue's portraits (build 46, 2026-12-27)
+
+Found by the scripted playthrough (Snes9x), from the moogles to Sage Ghido.
+New code is in ex/face2_u.asm, a segment behind the others: nothing else moved.
+
+- **First letters lost** ("ogle: Kupo!!!", event 1141). The nmi after a page
+  clear sets the text's plane 0 again (3328 bytes, 20 lines); after a page with
+  a portrait the map's sprite tiles went back in the same nmi (768 bytes, 5
+  lines), and the first block of letters, sent last, missed the vertical blank.
+  The tiles go back one nmi later (RestoreLater), and plane 0 is set in two
+  halves, lines 1-2 first (FillHalf). Letters sent by line 248; it was 258 of
+  261 even without the tiles.
+- **Portrait gone at a yes / no question** (event 137). The game writes the
+  sprites' window setting of all five rows again whenever it sends tiles of the
+  window ($a6). FaceRowsNmi, before the frame's hdma, opens the portrait's rows
+  again (only while a window is open: called in every nmi it moved the fights of
+  the suite by some frames).
+- **A frame of wrong colours at a change of speaker.** Hide put the palette back
+  while the nmi could still send FACE_OAM with the old portrait. HideFirst drops
+  that copy and hides the sprites before. In the scene at Bal (event 240) build
+  45 shows 9 such frames in Snes9x, build 46 none.
+- **Bartz's portrait beside Ghido's words** (text 1444). Advance's script lacks
+  the end of a box before the hero's "!?", the only such place of 2305 texts;
+  the import now starts a page with every new speaker.
+- Mesen times the nmi a little differently and shows neither the lost letters nor
+  the wrong colours, so the suite looks at their causes: face_letters (the line
+  the letters are sent at), face_change (no sprite copy left when a portrait is
+  taken off), face_yesno (picture). All three fail on build 45.
+  test/dialogue_sweep.py lists whose portrait each name has: one each, but for
+  "Old Man" (Galuf and Cid, not named yet).
+- Not compared with Advance: whether its portrait stays at the question.

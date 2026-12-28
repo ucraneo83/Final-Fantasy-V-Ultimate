@@ -200,6 +200,23 @@ CASES.append(dict(name="black_chocobo", state="w3_world", end=1250,
                   env=dict(FIELD="10:w:191:47:14;@200;e:759",
                            SEQ=seq([f"{f}:a" for f in range(260, 1250, 44)])),
                   shots=[600, 1200], check=None))
+# the portraits: the first letters of a page without one, after a page with one,
+# are sent early in the vertical blank ("Moogle: Kupo!!!" read "ogle: Kupo!!!"
+# in Snes9x); the portrait stays at a yes / no question; and its sprites are off
+# before its palette goes (an nmi in between showed it in another one's colours,
+# also in Snes9x only). All three until build 45
+CASES += [
+    dict(name="face_letters", state="w3_world", end=1100,
+         env=dict(FIELD="10:w:261:36:17;@140;e:1141", SEQ=seq([f"{f}:a" for f in range(240, 1100, 45)]),
+                  TRACE="sent=@DlgNmiUndo_ext", TRACEFROM="1000"),
+         shots=[1095], check="letters"),
+    dict(name="face_yesno", state="w3_world", end=400,
+         env=dict(FIELD="10:w:199:53:14;@140;e:137", SEQ="300:a"), shots=[390], check=None),
+    dict(name="face_change", state="w3_world", end=1100,
+         env=dict(FIELD="10:w:265:36:23;@140;e:240", SEQ=seq([f"{f}:a" for f in range(260, 1100, 60)]),
+                  TRACE="hide=@Hide", TRACEW="15a16:2"),
+         shots=[], check="faces"),
+]
 # L and R in Job and Ability; after a change they do nothing and the tabs go
 CASES += [
     dict(name="lr_job", state="w3_world", end=620,
@@ -327,7 +344,7 @@ def run_case(rom, states, out, c):
         dbg = os.path.splitext(rom)[0] + ".dbg"
         def addr(m):
             for line in open(dbg):
-                if f'name="{m.group(1)}"' in line and "type=imp" not in line:
+                if f'name="{m.group(1)}"' in line and "val=0x" in line and "type=imp" not in line:
                     return re.search(r"val=0x([0-9A-F]+)", line).group(1)
             raise SystemExit(f"no symbol {m.group(1)}")
         env["TRACE"] = re.sub(r"@(\w+)", addr, env["TRACE"])
@@ -446,6 +463,30 @@ def check_intro(out, c):
     d = dumps(os.path.join(out, c["name"]))
     n = [sum(1 for v in d.get(a, b"\1") if v) for a in (0x2000, 0x1000)]
     return [f"the opening left {n[0]} + {n[1]} bytes in its work ram"] if any(n) else []
+
+
+def check_letters(out, c):
+    """Every block of letters has gone to vram by line 252 (258 in build 45,
+    where the map's tiles, 5 lines more, could come before it; 261 is the last)."""
+    import re
+    t = open(os.path.join(out, c["name"], "log.txt")).read()
+    n = [int(v) for v in re.findall(r" sent .* line=(\d+)", t)]
+    if len(n) < 20:
+        return [f"only {len(n)} blocks of letters seen"]
+    late = [v for v in n if not 225 <= v <= 252]
+    return [f"{len(late)} blocks of letters sent late, line {max(late)}"] if late else []
+
+
+def check_faces(out, c):
+    """Whenever a portrait is taken off (Hide), the finished sprite copy with it
+    is no longer the one the nmi sends (F_SHADOW, $a55a while it is)."""
+    import re
+    t = open(os.path.join(out, c["name"], "log.txt")).read()
+    n = re.findall(r" hide .* mem (\w\w) (\w\w)", t)
+    if len(n) < 5:
+        return [f"only {len(n)} portraits taken off"]
+    bad = n.count(("5A", "A5"))
+    return [f"{bad} of {len(n)} portraits still sent while their palette goes"] if bad else []
 
 
 def check_fade(out, c):
@@ -671,6 +712,10 @@ def main():
             fails += check_nosave(out, c)
         elif c["check"] == "intro":
             fails += check_intro(out, c)
+        elif c["check"] == "faces":
+            fails += check_faces(out, c)
+        elif c["check"] == "letters":
+            fails += check_letters(out, c)
         elif c["check"] == "fade":
             fails += check_fade(out, c)
         elif c["check"] == "encounter":

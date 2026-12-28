@@ -83,6 +83,12 @@ def gba_boxes(codes):
     boxes, box, line = [], [], []
     faces, face = [], None
     for c in codes:
+        if (0xA5 <= c <= 0xB2 or c == 0xD1) and any(map(len, box)):
+            # another speaker in the middle of a box: its end (0B7) is missing
+            # (once: Ghido's "Trees, my dear boy", with "!?" from the hero)
+            boxes.append(box)
+            faces.append(face)
+            box, line = [], []
         if 0xA5 <= c <= 0xB2:
             face = c - 0xA5
             continue

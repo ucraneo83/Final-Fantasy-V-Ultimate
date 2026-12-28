@@ -1308,3 +1308,5 @@ UltJobAbilityCount      := UltJobs::JobAbilityCount
 ; ---------------------------------------------------------------------------
 
 .include "effect_u.asm"                 ; advance's battle effects
+
+.include "face2_u.asm"                  ; the portraits' later parts

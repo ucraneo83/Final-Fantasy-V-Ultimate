@@ -60,6 +60,13 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  46  41C9AD4E  2026-12-27  The portraits in the dialogue: no flash of wrong
+                            colours when the speaker changes; the portrait
+                            stays when a question is asked; a line after one
+                            with a portrait keeps its first letters
+                            ("Moogle: Kupo!!!" could read "ogle: Kupo!!!").
+                            Sage Ghido's words no longer have Bartz's
+                            portrait beside them.
   45  EB303E2D  2026-12-27  The monsters met on the world map are the right
                             ones for each place again. In all earlier builds
                             since 2026-12-08 they came from any part of the

@@ -64,3 +64,25 @@ for i in range(n):
 print(stats)
 for k, v in sorted(issues.items()):
     print(f"{k}: {len(v)} entries, first {v[:12]}")
+
+# who speaks and whose portrait: a page that starts with a name has that person's
+# portrait, or none (Bartz's stood beside Ghido's words until build 45)
+FACE_NAMES = {}
+wrong = []
+inv[0x02] = "@"                             # the hero's name
+pages = []
+for i in range(n):
+    b = data[off[i]:off[i + 1] if i + 1 < n else len(data)]
+    k = 0
+    while 0 <= (k := b.find(b"\x18", k)) < len(b) - 6:
+        if b[k + 2:k + 5] == b"\xf0\xf0\xf1":
+            t = "".join(inv.get(c, "") if c >= 0x20 or c == 2 else "|" for c in b[k + 5:k + 25])
+            m = re.match(r"([A-Z@][A-Za-z ]*):", t)
+            if m:
+                pages.append((i, b[k + 1], m[1]))
+        k += 1
+who = collections.defaultdict(collections.Counter)
+for i, face, name in pages:
+    who[name][face] += 1
+for name, c in sorted(who.items()):
+    print(f"  {name}: portrait {dict(c)}")
