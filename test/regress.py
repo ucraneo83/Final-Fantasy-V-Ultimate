@@ -253,6 +253,22 @@ CASES += [
                   WIN="1", GOD="1", SEQ=seq("240:down", [f"{f}:a" for f in range(420, 1000, 44)]),
                   DUMP="500:140"), shots=[660], check="caught"),
 ]
+# build 49. ammo_shop: the ammunition merchant sells (his shop was empty): one
+# Buckshot for 200. sell_new: Advance's items with their icons (all had the
+# sword), its weapons sell for 5 gil (not 50) and the medal not at all
+_GIL = "10:p:947=a0;p:948=86;p:949=01;"                      # gil 100000
+_NEW = [0x6F, 0x7C, *range(0x70, 0x7C), *range(0xD1, 0xDB)]
+CASES += [
+    dict(name="ammo_shop", state="w3_world", end=620,
+         env=dict(FIELD=_GIL + "p:640=e0;p:740=1;p:641=0;p:741=0;w:266:30:34;@120;e:2094",
+                  SEQ="300:a,360:a,420:a,480:a", DUMP="640:310"),
+         shots=[350, 600], check="shop"),
+    dict(name="sell_new", state="w3_world", end=660,
+         env=dict(FIELD=_GIL + "".join(f"p:{0x640 + k:x}={i:x};p:{0x740 + k:x}=2;" for k, i in enumerate(_NEW))
+                  + "w:266:30:34;@120;e:2094",
+                  SEQ="300:right,330:a,390:a,440:a,490:b,530:right,560:a,600:a", DUMP="640:310"),
+         shots=[380, 640], check="shop"),
+]
 # L and R in Job and Ability; after a change they do nothing and the tabs go
 CASES += [
     dict(name="lr_job", state="w3_world", end=620,
@@ -638,6 +654,18 @@ def check_caught(out, c):
     return bad or ([] if got else ["no Behemoth caught"])
 
 
+def check_shop(out, c):
+    """What was bought or sold, and the gil after it (100000 before)."""
+    ram = dumps(os.path.join(out, c["name"])).get(0x640)
+    if not ram:
+        return ["no dump"]
+    have = {ram[k]: ram[0x100 + k] for k in range(256) if ram[k]}
+    gil = int.from_bytes(ram[0x307:0x30A], "little")
+    want = ({0x79: 1}, 99800) if c["name"] == "ammo_shop" else ({0x6F: 1, 0x7C: 2}, 100005)
+    bad = [f"item {i:02x}: {have.get(i, 0)}, not {n}" for i, n in want[0].items() if have.get(i, 0) != n]
+    return bad + ([f"gil {gil}, not {want[1]}"] if gil != want[1] else [])
+
+
 def check_nosave(out, c):
     """The main menu's tilemap: Save's cells in the grey palette, Achievements'
     in the white one (its first three were grey too in builds 30 and 31)."""
@@ -788,6 +816,8 @@ def main():
             fails += check_late_hdma(out, c)
         elif c["check"] == "caught":
             fails += check_caught(out, c)
+        elif c["check"] == "shop":
+            fails += check_shop(out, c)
         elif c["check"] == "intro":
             fails += check_intro(out, c)
         elif c["check"] == "faces":

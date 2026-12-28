@@ -2896,3 +2896,29 @@ their scenes, doors and rewards work, nothing on how hard they are.
 - Two writes at the start of every battle were enough to make 11 cases of the
   suite run differently (the dice follow the frames). Without them (CM_REL and
   CM_OATH count only when they hold CM_ON) all 11 match their old pictures.
+
+## The other optional places, the ammunition merchant (build 49, 2026-12-28)
+
+Played by script: World 3's inns, all eight pianos and the songs of the bard in
+Crescent, Requiem, Swift Song, Mana's Paean and Romeo's Ballad (the sheep that
+kicks one over the fence), Surgate's bookcase, the Jachol cave's skulls and Odin,
+the Phantom Village's shops, the temple's stone boxes, Omega and Shinryu; of
+Worlds 1 and 2 Shiva, Lone Wolf, Lix, three nights in Castle Tycoon, Jenica, the
+toad and the gifts in Istory, the hideout and the Wind Shrine, the evening in
+Regole, Kelger; the Guardian Tree. Omega, Shinryu and Odin were worn down by the
+script; one flag was poked for the last night in Tycoon ($051, the first night).
+
+- **The ammunition merchant's shop was empty.** Shop $35 of the SNES has no goods;
+  Advance's has its items $100-$102 (here $79-$7B). It was on the list of P2's
+  open entries and left there. All other shops are Advance's.
+- **Prices of Advance's items**: the 20 weapons and armor and the ammunition had
+  the unused entries' 100 gil. Advance (0x1561D8, 12 bytes: price; the marks of
+  an item stand at +8 of the entry before it, checked with all the old ones):
+  100000 and "sells for 5" for the 20, 200/500/800 for the ammunition, the medal
+  not to be sold. All 256 prices and marks compared.
+- **Icons of the same 24 items**: the Japanese names of the unused entries all
+  begin with the sword. By kind now (ITEM_ICON, gba_names.py), with an empty icon
+  for ammunition and medal, so they stand in line with the potions.
+- Not a fault: the room of map 278 with npc 30 has no way in in the original
+  either.
+- Cases ammo_shop and sell_new: both fail on build 48.

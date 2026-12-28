@@ -61,6 +61,13 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  49  8D9C9D23  2026-12-28  The ammunition merchant (in three inns and at
+                            the end of the Sealed Temple) sells Buckshot,
+                            Blastshot and Blitzshot; his shop was empty.
+                            Advance's own weapons and armor have the icon
+                            of their kind (all had a sword) and sell for
+                            Advance's price; the Medal of Smiting can no
+                            longer be sold by mistake.
   48  0C6B9435  2026-12-28  The Sealed Temple can be finished: the old man
                             in it takes the Behemoth you catch (he never
                             did, so the inner gate stayed shut), and the

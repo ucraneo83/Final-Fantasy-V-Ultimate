@@ -56,6 +56,20 @@ TABLES = {
     # the shop title window has 5 cells: short forms of the last four
     "shop_name": lambda i: (5601, 5602, 5603, 5604, "Access.", "Ninja", "Chemist", "Echigo")[i],
 }
+# The icons of Advance's items: their entries in the Japanese ROM are unused
+# and all carry the sword. By kind (byte 2 of the item's data, byte 0 for the
+# slot), as the original's items of that kind; none ($ff) for the ammunition
+# and the medal, like the potions.
+ITEM_ICON = {
+    0x6F: 0xE7, 0x70: 0xE7,                 # dagger: Gladius, Kagenui
+    0x71: 0xE3, 0x72: 0xE3,                 # sword: Ultima Weapon, Apocalypse
+    0x73: 0xE8, 0x74: 0xE9, 0x75: 0xEA,     # spear, axe, katana
+    0x76: 0xEB, 0x77: 0xEC, 0x78: 0xED,     # rod, staff, bow
+    0x79: 0xFF, 0x7A: 0xFF, 0x7B: 0xFF, 0x7C: 0xFF,
+    0xD1: 0xF2, 0xD2: 0xF2, 0xD3: 0xF1,     # helm: Royal Crown, Grand Helm; shield
+    0xD4: 0xF3, 0xD5: 0xF3, 0xD6: 0xF3,     # armor
+    0xD7: 0xF4, 0xD8: 0xF4, 0xD9: 0xF4, 0xDA: 0xF4,     # accessories
+}
 # attack names 152-168 (unused or reused in the Japanese ROM); Advance put
 # new attacks there, so these keep an English name of their own or repeat
 # the entry they duplicate
@@ -146,9 +160,9 @@ def main():
             icon = jp.startswith("{") and len(entry) and (entry[0] >= 0xE3 or entry[0] == 0xFF)
             if name == "attack_name" and 156 <= i <= 168:
                 icon = False        # Advance's Dark Arts and Predict ranks
-            if name == "item_name" and 0x79 <= i <= 0x7C:
-                icon = False        # Advance's ammo and medal (not weapons)
             head = entry[:1] if icon else b""
+            if name == "item_name" and i in ITEM_ICON:
+                head = bytes([ITEM_ICON[i]])
             room = size - len(head)
             short = shorten(en, room)
             body = enc(short)
