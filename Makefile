@@ -220,6 +220,12 @@ $(GBA_BUILD)/menu_tabs.dat $(GBA_BUILD)/menu_buttons.dat &: $(GBA_ROM) tools/gba
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_buttons.py $(GBA_ROM) $(GBA_BUILD)/menu_tabs.dat $(GBA_BUILD)/menu_buttons.dat
 
+# the temple on the sea floor (tools/gba_temple.py)
+$(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/temple_tiles.dat $(GBA_BUILD)/temple_u.inc src/ex/temple_u.asm
+$(GBA_BUILD)/temple_tiles.dat $(GBA_BUILD)/temple_u.inc &: $(GBA_ROM) tools/gba_temple.py tools/gba_miss.py
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_temple.py $(GBA_ROM) $(GBA_BUILD)/temple_tiles.dat $(GBA_BUILD)/temple_u.inc
+
 # the shop's marks (tools/gba_shop.py)
 $(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/shop_marks.dat
 $(GBA_BUILD)/shop_marks.dat: $(GBA_ROM) tools/gba_shop.py tools/gba_miss.py

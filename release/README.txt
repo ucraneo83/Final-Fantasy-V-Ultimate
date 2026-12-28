@@ -61,6 +61,12 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  50  04FF404E  2026-12-28  The scene after the Cloister of the Dead, as in
+                            Advance: the Sealed Temple sinks through the
+                            sea in a trail of bubbles, settles in a cloud
+                            of sand while the ground shakes, and its eyes
+                            light up. Until now only the empty sea floor
+                            was shown.
   49  8D9C9D23  2026-12-28  The ammunition merchant (in three inns and at
                             the end of the Sealed Temple) sells Buckshot,
                             Blastshot and Blitzshot; his shop was empty.

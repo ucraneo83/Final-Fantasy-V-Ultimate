@@ -2876,8 +2876,8 @@ their scenes, doors and rewards work, nothing on how hard they are.
   above the world into the sea, is made with the SNES's routines (TempleDive,
   cutscene-main.asm; place and height measured on Advance's pictures). After a
   cutscene the interrupts are off until a map loads, so the event's waits come
-  after the map (EVENT_ORDER). OPEN: the effect itself, the temple sinking onto
-  the sand; the empty sea floor is shown in its place.
+  after the map (EVENT_ORDER). The effect itself, the temple sinking onto the
+  sand, came with build 50; the empty sea floor was shown in its place.
 - **No portraits under water**: on 12 maps (layer setting 6) the sprites are on
   the sub-screen only. In the portrait's three rows the main screen shows them
   too (ShowLoad, hdma channel 7).
@@ -2922,3 +2922,31 @@ script; one flag was poked for the last night in Tycoon ($051, the first night).
 - Not a fault: the room of map 278 with npc 30 has no way in in the original
   either.
 - Cases ammo_shop and sell_new: both fail on build 48.
+
+## The temple settles on the sea floor (build 50, 2026-12-28)
+
+- **Event effect $BF $1B** (event 2054, the switch after the Cloister of the
+  Dead; Advance's rom, 0x080A847C). ex/temple_u.asm (segment temple_code, bank
+  F3), its pictures, colours and step lists read from Advance's rom at build time
+  (tools/gba_temple.py). Bank C0 was full: the command and the way back for calls
+  into it take 8 of its last 19 bytes (segment c0_tail).
+- Every frame of Advance's scene was captured (sprites, tiles, colours) and set
+  beside ours. The same: 120 frames of sand, the shadow, sound $AE, the fall in
+  128 frames with a bubble every fourth, sound $CA, the dust and the shake, the
+  eyes on every other frame, the fade. The dust's steps last a frame longer than
+  their list says. Different on purpose: the temple lands at line 88, not 48 (the
+  screen is taller), so it falls 13 lines in 16 frames instead of 8, and the
+  bubbles start from other places (their own dice).
+- The blue distance over the sea floor is made of sprites 96-126 (tile $42,
+  palette 4): the scene leaves them alone, and uses the vehicles' tiles ($60 on)
+  and palettes 5-7. The world map's nmi is longer than the vertical blank leaves
+  for more tiles, so $52 (short nmi) is set while they are sent.
+- Afterwards, outside again, sprite tiles and colours are the same bytes as in
+  build 49.
+- **Leaving the Rift from the cleared game**: played. The last floors do not
+  allow Teleport and the library's door leads back into the castle once its boss
+  is beaten (both the original's). The warps lead back down to the castle's roof
+  (map 497); Teleport works there and brings the party to the airship.
+- Not a fault either: the king in Walse Castle (npc 208, map 99). He is gone only
+  after he left for the tower.
+- Case temple_home shows the scene now (1300-1560); it fails on build 49.

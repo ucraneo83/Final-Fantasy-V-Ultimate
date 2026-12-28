@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
 
-Build 49, `8D9C9D23` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
+Build 50, `04FF404E` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
 ROM handed out, is only in the lists: the title showed it in builds 30-41;
 the file is always handed out as `Final Fantasy V - Ultimate.sfc`, `ff5-ult.sfc` until
 2026-12-26, and release/README.txt lists the builds), branch `ccr-33b53179-uxuwfv`.
@@ -67,7 +67,8 @@ screenshot or a save next to it helps most.
   for the SNES's sound program (length, loudness and tone measured against
   Advance's), not Advance's recordings. After an update they need the console
   reset once: a saved state keeps the old sound memory.
-- The Sealed Temple was tested event by event and exit by exit, not played
-  in story order in one go.
+- The story and the optional places (the Sealed Temple too) were played by
+  script with a party at its maximum, the superbosses worn down by the script:
+  that says the scenes, doors and rewards work, nothing on how hard they are.
 - "Greyed weapon icons" from an earlier play-test: the screen is not known
   yet.

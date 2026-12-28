@@ -61,6 +61,7 @@ inc_lang "text/job_desc_%s.inc"
 .import FaceCode_ext, FaceApply_ext, FaceClose_ext, FaceNmi_ext  ; ex/face_u.asm
 .import FaceFrame_ext
 .import MapTitleEn_ext
+.import TempleSink_ext                  ; ex/temple_u.asm
 .import Boot_ext, TitlePick_ext, TitleBack_ext  ; ex/title_u.asm
 .import GradFldInit_ext, GradFldNmi_ext, GradFldOff_ext ; ex/grad_u.asm
 .import DlgLoadGlyph_ext, DlgGetPtr_ext, DlgReadByte_ext, DlgReadByte1_ext
@@ -17034,7 +17035,11 @@ _c0a5e8:
         .addr   EventCmd_bf18
         .addr   EventCmd_bf19
         .addr   EventCmd_bf1a
+.if ULTIMATE
+        .addr   EventCmd_bf1b
+.else
         .addr   0
+.endif
         .addr   0
         .addr   0
         .addr   0
@@ -22591,6 +22596,23 @@ RNGTbl:
         .res    2
 
 ; ===========================================================================
+
+.if ULTIMATE
+.export C0Rtl_u, WaitVBlank, TfrVRAM, ResetSprites, PlaySfx, InitFadeOut
+.segment "c0_tail"
+
+; [ event command $bf1b: the temple settles on the sea floor (Advance) ]
+
+EventCmd_bf1b:
+        jsl     TempleSink_ext
+        jmp     IncEventPtr2
+
+; bank e0's way back from a routine of this bank (c0call, ex/temple_u.asm)
+C0Rtl_u:
+        rtl
+.endif
+
+; ---------------------------------------------------------------------------
 
 .segment "unknown_c0cf00"
 

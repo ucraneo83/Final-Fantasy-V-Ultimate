@@ -590,6 +590,9 @@ BattleWrap_ext:
 .pushseg
 .include "intro_u.asm"
 .popseg
+.pushseg
+.include "temple_u.asm"                 ; the temple settles on the sea floor
+.popseg
 .include "shop_u.asm"                   ; the shop's dance and marks
 
 ; Config as Advance's (P6, the GBA menu look; tools/gba_config_u.py)

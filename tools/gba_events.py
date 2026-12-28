@@ -71,10 +71,9 @@ EVENT_PATCHES = {1924: (bytes.fromhex("bdba1c"), bytes.fromhex("de14"))}
 # that waited for ever on a black screen. The map first, then the sound commands
 # (the second is dropped: loading takes about as long).
 EVENT_ORDER = {
-    # ($bf $1b, the temple settling on the sea floor, is Advance's own too: the
-    # SNES's table of these effects ends at $1a. The sea floor is shown instead)
+    # ($bf $1b, the temple settling on the sea floor: ex/temple_u.asm)
     2054: (bytes.fromhex("b6fd d08140 73 a5fe d0f200 e10400c3fed3 bf1b"),
-           bytes.fromhex("b6fd a5fe e10400c3fed3 d08140 d0f200 75 73 be40 73")),
+           bytes.fromhex("b6fd a5fe e10400c3fed3 d08140 d0f200 bf1b")),
 }
 # waits shortened so that a scene keeps the SNES's length, and its music's
 # time, with the English text (event: offset, the SNES's wait, the new one).

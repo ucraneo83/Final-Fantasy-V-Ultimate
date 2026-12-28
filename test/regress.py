@@ -224,15 +224,15 @@ CASES += [dict(name="ending_parade", state="w3_world", end=1950,
                env=dict(FORCEBATTLE="20:51:@FieldLoop:@_c0bde6"), shots=[1200, 1900], check=None)]
 # build 48, all from the Sealed Temple and the sea floor. temple_home: the switch
 # that takes the room back (the dive, the sea floor, the room again: black for
-# ever until build 47). water_face: a portrait where the sprites are on the
-# sub-screen. clio: the fortune teller's page in English. cave_menu: no red
-# border. old_man: he takes a Behemoth (277, two bytes), catch: Catch keeps that
+# ever until build 47; the temple settles there, its eyes light: build 50).
+# water_face: a portrait where the sprites are on the sub-screen. clio: the
+# fortune teller's page in English. cave_menu: no red border. old_man: he takes a Behemoth (277, two bytes), catch: Catch keeps that
 # number, caught_name: Status names it
 CASES += [
-    dict(name="temple_home", state="w3_world", end=1850,
+    dict(name="temple_home", state="w3_world", end=1910,
          env=dict(FIELD="10:w:543:39:13;f+214;f+215;f+219;f+21a;@120;e:2054",
                   SEQ=seq([f"{f}:a" for f in range(180, 480, 40)])),
-         shots=[760, 1040, 1260, 1840], check=None),
+         shots=[760, 1040, 1300, 1411, 1437, 1560, 1900], check=None),
     dict(name="water_face", state="w3_world", end=900,
          env=dict(FIELD="10:w:343:13:14;@120;e:281"), shots=[880], check=None),
     dict(name="clio", state="w3_world", end=900,
