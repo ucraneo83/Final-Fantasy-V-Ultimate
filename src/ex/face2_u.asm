@@ -88,7 +88,67 @@ FillHalf:
         sta     f:F_SHADOW
         shorta
         jsr     HideBand
-        jmp     Hide
+        lda     hDMA7::HREG
+        cmp     #<hTM
+        bne     :+
+        lda     $5e                     ; ShowLoad's hdma off
+        and     #$7f
+        sta     $5e
+        lda     #<hMOSAIC               ; and its channel as the field set it
+        sta     hDMA7::HREG
+        ldx     #$6a18
+        stx     hDMA7::ADDR
+:       jmp     Hide
+.endproc
+
+; ---------------------------------------------------------------------------
+
+; [ the end of Show: its tiles go to vram, and the screens of its rows ]
+
+; Under water (the sunken tower of Walse; the maps with layer setting 6 of
+; _c05bb8) the sprites are on the sub-screen only, for the water's tint, and
+; the window on the main screen covered the portrait. In the portrait's three
+; rows the main screen shows the sprites too: hdma channel 7, the mosaic's,
+; the only one not in use there.
+
+SCREEN_IN       = $07                   ; the setting's main screen, bg1-bg3
+
+.proc ShowLoad
+        lda     #1
+        sta     F_LOAD
+        lda     $1110
+        and     #$3f
+        cmp     #6
+        bne     @done
+        lda     $5e
+        bmi     @done                   ; (a mosaic is going on)
+        lda     F_BAND                  ; the lines above its rows, in two
+        lsr                             ; entries (128 at the bottom)
+        sta     f:F_TMTBL
+        sta     f:F_TMTBL + 2
+        lda     #SCREEN_IN
+        sta     f:F_TMTBL + 1
+        sta     f:F_TMTBL + 3
+        sta     f:F_TMTBL + 7
+        lda     #48
+        sta     f:F_TMTBL + 4
+        lda     #SCREEN_IN | $10
+        sta     f:F_TMTBL + 5
+        lda     #1
+        sta     f:F_TMTBL + 6
+        lda     #0
+        sta     f:F_TMTBL + 8
+        stz     hDMA7::CTRL
+        lda     #<hTM
+        sta     hDMA7::HREG
+        ldx     #.loword(F_TMTBL)
+        stx     hDMA7::ADDR
+        lda     #^F_TMTBL
+        sta     hDMA7::ADDR_B
+        lda     $5e
+        ora     #$80
+        sta     $5e
+@done:  rts
 .endproc
 
 ; ---------------------------------------------------------------------------
@@ -126,3 +186,23 @@ FillHalf:
 @done:  ldx     $0971
         rts
 .endproc
+
+; ---------------------------------------------------------------------------
+
+; [ the menu's nmi, last (GradNmi_ext): the frame's hdma on ]
+
+; The first frame of the menu can come so late that the picture has begun
+; (from the maps with the trench's tiles it always did). The hardware sets a
+; channel up only at the picture's start: switched on after it, channel 1 went
+; on where the map had left it and wrote what it found there into colour 0:
+; a red border around the menu until it closed. So then the gradient waits for
+; the next frame.
+
+GradStart:
+        lda     f:hHVBJOY
+        asl                             ; carry: still in the vertical blank
+        lda     f:$7e750e
+        bcc     :+
+        ora     #$02
+:       sta     f:hHDMAEN
+        rtl

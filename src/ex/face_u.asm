@@ -107,6 +107,7 @@ F_SHADOW        = $7f5a16               ; word: F_SHADOW_ON: FACE_OAM is ready
 F_SHADOW_ON     = $a55a                 ; (a word: bank $7f holds anything
                                         ; after a battle or at power on)
 .import TfrSpritesDone
+F_TMTBL         = $7f5a20               ; 9 bytes: hdma table (ShowLoad)
 F_SAVEMAP       = $7f5a12               ; word: the map they are of (a map
                                         ; loaded since has its own: an event
                                         ; changes maps before the portrait
@@ -657,8 +658,9 @@ Shadow: longa
         shorta
         lda     F_TARGET
         sta     F_SHOWN
-        lda     #1
-        sta     F_LOAD                  ; the nmi sends its tiles; then the sprites
+        jsr     ShowLoad                ; the nmi sends its tiles; then the sprites
+        nop                             ; (face2_u.asm; what follows stays where
+        nop                             ; it was)
 @done:  rts
 
 SlotOrder:

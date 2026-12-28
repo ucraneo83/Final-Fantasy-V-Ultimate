@@ -16,7 +16,7 @@
 
 .export ExecBtlGfx_ext, _c10003, _c10006, _c10009
 
-.import _c2a006, Decomp_ext, ExecSound_ext
+.import _c2a006, Decomp_ext, ExecSound_ext, ReleasedGfx_ext
 .import AttackPal, MonsterStencil
 .import AttackTiles1, AttackTiles2, AttackTiles3
 .import AttackGfx1, AttackGfx2, AttackGfx3
@@ -25379,8 +25379,12 @@ _c1b442:
         lda     #$80
         sta     $db60
         jsr     _c102f2       ; wait one frame
+.if ULTIMATE
+        jsl     ReleasedGfx_ext         ; Advance's new monsters too
+.else
         lda     $7c4b
         tax
+.endif
         jsr     _c12736
         jsr     _c126fb
         clr_ax
@@ -32707,6 +32711,8 @@ _c1e999:
 @e9ac:
 .if LANG_EN
         lda     $e75800,x
+.elseif ULTIMATE
+        lda     f:PsychicStats,x        ; Advance's words (credits_vwf.asm)
 .else
         lda     f:_d0defa,x
 .endif
@@ -32728,7 +32734,11 @@ _c1e999:
         jsr     _c13ed3
         ldx     #$dbf6
         stx     $bca0
+.if ULTIMATE
+        ldx     #$8091                  ; a column further left
+.else
         ldx     #$8093
+.endif
         stx     $bca2
         lda     #$20
         sta     $bca4

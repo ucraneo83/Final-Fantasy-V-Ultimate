@@ -21,7 +21,7 @@ inc_lang "text/ability_desc_%s.inc"
 .export ExecMenu_ext, UpdateJoypad_ext, _c2a006, _c2a008
 .if ULTIMATE
 .if ULTIMATE
-.import ShopMarks_ext, ShopOff_ext
+.import ShopMarks_ext, ShopOff_ext, CaughtName_ext
 .import TitleNew_ext, TitleOpen_ext, TitleLoadB_ext
 .export CommonReturn, _c2a4f0
 .endif
@@ -5984,14 +5984,15 @@ _c954:  phb
         lda #near _c3b195
         jsr LoadMenuTilemap
         pla
-        asl3
-        clc
 .if ULTIMATE
-        adc #near MonsterName   ; moved (text-main.asm), Ultimate names
+        jsl CaughtName_ext      ; its name (Ultimate's; Advance's new monsters)
+        nop3
         tay
         ldx #$65e6
         lda #make_word 8, ^MonsterName
 .else
+        asl3
+        clc
         adc #$5c00      ; D0/5C00 (monster names)
         tay
         ldx #$56c8      ; copy 8 bytes to 7E/56C8

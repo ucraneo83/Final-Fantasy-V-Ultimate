@@ -20,6 +20,7 @@
 .reloc
 
 .if ULTIMATE
+.import MonsterName
 .import CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU, DarkArtsMonsters
 .import CannonIndex, CannonShots, FinisherRows, OathMonsters
 .import PredictOutcome, PredictRate, PredictHPPower, PredictHPStatus, PredictPower
@@ -2486,8 +2487,13 @@ _0F40:
         lda #$FF		;no monster caught
         sta CharStruct::CaughtMonster,X
         pla
+.if ::ULTIMATE
+        jsl ReleaseSpell_ext	;MonsterRelease, 256-280 too
+        nop
+.else
         tax
         lda f:MonsterRelease,X
+.endif
         sta TempSpell
         longa
         jsr ShiftMultiply_8
@@ -2632,6 +2638,7 @@ FindCmd:
         lda CharCommands::ID,X
         cmp #$1E		;release
         beq Found
+NextCmd:
         inx
         iny
         cpy #$0004		;4 command slots
@@ -2642,9 +2649,15 @@ Found:
         sta CharCommands::ID,X
         lda #$28		;target selectable + enemy default
         sta CharCommands::Targetting,X
+.if ::ULTIMATE
+        bra NextCmd		;(the same as in CatchMonster)
+        nop
+        nop
+.else
         inx
         iny
         bra FindCmd		;keep going, could have multiple copies
+.endif
 CopyStats:        ;backs up attacker's stats so it can load monster stats instead, they will be restored later
         ldx AttackerOffset
         lda CharStruct::Level,X
@@ -2686,8 +2699,14 @@ CopyMisc:
         iny
         cpy #$000B		;11 bytes always status/bonuses/etc
         bne CopyMisc
+.if ::ULTIMATE
+        jsl ReleasedId_ext	;16 bits
+        nop
+        .a16
+.else
         lda ReleasedMonsterID
         longa
+.endif
         jsr ShiftMultiply_32
         tax
         shorta0
@@ -23153,8 +23172,13 @@ _93A5:
         tax
         stx $0E			;monster index 0-7
         lda EncounterInfo::MonsterID,X
+.if ::ULTIMATE
+        jsl CatchNew_ext	;and its full number, for Advance's new monsters
+        nop
+.else
         ldx AttackerOffset
         sta CharStruct::CaughtMonster,X
+.endif
         lda AttackerIndex
         sta $24
         lda #$14		;20, CharCommand structure size
@@ -23165,6 +23189,7 @@ _93A5:
 :       lda CharCommands::ID,X
         cmp #$1D		;Catch
         beq Found
+NextCmd:
         inx
         iny
         cpy #$0004
@@ -23174,9 +23199,15 @@ Found:        lda #$1E		;Release
         sta CharCommands::ID,X
         lda #$08		;enemy by default
         sta CharCommands::Targetting,X
+.if ::ULTIMATE
+        bra NextCmd		;(the SNES did not count a 4th command: a Mime with
+        nop			;Catch there got every $1D of the work ram changed)
+        nop
+.else
         inx
         iny
         bra :-
+.endif
 Done:   ldx TargetOffset
         lda CharStruct::Status1,X
         ora #$80		;"dead"
@@ -27546,6 +27577,10 @@ CmdOath:
         lda f:OathMonsters,x
         ldx AttackerOffset
         sta CharStruct::CaughtMonster,X
+        longa
+        lda #CM_ON
+        sta f:CM_OATH                   ; (a demon, not the caught one)
+        shorta0
         c2call CommandTable1D           ; Release
         ldx AttackerOffset
         pla
@@ -29561,4 +29596,185 @@ MonsterInit_ext:
 CmdNotYet:
 AtkNotYet:
         jml BtlRts
+
+; ---------------------------------------------------------------------------
+
+; [ the caught monster's full number ]
+
+; The character's byte $15 holds the monster Catch took, 0-255. Advance's
+; ordinary monsters 256-280 are 470-494 here, bytes $d6-$ee with the high bit
+; of their slot (MonsterInit_ext): the byte alone is another monster's, which
+; Release, its picture and the Status screen then showed, and the old man in
+; the Sealed Temple, who wants a Behemoth (277), never got one. Advance keeps
+; two bytes there; on the SNES the next one is the first battle command. So the
+; number as Advance's goes to the block's unused bytes $46/$47, which the
+; battle leaves alone ($01xx, or 0), and his condition reads it there
+; (tools/gba_events.py). It counts only while the byte $15 agrees.
+
+CM_WORD         = $0546                 ; + $50 a party slot
+CM_BASE         = $d6                   ; the byte of Advance's monster 256
+; words, on only when they hold CM_ON: nothing clears them at power on, and two
+; writes more at the start of a battle made every fight run differently
+CM_REL          = $7efffb               ; the monster being released is new
+CM_OATH         = $7efff9               ; Oath's demon, not the caught one
+CM_ON           = $a55a
+
+.a8
+.i16
+.export CatchNew_ext, ReleaseSpell_ext, ReleasedId_ext, ReleasedGfx_ext, CaughtName_ext
+
+; y = $50 * the attacker's party slot
+CmSlot: clr_ax
+        lda AttackerIndex
+        asl
+        tax
+        longa
+        lda f:CmSlotOfs,x
+        tay
+        lda #0
+        shorta
+        rts
+CmSlotOfs:
+        .word   0, $50, $a0, $f0
+
+; [ CatchMonster ] a: the monster's byte, $0e: its slot
+CatchNew_ext:
+        ldx AttackerOffset
+        sta CharStruct::CaughtMonster,X
+        phy
+        jsr CmSlot
+        longa
+        lda $0e
+        asl
+        tax
+        lda BattleMonsterID,x
+        sec
+        sbc #$0100 + CM_BASE            ; (Advance's bosses: $80-$d5)
+        cmp #25
+        bcs @old
+        ora #$0100
+        bra @put
+@old:   lda #0
+@put:   sta CM_WORD,y
+        lda #0
+        shorta
+        ply
+        rtl
+
+; [ Release ] a: the byte -> a: its action
+ReleaseSpell_ext:
+        phy
+        pha
+        longa
+        lda #0
+        sta f:CM_REL
+        lda f:CM_OATH
+        cmp #CM_ON
+        beq @oath
+        lda #0
+        shorta
+        jsr CmSlot
+        lda CM_WORD+1,y
+        cmp #1
+        bne @old
+        lda CM_WORD,y
+        clc
+        adc #CM_BASE
+        cmp 1,s
+        bne @old
+        longa
+        lda #CM_ON
+        sta f:CM_REL
+        lda #0
+        shorta
+        tax
+        lda CM_WORD,y
+        tax
+        lda #0
+        sta CM_WORD,y                   ; nobody caught
+        sta CM_WORD+1,y
+        pla
+        lda f:MonsterReleaseNew,x
+        ply
+        rtl
+@oath:  lda #0
+        sta f:CM_OATH
+        shorta
+@old:   clr_ax
+        pla
+        tax
+        lda f:MonsterRelease,x
+        ply
+        rtl
+
+; [ the released monster's number, 0-511 ] -> a (16 bits)
+ReleasedId_ext:
+        longa
+        lda ReleasedMonsterID
+        and #$00ff
+        cmp #CM_BASE                    ; (the credits' own one is $c9)
+        bcc :+
+        pha
+        lda f:CM_REL
+        cmp #CM_ON
+        bne :++
+        pla
+        ora #$0100
+:       rtl
+:       pla
+        rtl
+.a8
+
+; [ its picture (btlgfx) ] -> x
+ReleasedGfx_ext:
+        jsl ReleasedId_ext
+        .a16
+        tax
+        lda #0
+        shorta
+        rtl
+
+; [ the Status screen ] a (16 bits): the byte; the character $0171 (its copy at
+; $2700 has the first 70 bytes only) -> a: its name's address in its bank
+CaughtName_ext:
+        .a16
+        pha
+        lda $0171
+        and #$0003
+        asl
+        tax
+        lda f:CmSlotOfs,x
+        tax
+        lda CM_WORD,x
+        sec
+        sbc #$0100
+        cmp #25
+        bcs @old
+        adc #CM_BASE                    ; (carry clear)
+        cmp 1,s
+        bne @old
+        pla
+        tax
+        lda f:MonsterNameHiU + 470-384 - CM_BASE,x
+        and #$00ff                      ; its name's number: the high byte,
+        xba
+        pha
+        txa
+        ora #$0100
+        asl5
+        tax
+        lda f:MonsterProp + $1e,x       ; the low one
+        and #$00ff
+        ora 1,s
+        plx
+        bra :+
+@old:   pla
+:       asl3
+        clc
+        adc #near MonsterName
+        rtl
+        .a8
+
+MonsterReleaseNew:
+        .incbin "monster_release_new.dat"       ; tools/gba_monsters.py
 .endif

@@ -713,7 +713,11 @@ _7f8000:
 ; cutscene jump table
 _7f801a:
         .addr _7f8c78,_7f804b,_7f8516,_7f8784,_7f8516,_7f867d,_7f8516,_7f8aa2
+.if ULTIMATE
+        .addr _7f8c09,_7f8b80,_7f8888,_7f8963,_7f804a,TempleDive,_7f804a,_7f804a
+.else
         .addr _7f8c09,_7f8b80,_7f8888,_7f8963,_7f804a,_7f804a,_7f804a,_7f804a
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1640,6 +1644,7 @@ _7f8784:
         jsr     _7f9af2
         dec     $44
         bne     @883a
+SeaDark:
         lda     #$01
         trb     $70
         lda     #$02
@@ -8810,6 +8815,62 @@ _7fc209:
         brl     _7fc00d
 
 ; ------------------------------------------------------------------------------
+
+.if ULTIMATE
+
+; [ cutscene $0d: the Sealed Temple goes back to the bottom of the sea ]
+
+; Advance's own (event 2054, the switch after the Cloister): from high above
+; straight down into the sea, tilting towards the end; 500 frames there. Place
+; and height measured on its pictures.
+
+DIVE_X  = $0438                         ; the centre, four pixels a cell
+DIVE_Y  = $0397                         ; (it runs $80-$47f)
+
+TempleDive:
+        jsr     _7f8660
+        ldx     #$ff00                  ; height
+        stx     $58
+        ldx     #$4900                  ; no tilt yet: far edge, near edge
+        stx     $5c
+        stx     $5e
+        ldx     $c7
+        stx     $52                     ; north up
+        ldx     #DIVE_X - $80
+        stx     $30
+        ldx     #DIVE_Y - $80
+        stx     $32
+        ldx     #DIVE_X
+        stx     $34
+        ldx     #DIVE_Y
+        stx     $36
+        lda     #$81
+        sta     hNMITIMEN
+        cli
+        stz     $44                     ; 256 frames
+@high:  jsr     _7f945d
+        lda     $44
+        and     #$01
+        bne     :+
+        jsr     _7f9a8f                 ; lower
+:       jsr     _7f9af2
+        dec     $44
+        bne     @high
+        lda     #200
+        sta     $44
+@low:   jsr     _7f945d
+        lda     $44
+        and     #$01
+        bne     :+
+        jsr     _7f9a8f
+        jsr     _7f9aa8                 ; and tilt
+:       jsr     _7f9af2
+        dec     $44
+        bne     @low
+        brl     SeaDark                 ; down into it (cutscene $03)
+
+; ------------------------------------------------------------------------------
+.endif
 
         end_fixed_block
 

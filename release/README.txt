@@ -61,6 +61,18 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  48  0C6B9435  2026-12-28  The Sealed Temple can be finished: the old man
+                            in it takes the Behemoth you catch (he never
+                            did, so the inner gate stayed shut), and the
+                            switch that takes the temple back to the sea
+                            floor after the Cloister of the Dead no longer
+                            ends in a black screen. Advance's own monsters
+                            keep their name and their picture when caught
+                            and released. Portraits show under water too;
+                            the fortune teller's page of figures reads in
+                            English; no red border round the main menu in
+                            some caves; a Mime with Catch as the fourth
+                            command no longer upsets the game's memory.
   47  56CAC040  2026-12-28  Cid's hint on diving names the right key (Down,
                             then A; it said B), and so does the tip on the
                             rows (Left; it said X). In the ending's parade

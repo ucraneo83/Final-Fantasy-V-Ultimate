@@ -367,6 +367,17 @@ def main():
     open(os.path.join(out, "credits_label.inc"), "w").write(
         "; the ending's \"Learned:\" label (tools/gba_names.py)\n        .byte   "
         + ",".join(f"${b:02x}" for b in lab) + "\n")
+    # Mr. Clio's page (btlgfx _c1e999): Advance's labels in 16 cells, ":" and the
+    # number ($11 battles, $12 monsters, $14 experience, $10 treasures, $13 saves)
+    rows = []
+    for k, (n, num) in enumerate(((4566, 0x11), (4567, 0x12), (4568, 0x14), (4569, 0x10), (4570, 0x13))):
+        s = gba_str(n).replace("Experience", "EXP")     # ("Average Experience": 18)
+        assert len(s) <= 16, s
+        row = [cc[ch] for ch in s] + ([0x05, 16 - len(s)] if len(s) < 16 else []) + [0xcf, num]
+        rows.append(row + ([0xcd] if num == 0x10 else []) + [0x01 if k < 4 else 0x00])
+    open(os.path.join(out, "psychic_stats.inc"), "w").write(
+        "; the fortune teller's statistics (tools/gba_names.py)\n"
+        + "".join("        .byte   " + ",".join(f"${b:02x}" for b in r) + "\n" for r in rows))
     # the Extra screen (load screen, ex/extra.asm): its labels, $00-ended
     def z(s):
         return ",".join(f"${b:02x}" for b in enc(s) + b"\x00")

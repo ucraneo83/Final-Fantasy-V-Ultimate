@@ -2851,3 +2851,48 @@ line of the way was looked at. It says nothing on difficulty, and optional place
 - Right though it looked wrong: Lenna joins knocked out after Melusine (the
   event's last command, the same bytes in the original); the dark passages of the
   pyramid. The walkable cells of maps 5-511 are all the original's.
+
+## The Sealed Temple to its end, the sea floor (build 48, 2026-12-28)
+
+The scripted playthrough went on with the optional places of World 3: Mirage
+Village, the black chocobo, Bahamut, Phoenix Tower, Syldra, the magic lamp, Bal,
+Quelb, Gogo in the sunken tower, and all of the Sealed Temple (the shards, the
+old man's errand, Grand Aevis, the waterfalls, Omega Mk.II, the dragon, the
+prisoner, Enuo, the Necromancer, the six rounds of the Cloister, the way home).
+In the temple flag $214 (Exdeath beaten) was set by the script instead of walking
+out of the cleared save, and the superbosses were worn down by it: this says
+their scenes, doors and rewards work, nothing on how hard they are.
+
+- **The old man never took the Behemoth** (npc 938, event 1956), so the gate of
+  the temple stayed shut. Two causes. Catch keeps one byte; Advance keeps two and
+  he wants 277, which is 491 here, byte $EB. Advance's number goes to the
+  character's unused bytes $46/$47 (CM_WORD, battle-main.asm) and his condition
+  reads it there (gba_events.py, adv_ram). And the SNES's npc command $F9 (compare
+  two bytes) skipped 4 bytes of 5 when equal, with a 16 bits wide: no script of
+  the SNES uses it. Release, its picture and the Status screen use the number
+  too, for the 22 of Advance's new monsters that can be caught.
+- **Black screen for ever after the Cloister** (event 2054, the switch). Cutscene
+  $FD and effect $BF $1B exist only in Advance. The cutscene, the dive from high
+  above the world into the sea, is made with the SNES's routines (TempleDive,
+  cutscene-main.asm; place and height measured on Advance's pictures). After a
+  cutscene the interrupts are off until a map loads, so the event's waits come
+  after the map (EVENT_ORDER). OPEN: the effect itself, the temple sinking onto
+  the sand; the empty sea floor is shown in its place.
+- **No portraits under water**: on 12 maps (layer setting 6) the sprites are on
+  the sub-screen only. In the portrait's three rows the main screen shows them
+  too (ShowLoad, hdma channel 7).
+- **Mr. Clio's page** (undersea cave) was Japanese in English letters: Advance's
+  labels (psychic_stats.inc; "Average EXP", its "Experience" does not fit).
+- **Red border round the main menu** on the maps with the trench's tiles: the
+  menu's first nmi came at line 17 and the gradient's hdma went on with the map's
+  settings into colour 0. On such a frame it stays off (GradStart).
+- **Catch as the fourth command** (a Mime): the original's loop that turns the
+  command into Release did not stop and changed every $1D of the work ram into
+  $1E. The same loop in Release. Fixed in place.
+- Right though it looked wrong, set beside Advance: the waterfall in map 529
+  stops for one second; only Sprint and the dash together get across.
+- Cases temple_home, water_face, clio, cave_menu, old_man, caught_name, catch:
+  all fail on build 47.
+- Two writes at the start of every battle were enough to make 11 cases of the
+  suite run differently (the dice follow the frames). Without them (CM_REL and
+  CM_OATH count only when they hold CM_ON) all 11 match their old pictures.

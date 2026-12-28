@@ -73,6 +73,13 @@ CreditsHead:
 
 ; ---------------------------------------------------------------------------
 
+; The fortune teller Mr. Clio's page (_c1e999): the five labels of the
+; Japanese text (_d0defa), without its counters ("times", "monsters").
+PsychicStats:
+        .include "psychic_stats.inc"            ; (gba_names.py)
+
+; ---------------------------------------------------------------------------
+
 ; [ an ability line is made (_c1931a, after its 8x8 text is drawn) ]
 
 ; replaces "lda $ff03 / and #$1f"

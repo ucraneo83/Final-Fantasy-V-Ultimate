@@ -5619,7 +5619,11 @@ _c02a95:
         bne     @30b9
         lda     $0500,y     ; character data
         cmp     f:NPCScript::Start+3,x
+.if ::ULTIMATE
+        beq     @30fc                   ; 5 bytes, and a 8 bits again (the SNES's
+.else                                   ; bug: no script of its uses $f9)
         beq     @3087
+.endif
         lda     $06
         shorta
         jmp     @3136

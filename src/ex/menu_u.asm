@@ -433,10 +433,8 @@ GradNmi_ext:
         sta     f:hDMA1::ADDR + 1
         lda     #^GR_TBL
         sta     f:hDMA1::ADDR_B
-        lda     f:$7e750e
-        ora     #$02
-        sta     f:hHDMAEN
-        rtl
+        jml     GradStart               ; (face2_u.asm; what follows stays
+        .res    7, $ea                  ; where it was)
 
 .a8
 

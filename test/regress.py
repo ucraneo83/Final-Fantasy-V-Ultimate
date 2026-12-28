@@ -24,6 +24,7 @@ Writes OUT/report.txt and exits 1 if anything failed or changed.
 """
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -221,6 +222,37 @@ CASES += [
 # 46 "LV99-Freelancer" ran behind it)
 CASES += [dict(name="ending_parade", state="w3_world", end=1950,
                env=dict(FORCEBATTLE="20:51:@FieldLoop:@_c0bde6"), shots=[1200, 1900], check=None)]
+# build 48, all from the Sealed Temple and the sea floor. temple_home: the switch
+# that takes the room back (the dive, the sea floor, the room again: black for
+# ever until build 47). water_face: a portrait where the sprites are on the
+# sub-screen. clio: the fortune teller's page in English. cave_menu: no red
+# border. old_man: he takes a Behemoth (277, two bytes), catch: Catch keeps that
+# number, caught_name: Status names it
+CASES += [
+    dict(name="temple_home", state="w3_world", end=1850,
+         env=dict(FIELD="10:w:543:39:13;f+214;f+215;f+219;f+21a;@120;e:2054",
+                  SEQ=seq([f"{f}:a" for f in range(180, 480, 40)])),
+         shots=[760, 1040, 1260, 1840], check=None),
+    dict(name="water_face", state="w3_world", end=900,
+         env=dict(FIELD="10:w:343:13:14;@120;e:281"), shots=[880], check=None),
+    dict(name="clio", state="w3_world", end=900,
+         env=dict(FIELD="10:w:71:14:49;@120;e:1865", SEQ="300:a,380:a"), shots=[880], check=None),
+    dict(name="cave_menu", state="w3_world", end=420,
+         env=dict(FIELD="10:w:520:12:34", SEQ="260:x", TRACE="g=@GradNmi_ext", TRACEFROM="262",
+                  WRITES="420c", WFROM="262", WTO="420"), shots=[410], check="late_hdma"),
+    dict(name="old_man", state="w3_world", end=520,
+         env=dict(FIELD="10:w:518:15:8;f+203;p:5b5=eb;p:5e6=15;p:5e7=01", SEQ="200:up,240:a"),
+         shots=[420], check=None),
+    dict(name="caught_name", state="w3_world", end=420,
+         env=dict(FIELD="10:p:515=eb;p:546=15;p:547=01",
+                  SEQ="60:x,140:down,154:down,168:down,200:a,240:a"), shots=[410], check=None),
+    dict(name="catch", state="w3_world", end=1150,          # (four times Catch: the loop past the 4th)
+         env=dict(FIELD="10:w:520:12:34;p:516=1d;p:517=1d;p:518=1d;p:519=1d;p:566=1d;p:567=1d;p:568=1d;p:569=1d;"
+                        "p:5b6=1d;p:5b7=1d;p:5b8=1d;p:5b9=1d;p:606=1d;p:607=1d;p:608=1d;p:609=1d;"
+                        "p:515=ff;p:565=ff;p:5b5=ff;p:605=ff;@220;p:16a9=ff",
+                  WIN="1", GOD="1", SEQ=seq("240:down", [f"{f}:a" for f in range(420, 1000, 44)]),
+                  DUMP="500:140"), shots=[660], check="caught"),
+]
 # L and R in Job and Ability; after a change they do nothing and the tabs go
 CASES += [
     dict(name="lr_job", state="w3_world", end=620,
@@ -570,6 +602,42 @@ def check_title(out, c):
     return [f"song {at(f)} at frame {f}, not {n}" for f, n in ((900, 8), (c["end"], 0)) if at(f) != n]
 
 
+def check_late_hdma(out, c):
+    """On a frame whose nmi comes when the picture has begun, the menu leaves the
+    gradient's hdma channel (bit 1) off: it would run with the map's settings
+    (Snes9x: a red border; Mesen shows nothing, so the cause is checked)."""
+    late, on = set(), set()
+    for line in open(os.path.join(out, c["name"], "log.txt")):
+        m = re.match(r"f(\d+) g .*line=(\d+)", line)
+        if m and int(m[2]) < 225:
+            late.add(int(m[1]))
+        m = re.match(r"f(\d+) write \w*420C=(\w+)", line)
+        if m and int(m[2], 16) & 2:
+            on.add(int(m[1]))
+    if not late or not on:
+        return [f"nothing seen (late {len(late)}, on {len(on)})"]
+    return [f"frame {f}: channel 1 on, too late" for f in sorted(late & on)]
+
+
+def check_caught(out, c):
+    """Who caught one of Advance's new monsters (their bytes $d6-$ee) has its
+    full number beside it, who caught another has none."""
+    ram = dumps(os.path.join(out, c["name"])).get(0x500)
+    if not ram:
+        return ["no dump"]
+    got, bad = 0, []
+    for k in range(4):
+        b = ram[80 * k:80 * k + 80]
+        word = b[0x46] | b[0x47] << 8
+        if b[0x15] == 0xEB:
+            got += 1
+            if word != 277:
+                bad.append(f"slot {k}: Behemoth's byte, number {word}")
+        elif b[0x15] == 0xFF and word:
+            bad.append(f"slot {k}: nobody caught, number {word}")
+    return bad or ([] if got else ["no Behemoth caught"])
+
+
 def check_nosave(out, c):
     """The main menu's tilemap: Save's cells in the grey palette, Achievements'
     in the white one (its first three were grey too in builds 30 and 31)."""
@@ -716,6 +784,10 @@ def main():
             fails += check_title(out, c)
         elif c["check"] == "nosave":
             fails += check_nosave(out, c)
+        elif c["check"] == "late_hdma":
+            fails += check_late_hdma(out, c)
+        elif c["check"] == "caught":
+            fails += check_caught(out, c)
         elif c["check"] == "intro":
             fails += check_intro(out, c)
         elif c["check"] == "faces":

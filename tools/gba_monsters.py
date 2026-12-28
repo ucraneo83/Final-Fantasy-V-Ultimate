@@ -48,10 +48,11 @@ its new ordinary monsters 256-280 (n = id - 256); others empty.
                            battles (boss flag: the superbosses, Enuo, the
                            Cloister's rematches, the fight at the
                            Cloister's door), the rest unused
+  monster_release_new.dat  25 x 1    Release's action for monsters 256-280
   monster_pos_new.dat      their monster positions (0x15408C, 8 bytes, as
                            the SNES nibbles; Advance's unused $12 -> 0)
 
-Usage: python3 -I gba_monsters.py <gba> <outdir> <gfx-main.asm> <stencil_small> <stencil_large> <monster.pal>
+Usage: python3 -I gba_monsters.py <gba> <outdir> <gfx-main.asm> <stencil_small> <stencil_large> <monster.pal> <monster_release.dat>
 """
 import os
 import sys
@@ -303,6 +304,12 @@ def main():
         pos += bytes(0 if (b == 0x12 and mons[i] == 0xFF) else b for i, b in enumerate(p8))
     open(os.path.join(out, "battle_prop_new.dat"), "wb").write(bp)
     open(os.path.join(out, "monster_pos_new.dat"), "wb").write(pos)
+    # what the caught ones do when released: Advance's table goes on after the
+    # SNES's 256 (the same bytes)
+    rel = open(sys.argv[7], "rb").read()
+    at = g.index(rel[:256])
+    open(os.path.join(out, "monster_release_new.dat"), "wb").write(
+        g[at + 256:at + 256 + len(NEW_NORMAL)])
     for name, data in (("monster_prop_new", prop), ("monster_item_new", items),
                        ("monster_control_new", ctrl), ("monster_special_new", spec),
                        ("battle_hi", hi), ("monster_namehi_new", namehi)):

@@ -66,6 +66,16 @@ ADV_EVENTS = (1547, 1548, 33, 537, 1077, 1093, 1151, 1896, 1903,
 # SNES events patched with one of Advance's commands: (before these bytes,
 # insert these) -- the first occurrence
 EVENT_PATCHES = {1924: (bytes.fromhex("bdba1c"), bytes.fromhex("de14"))}
+# After a cutscene the SNES's interrupts are off until a map is loaded. Advance
+# waits between the two (event 2054: the song's end, a second, its sounds): here
+# that waited for ever on a black screen. The map first, then the sound commands
+# (the second is dropped: loading takes about as long).
+EVENT_ORDER = {
+    # ($bf $1b, the temple settling on the sea floor, is Advance's own too: the
+    # SNES's table of these effects ends at $1a. The sea floor is shown instead)
+    2054: (bytes.fromhex("b6fd d08140 73 a5fe d0f200 e10400c3fed3 bf1b"),
+           bytes.fromhex("b6fd a5fe e10400c3fed3 d08140 d0f200 75 73 be40 73")),
+}
 # waits shortened so that a scene keeps the SNES's length, and its music's
 # time, with the English text (event: offset, the SNES's wait, the new one).
 # 38, the prologue: 450 frames given to its dialogues (gba_dlg_import.py)
@@ -165,6 +175,13 @@ def adv_ram(t):
     $0501 + $50 n) and numbers the jobs its own way (Necromancer 20, ...;
     tools/gba_jobs.py). Its one use: the monster at the Cloister's door
     (NPC script 960) fights only a party with a Necromancer."""
+    if t[0] == 0xf9:
+        # the caught monster, two bytes on Advance (+$15): 256 and up is kept in
+        # the character's unused bytes $46/$47 here (battle-main.asm, CM_WORD)
+        a, v = struct.unpack_from("<HH", t, 1)
+        if a in (0x15, 0x65, 0xb5, 0x105) and v >= 256:
+            return bytes([0xf9]) + struct.pack("<HH", a + 0x31, v)
+        return t
     if t[0] != 0xfa:
         return t
     a = struct.unpack_from("<H", t, 1)[0]
@@ -514,6 +531,9 @@ def main():
     for e in range(SNES_EVENTS, EVENTS):
         v = adv.map[e]
         events.append(tr.script(adv.scripts[v - 1], f"event {e}") if v else b"\xff")
+    for e, (old, new) in EVENT_ORDER.items():
+        assert events[e].count(old) == 1, e
+        events[e] = events[e].replace(old, new)
     # all of Advance's conditions: it changed two of the SNES's (90, 688:
     # the ways into its new areas), the others are the same bytes
     conds = [tr.conditions(b, f"condition {i}")
