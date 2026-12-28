@@ -38,8 +38,9 @@ WHAT IS IN IT
     instead of Advance's.
 
 PLAYING
-  Tested in Mesen only. Other accurate SNES emulators and MSU-1 carts should
-  work but have not been tried (please report which one you use). Saves of
+  Tested in Mesen, and the whole story played by script in Snes9x. Other
+  accurate SNES emulators and MSU-1 carts should work but have not been tried
+  (please report which one you use). Saves of
   the original SNES game load (tested with saves from the 2005 English
   patch); names are converted.
 
@@ -60,6 +61,11 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  47  56CAC040  2026-12-28  Cid's hint on diving names the right key (Down,
+                            then A; it said B), and so does the tip on the
+                            rows (Left; it said X). In the ending's parade
+                            of the four heroes the job and "Learned:" no
+                            longer run behind the figure.
   46  41C9AD4E  2026-12-27  The portraits in the dialogue: no flash of wrong
                             colours when the speaker changes; the portrait
                             stays when a question is asked; a line after one

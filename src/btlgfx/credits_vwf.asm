@@ -11,7 +11,7 @@
 
 ; The ending's character scenes (event battles $51-$54, flag $80 of $3eef)
 ; draw in the 8x8 font:
-; a header on bg1 (name, "LV99-" and the job, HP, MP, EXP; _d0e169) and the
+; a header on bg1 (name, "LV99", the job, HP, MP, EXP; CreditsHead) and the
 ; learned abilities scrolling up on bg3 (one item every 16 frames, _c1931a:
 ; 2 rows of $bcb1 sent to the next line of a 32-item ring). The 8x8 names
 ; are short ("Freelner", "Barehndd"); here the job and each ability get the
@@ -56,6 +56,20 @@ CR_JOB_TILES    = 14
 CR_JOB_VRAM     = $7000 + CR_JOB_TILE * 16 ; bg1 (4bpp, chr base $7000)
 
 .include "credits_codes.inc"            ; CreditsCharSp, CreditsCharL
+
+; ---------------------------------------------------------------------------
+
+; The header's text (_d0e169, $80 bytes copied). There the job follows "LV99-",
+; short enough in Japanese; the English names ran behind the figure (from
+; pixel 104 or so): the job takes the empty line under the level.
+CreditsHead:
+        .byte   $01,$01,$01,$01,$06,$03,$08,$00                 ; name
+        .byte   $01,$06,$03,$03,$2b,$03,$35,$08,$05             ; "LV", level
+        .byte   $01,$06,$03,$08,$0a                             ; job
+        .byte   $01,$06,$03,$da,$dc,$ff,$08,$12                 ; HP
+        .byte   $01,$06,$03,$db,$dc,$ff,$08,$13                 ; MP
+        .byte   $01,$06,$03,$d9,$d5,$dc,$ff,$08,$0b,$00         ; EXP
+        .res    $80 - (* - CreditsHead), 0
 
 ; ---------------------------------------------------------------------------
 

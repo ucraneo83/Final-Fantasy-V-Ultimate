@@ -2829,3 +2829,25 @@ New code is in ex/face2_u.asm, a segment behind the others: nothing else moved.
   test/dialogue_sweep.py lists whose portrait each name has: one each, but for
   "Old Man" (Galuf and Cid, not named yet).
 - Not compared with Advance: whether its portrait stays at the question.
+
+## The story played to the end; two texts, the parade (build 47, 2026-12-28)
+
+The scripted playthrough (Snes9x, one chain from New Game, party at level 99 from
+the Wind Shrine on, healed by the script in battle) has reached THE END and the
+cleared game's save: World 1, World 2, World 3 with the four tablets and the
+twelve weapons, the Rift, Exdeath, the epilogue, the credits. Every scene and
+line of the way was looked at. It says nothing on difficulty, and optional places
+(Bahamut, Phoenix Tower, the Sealed Temple ...) are not part of it.
+
+- **Two hints named the wrong key.** Advance's text codes $CB and $CC draw the
+  control pad's down and left arrows; the import wrote "B" and "X". Cid on diving
+  (text 1906: on the sea A, Down, A) and the tip on the rows (text 226: Left in
+  the main menu). The Japanese texts say the same keys. test/text_signs.py fails
+  on build 46.
+- **The ending's parade.** After "LV99-" the English job name ran some 15 pixels
+  behind the figure, and "Learned:" began behind its arm. The job has the empty
+  line under the level (CreditsHead, credits_vwf.asm), the label starts at column
+  19. Case ending_parade.
+- Right though it looked wrong: Lenna joins knocked out after Melusine (the
+  event's last command, the same bytes in the original); the dark passages of the
+  pyramid. The walkable cells of maps 5-511 are all the original's.

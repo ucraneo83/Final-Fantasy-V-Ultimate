@@ -217,6 +217,10 @@ CASES += [
                   TRACE="hide=@Hide", TRACEW="15a16:2"),
          shots=[], check="faces"),
 ]
+# the ending's parade: job, level and "Learned:" clear of the figure (until build
+# 46 "LV99-Freelancer" ran behind it)
+CASES += [dict(name="ending_parade", state="w3_world", end=1950,
+               env=dict(FORCEBATTLE="20:51:@FieldLoop:@_c0bde6"), shots=[1200, 1900], check=None)]
 # L and R in Job and Ability; after a change they do nothing and the tabs go
 CASES += [
     dict(name="lr_job", state="w3_world", end=620,
@@ -339,7 +343,7 @@ def run_case(rom, states, out, c):
         os.remove(os.path.join(d, f))
     env = dict(os.environ)
     env.update({k: v for k, v in c["env"].items() if v})
-    if "@" in env.get("TRACE", ""):
+    if "@" in env.get("TRACE", "") + env.get("FORCEBATTLE", ""):
         import re
         dbg = os.path.splitext(rom)[0] + ".dbg"
         def addr(m):
@@ -347,7 +351,9 @@ def run_case(rom, states, out, c):
                 if f'name="{m.group(1)}"' in line and "val=0x" in line and "type=imp" not in line:
                     return re.search(r"val=0x([0-9A-F]+)", line).group(1)
             raise SystemExit(f"no symbol {m.group(1)}")
-        env["TRACE"] = re.sub(r"@(\w+)", addr, env["TRACE"])
+        for v in ("TRACE", "FORCEBATTLE"):
+            if v in env:
+                env[v] = re.sub(r"@(\w+)", addr, env[v])
     env.update(OUT=d, END=str(c["end"]))
     if c["state"]:
         env["LOAD"] = os.path.join(states, c["state"] + ".mss")

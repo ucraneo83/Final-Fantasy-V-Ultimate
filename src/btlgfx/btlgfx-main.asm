@@ -20588,7 +20588,11 @@ _c1906f:
         lda     #$07
         sta     f:hBG12NBA
         clr_ax
+.if ULTIMATE
+@9275:  lda     f:CreditsHead,x         ; the job on a line of its own
+.else
 @9275:  lda     f:_d0e169,x
+.endif
         sta     $dbf6,x
         inx
         cpx     #$0080
@@ -36180,9 +36184,9 @@ _d0dbd4:
 .if LANG_EN
         .byte   $06,$11,$73,$88,$8d,$7a,$85,$ff,$ff,$ff,$ff,$ff,$08,$14,$00
 .elseif ULTIMATE
-        .byte   $06,$11
+        .byte   $06,$13                         ; (column 19: right of the figure)
         .include "credits_label.inc"            ; "Learned:" (gba_names.py)
-        .byte   $08,$14,$00
+        .byte   $08,$14,$00,$00
 .else
         .byte   $06,$11,$91,$29,$8f,$7f,$8a,$22,$a8,$84,$c6,$cf,$08,$14,$00
 .endif

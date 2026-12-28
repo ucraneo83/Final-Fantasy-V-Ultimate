@@ -19,7 +19,7 @@ speaker's box, $0A5-$0B2 the speaker's portrait (shown on every box up to
 $0D1), $0B3 name, $0B4 item, $0B5 gil,
 $0B6 spell, $0B8 close without a key (kept only where the Japanese entry has
 {page}), $0B9 short wait, $0BA-$0BD timed waits (the Japanese {wait:n} values
-are kept when both have as many waits), $0C7 em dash, $0CB/$0CC buttons.
+are kept when both have as many waits), $0C7 em dash, $0CB/$0CC arrows down and left.
 
 Usage: python3 -I gba_dlg_import.py <gba> <dlg_jp.json> <dlg_map.txt>
                                      <out data.bin> <out ptrs.bin> [report]
@@ -60,7 +60,9 @@ PAGE_WAITS = {22: ((1, 1), (2, 1), (2, 1), (1, 1)), 23: ((1, 1), (2, 1)), 24: ((
               1757: ((2, 0), (2, 0)), 1762: ((1, 0), (2, 0)), 1785: ((3, 0), (3, 0)),
               2133: ((1, 0), (1, 0)), 2134: ((1, 0), (1, 0))}
 VAR_PX = {0x02: 36, 0x10: 30, 0x11: 80, 0x12: 60}   # name, gil, item, spell
-BUTTONS = {0xCB: "B", 0xCC: "X"}
+# Advance draws arrows of the control pad here (the Japanese texts say 'down' and
+# 'left' in the same places: Cid on diving, the beginners' house on the rows)
+BUTTONS = {0xCB: "Down", 0xCC: "Left"}
 
 
 class Line:
