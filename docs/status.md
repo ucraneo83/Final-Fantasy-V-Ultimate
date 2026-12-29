@@ -3103,3 +3103,4 @@ No fault that stops the game, loses a save or breaks Advance's content. Its poin
 - Left: monsters and equipment types above, which nothing uses (L6, L7).
 - Seen on build 55: the seals every six frames; on Snes9x power-on, an old save, the
   last battle.
+- **Suite**: 79 of 79 cases on a second machine.
