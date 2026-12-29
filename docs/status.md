@@ -3077,3 +3077,4 @@ the colours differ.
   New: test/event_sounds.py, all 1930 comparable events; fails on build 53.
 - Seen: the events played on builds 53 and 54 (1700 up to its battle), the stop
   just before the song; the last battle, an old save and power-on on Snes9x.
+- **Suite**: 78 of 78 cases on a second machine.
