@@ -3029,3 +3029,24 @@ script; one flag was poked for the last night in Tycoon ($051, the first night).
 - Of the 95, 85 were unlocked in the playthrough's saves (levels, gil and jobs
   by its party, which starts at its maximum). Couldn't Tell needs a scene in
   Tycoon Castle in World 1 that the story does not ask for.
+
+## Advance's new weapons in battle (build 53, 2026-12-29)
+
+- **They were neither seen nor heard**: WeaponAnimProp's records of weapons $6F-$78
+  (Advance's, in the SNES's unused slots) were the SNES's empty ones, with no
+  picture, no hit and sound $FF. Found by setting the table beside Advance's (ROM
+  0x119848, 12 bytes a weapon, the SNES's 9 first): the other 157 are the same. The
+  playthroughs fight with Gil Toss, X-Fight and older weapons.
+- tools/gba_weapon_anim.py reads the ten records and their nine colour sets
+  ($80-$88; _c1aa1d takes them through AttackPal_ext, ex/effect_u.asm).
+- **The picture numbers in those records are leftovers**: Advance has a picture of
+  its own for every weapon (pointers at 0x117F78, the hits' at 0x118214) and does
+  not read them. Taken as they were, $71, $72 and $74 swung in pieces. Each new
+  weapon's picture is the same as an old one's, with the same script and start
+  function; that one's number is used ($71 as $58, $72 as $16, $74 as $27, $78 as
+  $45).
+- The hits of the older weapons: every piece Advance shows is among ours but for
+  some of $15 and $16 (other shades) and two to four tiles of $3F-$46 and
+  $65-$68. Not looked at yet.
+- Seen on Mesen and on the Snes9x core. Cases adv_weapons_1, 2 and 3; all fail on
+  build 52.

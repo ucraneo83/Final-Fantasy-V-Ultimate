@@ -190,6 +190,13 @@ $(EFF_FILES) &: $(GBA_ROM) src/btlgfx/btlgfx-main.asm tools/gba_effects.py tools
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_effects.py $(GBA_ROM) src/btlgfx/btlgfx-main.asm $(GBA_BUILD)
 
+# Advance's new weapons in battle (tools/gba_weapon_anim.py)
+$(OBJ_DIR)/btlgfx-ult.o: $(GBA_BUILD)/weapon_anim_u.inc
+$(OBJ_DIR)/ex-ult.o: $(GBA_BUILD)/weapon_pal_u.inc
+$(GBA_BUILD)/weapon_anim_u.inc $(GBA_BUILD)/weapon_pal_u.inc &: $(GBA_ROM) tools/gba_weapon_anim.py src/gfx/attack_pal/pal_0006.pal
+	@mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_weapon_anim.py $(GBA_ROM) src/gfx/attack_pal $(GBA_BUILD)
+
 # the field's yes/no window in English (tools/gba_yesno.py)
 $(OBJ_DIR)/gfx-ult.o: $(GBA_BUILD)/window_ult.4bpp
 $(GBA_BUILD)/window_ult.4bpp: $(GBA_ROM) src/gfx/window_jp.4bpp tools/gba_yesno.py tools/gba_font.py tools/ff5u_charmap.py

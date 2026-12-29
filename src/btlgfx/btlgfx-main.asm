@@ -18,6 +18,9 @@
 
 .import _c2a006, Decomp_ext, ExecSound_ext, ReleasedGfx_ext
 .import AttackPal, MonsterStencil
+.if ::ULTIMATE
+.import AttackPal_ext
+.endif
 .import AttackTiles1, AttackTiles2, AttackTiles3
 .import AttackGfx1, AttackGfx2, AttackGfx3
 .import AnimalsTiles, AnimalsGfx
@@ -23913,6 +23916,11 @@ _c1a9d5:
 ; [ load attack palette (8-colors) ]
 
 _c1aa1d:
+.if ::ULTIMATE
+        jsl     AttackPal_ext           ; (and Advance's new colour sets, $80-$88)
+        rts
+        .res    33 - 5, $ea
+.else
 @aa1d:  phx
         longa
         asl4
@@ -23929,6 +23937,7 @@ _c1aa1d:
         bne     @aa2c
         plx
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 
@@ -37797,6 +37806,9 @@ WeaponAnimProp:
         .byte   $05,$58,$03,$02,$68,$02,$00,$16,$00
         .byte   $05,$58,$03,$02,$68,$02,$00,$16,$00
         .byte   $07,$58,$0a,$00,$68,$00,$00,$17,$00
+.if ::ULTIMATE
+        .include "weapon_anim_u.inc"    ; Advance's new weapons $6f-$78
+.else
         .byte   $00,$00,$00,$00,$00,$00,$00,$ff,$00
         .byte   $00,$00,$00,$00,$00,$00,$00,$ff,$00
         .byte   $00,$00,$00,$00,$00,$00,$00,$ff,$00
@@ -37807,6 +37819,7 @@ WeaponAnimProp:
         .byte   $00,$00,$00,$00,$00,$00,$00,$ff,$00
         .byte   $00,$00,$00,$00,$00,$00,$00,$ff,$00
         .byte   $00,$00,$00,$00,$00,$00,$00,$ff,$00
+.endif
         .byte   $00,$00,$00,$00,$00,$00,$00,$ff,$00
         .byte   $00,$00,$00,$00,$00,$00,$00,$ff,$00
         .byte   $00,$00,$00,$00,$00,$00,$00,$ff,$00

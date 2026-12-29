@@ -352,6 +352,24 @@ CASES += [
 CASES += [dict(name=f"adv_future_{k}", state="w3_world", end=max(sh) + 5, check=None, shots=sh,
                env=dict(_FIGHT, POKE=f"640:ffa3=02,640:ffa4=00,640:ffab=0{k}", SEQ=seq(_WALK)))
           for k, sh in ((0, [740, 770]), (3, [740, 800]), (4, [700, 850]), (5, [740, 830]), (9, [725, 860]))]
+# build 53. Advance's ten new weapons ($6f-$78) in the party's hands, everyone
+# attacks: their pictures, colours and hits (their records were empty: nothing
+# was seen or heard)
+def _weapons(name, ids, shots):
+    poke = []
+    for k, w in enumerate(ids):
+        c, m = 0x500 + 0x50 * k, 0x2200 + 0x80 * k
+        poke += [f"10:{c + 0x11 + i:x}={v:x}" for i, v in enumerate((0, 0, w, 0))]
+        poke += [f"10:{c + 0x16 + i:x}=05" for i in range(4)]
+        poke += [f"{f}:{m + o:x}={v}" for f, o, v in ((300, 6, "ff"), (300, 7, "7f"), (299, 8, "ff"), (299, 9, "7f"))]
+    return dict(name=name, state="w3_world", end=max(shots) + 5, check=None, shots=shots,
+                env=dict(FIELD="5:p:16a9=ff", GOD="1", STEP="0", FORCEBATTLE="20:1:@FieldLoop:@_c0bde6",
+                         POKE=",".join(poke), SEQ=",".join(f"{f}:a" for f in range(330, 1060, 20))))
+
+
+CASES += [_weapons("adv_weapons_1", (0x6F, 0x70, 0x71, 0x72), [540, 704, 880, 1068]),
+          _weapons("adv_weapons_2", (0x73, 0x74, 0x75, 0x76), [452, 640, 868, 1048]),
+          _weapons("adv_weapons_3", (0x77, 0x78, 0x02, 0x15), [456, 688])]
 # menu_main: just the main menu (the A on Item is a second picture)
 CASES = [c for c in CASES if c["name"] != "menu_main"] + [
     dict(name="menu_main", state="w3_world", end=200, env=dict(SEQ="30:x"),

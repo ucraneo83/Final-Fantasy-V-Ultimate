@@ -40,6 +40,8 @@
 
 
 .export EffRun_ext, EffLoad_ext, EffStart_ext, EffCast_ext, EffBC_ext, EffDraw_ext, EffSize_ext
+.import AttackPal
+.export AttackPal_ext
 .export AttackAnimPropU, EffPlay_ext, EffTint_ext, EffMeteor_ext, EffSlash_ext
 .import _c1014c, _c19be3
 .import _c19d93, _c1b69c, _c17b43, _c17a93
@@ -2400,6 +2402,45 @@ Bc36:   iny
         lda     [$70],y
         c1call  _c1fbd9
         rts
+
+; ---------------------------------------------------------------------------
+
+; [ load attack palette a (8 colours) at $7e09,y and $7e19,y ] (_c1aa1d)
+; $80-$88 are Advance's, for its new weapons
+.a8
+.i16
+AttackPal_ext:
+        phx
+        longa
+        and     #$00ff
+        asl4
+        tax
+        shorta0
+        lda     #$10
+        sta     $70
+        cpx     #$0800
+        bcs     @new
+:       lda     f:AttackPal,x
+        sta     $7e09,y
+        sta     $7e19,y
+        inx
+        iny
+        dec     $70
+        bne     :-
+        plx
+        rtl
+@new:   lda     f:AttackPalU - $0800,x
+        sta     $7e09,y
+        sta     $7e19,y
+        inx
+        iny
+        dec     $70
+        bne     @new
+        plx
+        rtl
+
+AttackPalU:
+        .include "weapon_pal_u.inc"
 
 ; ---------------------------------------------------------------------------
 

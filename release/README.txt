@@ -61,6 +61,9 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  53  2E53F64C  2026-12-29  Advance's ten new weapons (Gladius to the Fairy's
+                            Bow) are seen and heard when they strike: their
+                            pictures, colours, hits and sounds were missing.
   52  C979D245  2026-12-29  Three achievements that could not be earned can
                             be now: Warriors of Light, the full Bestiary and
                             the Master. The Bestiary counts a battle when it
