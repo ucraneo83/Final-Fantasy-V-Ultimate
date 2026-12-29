@@ -3016,6 +3016,16 @@ script; one flag was poked for the last night in Tycoon ($051, the first night).
   Omega, Shinryu and Neo Shinryu started directly, Omega Mk.II, Enuo and the
   last battle by their events: each entry goes up by one, and Omega Mk.II's and
   Enuo's achievements come on the map afterwards.
+- **Suite**: 61 of the 75 cases as before, on a second machine; in 14 battle cases
+  pictures had changed. The luck and the frame the battle loads on are build 51's,
+  but its first steps come one or two frames apart (moved code; most pictures are
+  build 50's again), so effects are caught in another phase and some fights go
+  another way. A copy without the new call at the battle's start differs in the
+  same cases. Looked at one by one, pictures renewed; adv_predict's enemies last
+  now, so that the wheel is always seen.
+- **The whole ending** played in one go on that machine: the last battle, "The
+  End", the cleared game's save, a fresh boot, the file loaded: both of Neo
+  Exdeath's achievements are there (given on the map after loading).
 - Of the 95, 85 were unlocked in the playthrough's saves (levels, gil and jobs
   by its party, which starts at its maximum). Couldn't Tell needs a scene in
   Tycoon Castle in World 1 that the story does not ask for.

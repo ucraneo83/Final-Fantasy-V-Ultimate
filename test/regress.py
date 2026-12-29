@@ -338,8 +338,11 @@ CASES += [
              ",20:640=79,20:641=fc,20:740=63,20:741=63"),
     _command("adv_combine_blitz", "60", "640:a,720:a,790:right,820:a,900:a", [1080, 1100, 1225],
              ",20:640=7b,20:641=f3,20:740=63,20:741=63"),
-    _command("adv_predict", "5e", ",".join(["640:a,720:a,800:a"] + [f"{f}:a" for f in range(900, 3300, 14)]),
-             [3400, 3420, 3500, 3540]),
+    # (enemies that last: Predict's second turn comes late, whatever the luck)
+    _command("adv_predict", "5e", ",".join(["640:a,720:a,800:a"] + [f"{f}:a" for f in range(900, 3420, 14)]),
+             [3420, 3570, 3630, 3870],
+             "".join(f",{f}:{0x2200 + 0x80 * m + o:x}={v}" for f in (500, 1400) for m in range(2)
+                     for o, v in ((0x2d, "ff"), (0x2f, "ff"), (6, "ff"), (7, "1f")))),
     _command("adv_finisher", "62", ",".join(["640:a,720:a"] + [f"{f}:a" for f in range(904, 3400, 14)]),
              [2712, 2736, 2744, 2800], ",20:ff49=50"),        # (Gladiator level 5)
 ]
