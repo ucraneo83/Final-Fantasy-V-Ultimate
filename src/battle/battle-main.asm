@@ -12243,7 +12243,11 @@ MessageDisplay:        		;maybe also item drop window?
         lda #$0A		;C1 routine: execute graphics script
         jsr CallC1
 CleanupItems:
+.if ::ULTIMATE
+        jsl BestEnd_ext ;the bestiary counts the battle, then CleanupFieldItems_D0
+.else
         jsl _d0ef78 ;CleanupFieldItems_D0 ; very strange code, its code in the data bank
+.endif
         jsr MergeItemDupes
         clr_ax
 CopyBattleData:
@@ -17839,10 +17843,17 @@ MonsterLoop:
         lda $10
         jsr SelectBit_X
         jne Next
+.if ::ULTIMATE
+        jsl BestHide_ext        ;the same; and slain if it had no HP (Advance)
+        bra :+
+        .res 4, $ea
+:
+.else
         tdc
         jsr SetBit_X
         ora InactiveMonsters
         sta InactiveMonsters
+.endif
         txa
         clc
         adc #$04		;+4 to account for party slots
@@ -18089,10 +18100,17 @@ Found:        SEC
         lda $0E			;monster index for new monster
         tax
         dex 			;index for original monster
+.if ::ULTIMATE
+        jsl BestHide_ext        ;the same; and slain if it had no HP (Advance)
+        bra :+
+        .res 4, $ea
+:
+.else
         tdc
         jsr SetBit_X		;bit set for original monster
         ora InactiveMonsters
         sta InactiveMonsters	;not revivable
+.endif
         txa
         clc
         adc #$04
@@ -25347,6 +25365,7 @@ ToadCmdTbl:
 
 ; [ validate inventory ]
 
+.export _d0ef78
 _d0ef78:
         clr_ax
 @ef7a:  lda     $0640,x     ; item id
@@ -27182,7 +27201,7 @@ AtkTypeEx:
 .endmacro
 
 ULT_SAVE        = $7eff40               ; Ultimate save block (docs/save.md)
-.import BestKill_ext
+.import BestKill_ext, BestInit_ext, BestHide_ext, BestCatch_ext, BestEnd_ext
 ULT_KILLER      = ULT_SAVE + $24        ; 8 bytes: who killed each monster
 ULT_SHOT        = $7effff               ; Open Fire's shot (0-15), Ultimate block + $BF
 ; Oracle (not saved state, docs/save.md): Predict per party member (Advance
@@ -29639,6 +29658,7 @@ MonsterInit_ext:
         php
         shorta
         longi
+        jsl     BestInit_ext
         lda #0
         xba
         lda EncounterInfo::Flags
@@ -29759,6 +29779,7 @@ CmSlotOfs:
 CatchNew_ext:
         ldx AttackerOffset
         sta CharStruct::CaughtMonster,X
+        jsl BestCatch_ext               ; (not slain, in the bestiary)
         phy
         jsr CmSlot
         longa

@@ -20,7 +20,8 @@
 .export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext, ProphecyEn
 .export DlgFontGfx, DlgFontWidth
 .export PlayMovie_ext
-.export BestKill_ext
+.export BestKill_ext, BestInit_ext, BestHide_ext, BestCatch_ext, BestEnd_ext
+.import _d0ef78
 .export OldPreviewName_ext, OldConfirmNames_ext, SaveSram_ext, LoadSram_ext, InitEventFlags_ext, GetJobData_ext, SetJobData_ext
 .export AbilityDescSlot_ext, JobList_ext, CharGfxJob_ext, MenuTileCopy_ext, JobIconTileU, JobIconPosU
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26, CondemnName9
@@ -673,7 +674,37 @@ SaveExCopyAddr:
         ldx     #.loword(SAVE_EX_COPY)
 :       rts
 
-; [ bestiary: a monster died (a16 = its id); +1 on its entry, at most 9999 ]
+; The bestiary counts as Advance (0x080E308C): not as each monster dies but
+; when the battle ends, by the monster in each slot. Counted: the slots killed
+; or hidden with no HP left; not those that fled, were caught or erased; some
+; battles have rules of their own (BestRules). Nothing if the party fell.
+BEST_DEAD       = SAVE_EX_LIVE + $35c   ; bit 7-n: slot n was killed (Advance
+                                        ; +$1D5F4); these are not saved data
+BEST_CAUGHT     = SAVE_EX_LIVE + $35d   ; ... caught (+$1D5F6)
+BEST_HID        = SAVE_EX_LIVE + $35e   ; ... hidden, no HP (+$1D5F7, +$1D5F8)
+BEST_MASK       = SAVE_EX_LIVE + $35f   ; the slots that count
+BEST_FLED       = ACH_T                 ; ... fled (+$1D5F5; the achievements'
+                                        ; work variable, not used in battle)
+BB_OVER         = $7e7bde
+BB_ID           = $7e4020               ; BattleMonsterID
+BB_HP           = $7e2206               ; monster slot 0's HP
+BB_ESCAPED      = $7e7cae               ; MonsterEscaped
+BB_INACTIVE     = $7e7c0a               ; InactiveMonsters
+BB_SANDWORM     = $7e7c4c               ; SandwormBattle
+BB_ENCOUNTER    = $7e04f0               ; EncounterIndex
+
+; [ battle start: no slot yet ] (MonsterInit_ext)
+BestInit_ext:
+        php
+        shorta
+        lda     #0
+        sta     f:BEST_DEAD
+        sta     f:BEST_CAUGHT
+        sta     f:BEST_HID
+        plp
+        rtl
+
+; [ a monster died (a16 = its id, x = slot * 2) ]
 ; called from KillCharacter (battle-main.asm); keeps x and y
 .a16
 .i16
@@ -682,23 +713,226 @@ BestKill_ext:
         longai
         jsr     AchKill                 ; achievements (achieve.asm)
         phx
+        txa
+        lsr
+        tax
+        jsr     BestSlotHP
+        bne     @done                   ; erased: it kept its HP
+        shorta
+        lda     f:BestSlotBit,x
+        ora     f:BEST_DEAD
+        sta     f:BEST_DEAD
+        longa
+@done:  plx
+        plp
+        rtl
+
+; [ z set if monster slot x has no HP left (a16; keeps x) ]
+.a16
+BestSlotHP:
+        phx
+        txa
+        xba
+        lsr                             ; slot * $80
+        tax
+        lda     f:BB_HP,x
+        plx
+        cmp     #0
+        rts
+
+; [ monster slot x is hidden (Attack60, Attack62): not revivable, and slain if
+;   it had no HP left; keeps x ]
+.a8
+BestHide_ext:
+        lda     f:BestSlotBit,x
+        ora     f:BB_INACTIVE
+        sta     f:BB_INACTIVE
+        php
+        longa
+        jsr     BestSlotHP
+        shorta
+        bne     :+
+        lda     f:BestSlotBit,x
+        ora     f:BEST_HID
+        sta     f:BEST_HID
+:       tdc                             ; (the battle's code wants b = 0)
+        plp
+        rtl
+
+; [ the monster of slot $0e is caught (CatchNew_ext) ]
+BestCatch_ext:
+        ldx     $0e
+        lda     f:BestSlotBit,x
+        ora     f:BEST_CAUGHT
+        sta     f:BEST_CAUGHT
+        rtl
+
+; [ the battle ends (EndBattle, in place of its jsl _d0ef78) ]
+BestEnd_ext:
+        php
+        longi
+        shorta
+        ldx     #0                      ; the slots that fled
+        lda     #0
+@fled:  xba
+        lda     f:BB_ESCAPED,x
+        beq     :+
+        xba
+        ora     f:BestSlotBit,x
+        xba
+:       xba
+        inx
+        cpx     #8
+        bne     @fled
+        sta     f:BEST_FLED
+        lda     f:BB_OVER
+        and     #$60
+        beq     @won
+        cmp     #$20
+        bne     @done                   ; the party fell
+        lda     #0                      ; the battle's own end (its time ran
+        sta     f:BEST_MASK             ; out, its script): only some count
+        ldy     #1
+        bra     @rules
+@won:   lda     f:BB_SANDWORM           ; Sandworm: once, whatever its holes
+        beq     :+
+        longa
+        lda     f:BB_ID + 2 * 3
+        jsr     BestCount
+        bra     @done
+.a8
+:       lda     f:BEST_CAUGHT
+        ora     f:BEST_FLED
+        eor     #$ff
+        xba
+        lda     f:BEST_DEAD
+        ora     f:BEST_HID
+        sta     f:BEST_MASK
+        xba
+        and     f:BEST_MASK
+        sta     f:BEST_MASK
+        ldy     #0
+@rules: jsr     BestRule
+        longa
+        ldx     #0
+@slot:  phx
+        txa
+        lsr
+        tax
+        shorta
+        lda     f:BestSlotBit,x
+        and     f:BEST_MASK
+        longa
+        beq     @next                   ; (z from the and)
+        plx
+        phx
+        lda     f:BB_ID,x
+        jsr     BestCount
+@next:  plx
+        inx2
+        cpx     #16
+        bne     @slot
+@done:  plp
+        jml     _d0ef78
+
+; [ the battle's own rule, if it has one; y = 0 won or left, 1 its own end ]
+.a8
+BestRule:
+        ldx     #0
+@find:  longa
+        lda     f:BestRules,x
+        cmp     #$ffff
+        beq     @none
+        cmp     f:BB_ENCOUNTER
+        shorta
+        bne     @next
+        tya
+        cmp     f:BestRules+2,x
+        beq     @found
+@next:  inx6
+        bra     @find
+@none:  shorta
+        rts
+@found: lda     f:BestRules+3,x         ; those that fled or were killed too
+        beq     @some
+        bmi     @dead
+        lsr
+        bcc     @only
+        lda     f:BEST_FLED
+        bra     @add
+@dead:  lda     f:BEST_DEAD
+        bra     @add
+@only:  lda     f:BestRules+4,x         ; one of these: these alone
+        and     f:BEST_MASK
+        beq     @ret
+        lda     f:BestRules+5,x
+        sta     f:BEST_MASK
+        rts
+@some:  lda     f:BestRules+4,x         ; if one of these counts (0: always)
+        beq     :+
+        and     f:BEST_MASK
+        beq     @ret
+:       lda     f:BestRules+5,x         ; these do
+@add:   ora     f:BEST_MASK
+        sta     f:BEST_MASK
+@ret:   rts
+
+; how: 0 some -> add, 1 the fled too, 2 some -> only add, $80 the killed
+.macro best_rule bat, own, how, some, add
+        .word   bat
+        .byte   own, how, some, add
+.endmacro
+
+BestRules:
+        best_rule 474, 0, 1, 0, 0       ; bosses that end the battle by leaving
+        best_rule 457, 0, 1, 0, 0
+        best_rule 464, 0, 1, 0, 0
+        best_rule 511, 0, 1, 0, 0
+        best_rule 452, 0, 2, $f8, $80   ; five slots of one entry: once
+        best_rule 495, 0, 0, $5e, $80   ; Neo Exdeath: his parts die, he counts
+        best_rule 599, 0, 0, $ff, $10
+        best_rule 481, 1, $80, 0, 0
+        best_rule 501, 1, $80, 0, 0
+        best_rule 405, 1, 0, 0, $80
+        .word   $ffff
+
+BestSlotBit:
+        .byte   $80,$40,$20,$10,$08,$04,$02,$01
+
+; [ monster a16: +1 on its entry (or two entries), at most 9999; keeps y ]
+.a16
+BestCount:
         cmp     #512
-        bcs     @done
+        bcs     @ret                    ; ($ffff: an empty slot)
+        pha
         asl
         tax
         lda     f:BestMonEntry,x
-        beq     @done
+        jsr     @add
+        ldx     #0
+@again: lda     f:BestMonAgain,x
+        bmi     @done
+        cmp     1,s
+        bne     :+
+        lda     f:BestMonAgain+2,x
+        phx
+        jsr     @add
+        plx
+:       inx4
+        bra     @again
+@done:  pla
+@ret:   rts
+
+@add:   beq     @no                     ; (z from the caller's lda)
         dec
         asl
         tax
         lda     f:SAVE_EX_KILLS,x
         cmp     #9999
-        bcs     @done
+        bcs     @no
         inc
         sta     f:SAVE_EX_KILLS,x
-@done:  plx
-        plp
-        rtl
+@no:    rts
 
 ; [ new game: init event flags (_c0048ed) and clear the Ultimate block ]
 .a8

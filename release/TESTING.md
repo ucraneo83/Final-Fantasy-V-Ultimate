@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `Final Fantasy V - Ultimate.sfc`, CRC32 **5FA99254** (2026-12-28).
+ROM `Final Fantasy V - Ultimate.sfc`, CRC32 **C979D245** (2026-12-29).
 Built from the repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
@@ -32,8 +32,10 @@ Japanese ROM (C1BC267D) from the same sources.
 - **New content one by one**: Enuo, Omega Mk.II, Neo Shinryu, the hordes,
   the four job shards, the Cloister of the Dead (stages 1, 4, 5 and 6, the Medal of
   Smiting), the old man's Dark Arts visions, the fortune tellers.
-- **Achievements** from battle (the three superbosses, Neo Exdeath with no
-  one KO'd) and "Forget Something?" (leaving the Rift after the tree scene).
+- **Achievements** (build 52): each rule just short of its condition and at it;
+  the bosses' in real battles (Omega, Shinryu, Omega Mk.II, Neo Shinryu, Enuo,
+  Exdeath, Neo Exdeath); "Forget Something?" (leaving the Rift after the tree
+  scene). The bestiary's count is compared with Advance's for every battle.
 - **Extra on the load screen**: Bestiary for a chosen file (empty files
   refused, each file its own counts), the Music Player (grey until a file has
   cleared the game), back to the load screen, New Game and loading a file

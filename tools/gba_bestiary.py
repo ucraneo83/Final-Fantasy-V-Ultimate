@@ -11,6 +11,8 @@ below 256, 470 + n for its new ordinary monsters (tools/gba_monsters.py),
 Writes (build/gba, GBA data, never committed):
   bestiary_u.inc   BestMonEntry: 512 words, the entry (1-323) of each
                    Ultimate monster id, 0 if none
+                   BestMonAgain: monster id, entry: the monsters that are in
+                   a second entry (Advance counts them in both), $FFFF ends
                    BestEntryMon: 323 words, the first monster of each entry
                    (its name, picture and stats in the detail screen)
                    BEST_ENTRIES = 323
@@ -101,14 +103,21 @@ def main():
     outdir = sys.argv[2]
     ent = entries(rom)
     mon = [0] * 512
+    again = []
     for e, ids in enumerate(ent):
         for s in ids:
             if mon[s] == 0:
                 mon[s] = e + 1
+            elif mon[s] != e + 1:
+                again.append((s, e + 1))
     lines = ["; Advance's bestiary (tools/gba_bestiary.py; GBA data, not committed)",
              f"BEST_ENTRIES = {ENTRIES}", "BestMonEntry:"]
     for k in range(0, 512, 16):
         lines.append("        .word   " + ",".join(f"${v:04x}" for v in mon[k:k + 16]))
+    lines.append("BestMonAgain:")
+    for s, e in again:
+        lines.append(f"        .word   ${s:04x},${e:04x}")
+    lines.append("        .word   $ffff")
     lines.append("BestEntryMon:")
     first = [ids[0] if ids else 0xFFFF for ids in ent]
     for k in range(0, ENTRIES, 16):

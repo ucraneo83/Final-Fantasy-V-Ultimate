@@ -61,6 +61,13 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  52  C979D245  2026-12-29  Three achievements that could not be earned can
+                            be now: Warriors of Light, the full Bestiary and
+                            the Master. The Bestiary counts a battle when it
+                            ends, as Advance does: Neo Exdeath, Enuo and two
+                            more pages can be filled; monsters that fled or
+                            were caught do not count. Mechanical Warrior II
+                            comes whatever form Omega Mk.II falls in.
   51  5FA99254  2026-12-28  Battle rules compared with Advance's one by one:
                             the Force Shield and three more pieces of armor
                             protect as they should; Silence, Sleep and the

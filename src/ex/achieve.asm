@@ -18,8 +18,7 @@
 ; 95 in about a second and a half), the list checks them all when it opens.
 ; Most are read from the saved data (event flags, jobs, levels, gil, the
 ; bestiary's kills); the battle records what the saved data cannot tell
-; (ACH_BOSS): Advance's three superbosses, Neo Exdeath with no one dead,
-; an escape from the final battle. The tablets and the twelve legendary
+; (ACH_BOSS): Neo Exdeath with no one dead, an escape from the final battle. The tablets and the twelve legendary
 ; weapons are remembered once seen (ACH_TAB, ACH_WPN): the game takes the
 ; tablets back, and a weapon can be sold.
 
@@ -47,9 +46,7 @@ ACH_GOT         = SAVE_EX_ACH           ; 12 bytes: bit n = achievement n
 ACH_TAB         = SAVE_EX_LIVE + $1c    ; tablets seen: bits 0-3
 ACH_BOSS        = SAVE_EX_LIVE + $1d    ; battle: see ACH_B_*
 ACH_WPN         = SAVE_EX_LIVE + $1e    ; legendary weapons seen: bits 0-11
-ACH_B_ENUO      = $01
-ACH_B_OMEGA2    = $02
-ACH_B_NEOSHIN   = $04
+                                        ; ($01-$04: builds before 52)
 ACH_B_LETTER    = $08                   ; Neo Exdeath, no one dead
 ACH_B_ESCAPE    = $10                   ; walked away from the final battle
 ACH_B_PEND      = $20                   ; on the last floor after the scene
@@ -97,11 +94,11 @@ MON_NEO_EXDEATH = 334                   ; (escape: its battle's first slot)
 MON_NEO_PART0   = $16b                  ; the four parts that die: the battle
 MON_NEO_PART3   = $16e                  ; ends with the last of them
 MON_EXDEATH     = 275                   ; the last battle's first form
-MON_ENUO        = $18f                  ; monster ids (not name ids, 401, 397,
-MON_OMEGA2      = $182                  ; 398, which these were: no kill ever
-MON_NEO_SHINRYU = $185                  ; matched); the ones that die (traced)
 BEST_NEO_EXDEATH = 313
 BEST_SHINRYU    = 311
+BEST_OMEGA2     = 320
+BEST_NEO_SHINRYU = 321
+BEST_ENUO       = 322
 BEST_OMEGA      = 310
 
 ; kinds of test (AchTbl): carry set = unlocked
@@ -274,13 +271,13 @@ AchTbl:
         ach_level 1, 75                         ; 80
         ach_level 2, 75                         ; 81
         ach_level 3, 75                         ; 82
-        ach_boss ACH_B_ENUO                     ; 83
-        ach_boss ACH_B_OMEGA2                   ; 84
+        ach_killed BEST_ENUO                    ; 83
+        ach_killed BEST_OMEGA2                  ; 84: any of its three forms
         ach_level 0, 99                         ; 85
         ach_level 1, 99                         ; 86
         ach_level 2, 99                         ; 87
         ach_level 3, 99                         ; 88
-        ach_boss ACH_B_NEOSHIN                  ; 89
+        ach_killed BEST_NEO_SHINRYU             ; 89
         ach_kind K_MASTER, J_NECRO              ; 90
         ach_kind K_ALLJOBS, 0                   ; 91
         ach_flag 522                            ; 92: the Cloister's sixth stage
@@ -785,19 +782,7 @@ AchKChests:
 .a16
 AchKill:
         pha
-        cmp     #MON_ENUO
-        bne     :+
-        lda     #ACH_B_ENUO
-        bra     @set
-:       cmp     #MON_OMEGA2
-        bne     :+
-        lda     #ACH_B_OMEGA2
-        bra     @set
-:       cmp     #MON_NEO_SHINRYU
-        bne     :+
-        lda     #ACH_B_NEOSHIN
-        bra     @set
-:       cmp     #MON_NEO_PART0
+        cmp     #MON_NEO_PART0
         bcc     @done
         cmp     #MON_NEO_PART3 + 1
         bcs     @done

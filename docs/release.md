@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
 
-Build 51, `5FA99254` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
+Build 52, `C979D245` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
 ROM handed out, is only in the lists: the title showed it in builds 30-41;
 the file is always handed out as `Final Fantasy V - Ultimate.sfc`, `ff5-ult.sfc` until
 2026-12-26, and release/README.txt lists the builds), branch `ccr-33b53179-uxuwfv`.
@@ -40,6 +40,9 @@ Japanese ROM (C1BC267D).
 - Battle rules: every table beside Advance's (test/rules_parity.py), and both
   games' battle code run on the same characters and numbers (docs/status.md,
   "Battle rules compared with Advance").
+- Achievements: every rule just short of its condition and at it
+  (test/achievements.py); the bestiary's count beside Advance's own routine for
+  every battle (test/bestiary_count.py).
 - RAM audit (docs/save.md): no other code writes Ultimate's saved data.
 
 ## What to play-test

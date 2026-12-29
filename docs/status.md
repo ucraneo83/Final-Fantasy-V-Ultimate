@@ -2989,3 +2989,33 @@ script; one flag was poked for the last night in Tycoon ($051, the first night).
   the work RAM of a battle's first five seconds differs in counters, animation and
   scratch space only. adv_open_fire's damage is the new rule's. Reference pictures
   renewed. Why the battle loads a frame faster was not looked for.
+
+## The achievements checked; the bestiary counts as Advance (build 52, 2026-12-29)
+
+- **Three achievements could not be earned**: Warriors of Light, the whole
+  Bestiary, and so the Master. Our count went up as each monster died
+  (KillCharacter), by its own id. Four entries never filled: Neo Exdeath (314:
+  the entry is his first slot, which never dies, only his four parts do), Enuo
+  (323: the entry is another of his slots), and 318 and 319 (their two monsters
+  are also in entries 260 and 261, and only the first was kept).
+- **Advance counts when the battle ends** (0x080E308C, called where the items
+  are tidied): the monster in each slot that was killed, or hidden with no HP
+  left; not the ones that fled, were caught or erased; nothing if the party
+  fell. Ten battles have rules of their own (495, the last one: any of his
+  parts counts slot 0; 599, Enuo; bosses that end a battle by leaving). A
+  monster counts in every entry that has it. Ours does the same now
+  (ex-main.asm BestEnd_ext, table BestRules).
+- **Mechanical Warrior II** looked for one of Omega Mk.II's three forms; he dies
+  in the one he has taken. The three superbosses are read from the bestiary now.
+- test/bestiary_count.py: Advance's routine and ours, run without an emulator
+  (test/thumb.py, test/w65.py) on 1508 battles (639 formations):
+  the same entries. test/achievements.py: each of the 94 rules just short of its
+  condition (locked), at it (unlocked, and no other with it), the Master with
+  all and with all but one, and a monster for each of the 323 entries.
+- Real battles in the emulator, the enemies' defences lowered by the script:
+  Omega, Shinryu and Neo Shinryu started directly, Omega Mk.II, Enuo and the
+  last battle by their events: each entry goes up by one, and Omega Mk.II's and
+  Enuo's achievements come on the map afterwards.
+- Of the 95, 85 were unlocked in the playthrough's saves (levels, gil and jobs
+  by its party, which starts at its maximum). Couldn't Tell needs a scene in
+  Tycoon Castle in World 1 that the story does not ask for.
