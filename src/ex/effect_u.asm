@@ -20,6 +20,7 @@
 ; - EffLoad_ext, after an effect's record is read: scripts past $105 take
 ;   their 16 colours from Advance's palettes, and those with new pictures
 ;   have a "sheet": the pictures and their tiles.
+;   Silence's seal is one too: the only picture Advance changed.
 ; - EffDraw_ext draws a thread's picture when the effect has a sheet.
 ; - Tiles: $100-$17F (vram $7000-$77FF) are four units of 32. A sheet's tiles
 ;   come in sets of one or two units; the first ones may be loaded before the
@@ -81,11 +82,23 @@ EF_LAST         = $317c00               ; 2 x 32: each thread's last picture
 EffLoad_ext:
         stz     EF_ON
         lda     $f587
-        beq     @no
+        beq     @snes
         lda     $f586
         cmp     #$06
         bcs     @new
 @no:    rtl
+; Silence (script $0C): its seal, which on the SNES has a kanji; the colours
+; are the SNES's
+@snes:  lda     $f586
+        cmp     #$0c
+        bne     @no
+        phx
+        phy
+        phb
+        longa
+        lda     #.loword(EffSheet_00c)
+        bra     @sheet
+        .a8
 @new:   phx
         phy
         phb
@@ -105,7 +118,7 @@ EffLoad_ext:
         tax
         lda     f:EffSheetOf,x
         jeq     @out
-        sta     EF_SHT
+@sheet: sta     EF_SHT
         shorta0
         lda     #$ff
         sta     EF_USET

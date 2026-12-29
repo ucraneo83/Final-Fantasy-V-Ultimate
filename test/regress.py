@@ -269,6 +269,17 @@ CASES += [
                   SEQ="300:right,330:a,390:a,440:a,490:b,530:right,560:a,600:a", DUMP="640:310"),
          shots=[380, 640], check="shop"),
 ]
+# build 51, from the comparison of all rule tables (test/rules_parity.py): Advance's
+# armor protects (Force Shield and three more had empty entries), and a muted
+# character cannot open the Dark Arts (the new commands had no statuses). The
+# gear on Lenna, the commands on Bartz: his menu opens first (heavy gear is
+# slow), and that is when the grey ones are worked out
+CASES += [
+    dict(name="adv_gear", state="w3_world", end=420,
+         env=dict(FIELD="10:p:55e=d9;p:55f=d5;p:560=d7;p:561=d3;p:516=5;p:517=57;p:518=5d;p:519=5f",
+                  FORCEBATTLE="20:1:@FieldLoop:@_c0bde6", POKE="200:201b=04",
+                  DUMP="2090:70,375c:14"), shots=[410], check="adv_gear"),
+]
 # L and R in Job and Ability; after a change they do nothing and the tabs go
 CASES += [
     dict(name="lr_job", state="w3_world", end=620,
@@ -306,6 +317,10 @@ CASES += [
          env=dict(_DARK, SEQ=seq(_WALK, "640:a,720:down,760:a,820:a")),
          shots=[960, 1040, 1125], check=None),
 ]
+# Silence: Advance's round seal, where the SNES has a kanji (builds until 50 too)
+CASES.append(dict(name="silence", state="w3_world", end=1045, check=None, shots=[956, 1040],
+                  env=dict(_FIGHT, POKE="20:516=37,20:53d=66,20:950=ff,20:951=ff,20:952=ff",
+                           SEQ=seq(_WALK, "640:a,720:down,760:a,820:a"))))
 # Advance's effects for its commands ($FC $0B in the queue): the clock, the
 # cannon and its shot, the blade, Combine with two kinds of ammo; Predict
 # and Finisher act after their delay (the others attack meanwhile: Wait mode
@@ -666,6 +681,27 @@ def check_shop(out, c):
     return bad + ([f"gil {gil}, not {want[1]}"] if gil != want[1] else [])
 
 
+def check_adv_gear(out, c):
+    """Elements and statuses of $D3, $D5, $D7 and $D9; which commands are grey."""
+    d = dumps(os.path.join(out, c["name"]))
+    ch, cmd = d.get(0x2090), d.get(0x375C)
+    if not ch or not cmd:
+        return ["no dump"]
+    bad = []
+    if ch[0x22] != 0xFF:                                  # EImmune: the shield
+        bad.append(f"immune to elements {ch[0x22]:02x}, not ff")
+    if ch[0x23] != 0xFF:                                  # EHalf
+        bad.append(f"halves elements {ch[0x23]:02x}, not ff")
+    if ch[0x62] & 1 or not ch[0x63] & 8:                  # $D7: HP leak, regen for the undead only
+        bad.append(f"always statuses {ch[0x62]:02x} {ch[0x63]:02x}, not HP leak alone")
+    if cmd[:4] != bytes([0x05, 0x57, 0x5D, 0x5F]):
+        return bad + [f"commands {cmd[:4].hex(' ')}"]
+    grey = [bool(x & 0x80) for x in cmd[16:20]]
+    if grey != [False, True, False, False]:
+        bad.append(f"grey commands while muted {grey}, not the Dark Arts alone")
+    return bad
+
+
 def check_nosave(out, c):
     """The main menu's tilemap: Save's cells in the grey palette, Achievements'
     in the white one (its first three were grey too in builds 30 and 31)."""
@@ -826,6 +862,8 @@ def main():
             fails += check_letters(out, c)
         elif c["check"] == "fade":
             fails += check_fade(out, c)
+        elif c["check"] == "adv_gear":
+            fails += check_adv_gear(out, c)
         elif c["check"] == "encounter":
             fails += check_encounter(out, c)
         elif c["check"] == "airship":

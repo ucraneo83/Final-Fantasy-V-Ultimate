@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
 
-Build 50, `04FF404E` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
+Build 51, `5FA99254` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
 ROM handed out, is only in the lists: the title showed it in builds 30-41;
 the file is always handed out as `Final Fantasy V - Ultimate.sfc`, `ff5-ult.sfc` until
 2026-12-26, and release/README.txt lists the builds), branch `ccr-33b53179-uxuwfv`.
@@ -28,7 +28,7 @@ Japanese ROM (C1BC267D).
 
 ## Checked on this build
 
-- Regression suite (test/regress.py): 73 cases (Advance's opening film,
+- Regression suite (test/regress.py): 75 cases (Advance's opening film,
   the title and what is restored after it, the prologue, battles, every
   field menu, save, load, battle timing and speed, the airship's speed,
   leaving the Bestiary, Extra, Achievements and Window Color frame by frame,
@@ -37,6 +37,9 @@ Japanese ROM (C1BC267D).
 - Event sweep of Advance's 180 events (first frames of each, no crash).
 - Exit sweep of the Temple's 35 maps (test/exit_sweep.lua).
 - The whole ending, from the Rift's last floor to the cleared game's save.
+- Battle rules: every table beside Advance's (test/rules_parity.py), and both
+  games' battle code run on the same characters and numbers (docs/status.md,
+  "Battle rules compared with Advance").
 - RAM audit (docs/save.md): no other code writes Ultimate's saved data.
 
 ## What to play-test
@@ -70,5 +73,7 @@ screenshot or a save next to it helps most.
 - The story and the optional places (the Sealed Temple too) were played by
   script with a party at its maximum, the superbosses worn down by the script:
   that says the scenes, doors and rewards work, nothing on how hard they are.
+- Silence on four or more targets it hits at once: the last seal may lack a
+  few pieces (the SNES has 60 sprites for an effect, a seal takes 16).
 - "Greyed weapon icons" from an earlier play-test: the screen is not known
   yet.

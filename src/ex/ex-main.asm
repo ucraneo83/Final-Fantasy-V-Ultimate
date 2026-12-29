@@ -26,7 +26,7 @@
 .export JobStatTbl, JobEquipTbl, JobCmdTbl, JobPassiveAbilityTbl, JobName26, CondemnName9
 .export BtlLabelTiles, KeyItemNameU
 .export UltJobAbilityPtrs, UltJobAbilityCount
-.export CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU, DarkArtsMonsters
+.export CmdPropU, CmdDelayU, CmdDisableU, CmdStatBonusU, CmdMapU, SpecialPropU, DarkArtsMonsters
 .export CannonIndex, CannonShots, CmdMenuU, FinisherRows, OathMonsters, DungeonRateU
 .export PredictOutcome, PredictRate, PredictHPPower, PredictHPStatus, PredictPower
 .export PredictMsg, CondemnTimer, CondemnAnim

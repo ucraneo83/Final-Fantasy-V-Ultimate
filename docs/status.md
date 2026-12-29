@@ -2950,3 +2950,35 @@ script; one flag was poked for the last night in Tycoon ($051, the first night).
 - Not a fault either: the king in Walse Castle (npc 208, map 99). He is gone only
   after he left for the tower.
 - Case temple_home shows the scene now (1300-1560); it fails on build 49.
+
+## Battle rules compared with Advance (build 51, 2026-12-28)
+
+- **How**: test/rules_parity.py sets every rule table beside Advance's (items,
+  spells, monsters, shops, scripts...). The code was compared by running the two
+  games' own routines, SNES and GBA, on the same random characters with the same
+  random numbers (interpreters outside the repository): attack types, commands,
+  timed effects, Condemn, Predict, enemy targets and conditions, equipment into
+  stats, level up, rewards.
+- **Faults found, now as Advance**: elements and statuses of armor $D3, $D5, $D7
+  and $D9 (their records were not imported; $D7 regenerates the undead and drains
+  the others); statuses that stop the new commands (table CmdDisableU); Open Fire
+  against magic defense; Condemn's powers 45 and 50 (180 and 200 are shifted down
+  in Advance); Cleansing's Stop; Two-Handed only with one weapon that can be held
+  in two hands; Vampire not halved; zombie breath misses Undead, Necromancers and
+  who is erased.
+- **An SNES fault Advance does not have**: with Toad or Mini the SNES then looks
+  for Berserk and Protect on the wrong character.
+- **Different on purpose**: Calm works on magic beasts, as on the SNES (Advance's
+  test is the wrong way round); a Predict element that is absorbed heals once; a
+  released monster does not use its owner's element boosts.
+- **Silence's seal**: every effect picture of Advance's scripts 0-$105 was looked
+  for in the SNES's tiles. One is new: $49C, a round seal where the SNES has a ring
+  with a kanji. EffLoad_ext gives script $0C a sheet (tools/gba_effects.json,
+  "00c"); the colours stay the SNES's, which Advance kept (palette $19). Segment
+  intro_7 starts 256 bytes later to make room. Nothing is shown for a target that
+  evades, as before.
+- **The same as Advance**: people on the maps, vehicles, world map sprites, animals,
+  job sprites (six tiles of Lenna's Dancer differ by 1-4 pixels). 240 effect tiles
+  have byte $0A as $0D in Advance, a fault of its conversion, not taken over. Its
+  effect palettes are the SNES's, many made brighter for its screen: not taken over.
+- Cases adv_gear and silence; both fail on build 50.

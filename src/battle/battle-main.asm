@@ -21,7 +21,7 @@
 
 .if ULTIMATE
 .import MonsterName
-.import CmdPropU, CmdDelayU, CmdStatBonusU, CmdMapU, SpecialPropU, DarkArtsMonsters
+.import CmdPropU, CmdDelayU, CmdDisableU, CmdStatBonusU, CmdMapU, SpecialPropU, DarkArtsMonsters
 .import CannonIndex, CannonShots, FinisherRows, OathMonsters
 .import PredictOutcome, PredictRate, PredictHPPower, PredictHPStatus, PredictPower
 .import PredictMsg, CondemnTimer, CondemnAnim
@@ -4413,7 +4413,11 @@ DisableCommands:
         beq DisableCommand
         asl
         tax
+.if ::ULTIMATE
+        lda f:CmdDisableU,X	;Advance's 99: the new commands too
+.else
         lda f:BattleCmdDisableStatus,X
+.endif
         and $10		;status 1/2
         bne DisableCommand
         lda $12		;command id
@@ -17744,6 +17748,9 @@ Ret:        rts
 
 _7427:
         jsr HitMagic
+.if ::ULTIMATE
+        jsl ZombieBreath_ext    ;not the undead, nor who is not there
+.endif
         lda AtkMissed
         bne Ret
         jsr ReviveTarget
@@ -18500,7 +18507,9 @@ _78FA:
         sec
         lda CharStruct::MaxHP,X
         sbc CharStruct::CurHP,X
-        lsr
+.if !::ULTIMATE
+        lsr             ;(Advance: all the HP the attacker lacks)
+.endif
         sta Attack
         tdc
         sta Defense
@@ -20424,6 +20433,10 @@ _83BD:
 .proc DoubleGripMod
 
 _8430:
+.if ::ULTIMATE
+        jsl DoubleGrip_ext      ;only a weapon made for two hands, as Advance
+        rts
+.else
         ldx AttackerOffset
         lda CharStruct::Passives2,X
         and #$20    				;Double Grip
@@ -20440,6 +20453,7 @@ EmptyHand:
         asl M
         shorta
 Ret:        rts
+.endif
 
 .endproc
 
@@ -20604,8 +20618,13 @@ _8512:
         ora CharStruct::AlwaysStatus1,X
         and #$30      				;Toad or Mini
         beq :+
+.if ::ULTIMATE
+        stz Defense     ;(x kept: the SNES looks for Protect on the first
+        stz Defense+1   ;character then; Advance on the target)
+.else
         clr_ax
         stx Defense
+.endif
 :       lda CharStruct::Status3,X
         ora CharStruct::AlwaysStatus3,X
         and #$40      				;Armor/Protect
@@ -20628,8 +20647,14 @@ _8533:
         ora CharStruct::AlwaysStatus1,X
         and #$30      				;Toad or Mini
         beq :+
+.if ::ULTIMATE
+        lda #$03        ;(x kept: the SNES looks for Berserk at character
+        sta Attack      ;offset 3 then; Advance at the attacker)
+        stz Attack+1
+.else
         ldx #$0003
         stx Attack
+.endif
 :       lda CharStruct::Status2,X
         ora CharStruct::AlwaysStatus2,X
         and #$08      				;Berserk
@@ -20637,7 +20662,9 @@ _8533:
         longa
         lda Attack
         asl
-        clc
+.if !::ULTIMATE
+        clc             ;(the asl leaves it clear: the byte the kept x takes)
+.endif
         adc Attack
         lsr
         sta Attack
@@ -24506,6 +24533,14 @@ ApplyImmunities:
 .proc ApplyEquipmentStatus
 
 _9D01:
+.if ::ULTIMATE
+        lda $26
+        cmp #20*7               ;Advance's garment for the undead
+        bne :+
+        jsl UndeadGarment_ext
+        rts
+:
+.endif
         stz $13		;set to 1 for always status, 0 for initial
         ldy AttackerOffset
         ldx $26		;ROMArmorStatus Offset
@@ -27215,7 +27250,7 @@ ShotAnim:
 ; [ attack type $84: cannon shot, Advance 0x05BA1C ]
 ; shot = CannonShots[CannonIndex[ULT_SHOT]] (12 bytes: status 1-4, power,
 ; message, kill flag): Attack = power + 0..power/8, M = level^2/256 + 4,
-; Defense = target defense; a kill shot applies status 1 (death), the other
+; Defense = target magic defense; a kill shot applies status 1 (death), the other
 ; shots their statuses with hit 75, duration 90
 AtkCannon:
         lda f:ULT_SHOT
@@ -27255,7 +27290,7 @@ AtkCannon:
         sta M
         stz M+1
         ldx TargetOffset
-        lda CharStruct::Defense,X
+        lda CharStruct::MDefense,X      ; (Advance +$39)
         sta Defense
         stz Defense+1
         c2call CommandMod
@@ -27643,6 +27678,86 @@ ArmorProps_ext:
 @done:  pla
         sta CharStruct::ArmorProperties,X
         rtl
+
+; [ ApplyEquipmentStatus, record 20 (item $D7) ]
+; Advance (0x0ED774): always regen for a Necromancer or a character with
+; Undead, always HP leak for everybody else (the record holds both)
+UndeadGarment_ext:
+        ldx AttackerOffset
+        lda f:ArmorStatusTbl+20*7
+        and #$7f
+        sta CharStruct::AlwaysStatus1,X
+        lda CharStruct::Job,X
+        cmp #22                         ; Necromancer
+        beq @undead
+        lda #$a1
+        jsr SlotAbility
+        bcs @undead
+        lda f:ArmorStatusTbl+20*7+3
+        sta CharStruct::AlwaysStatus4,X
+        rtl
+@undead:
+        lda f:ArmorStatusTbl+20*7+2
+        sta CharStruct::AlwaysStatus3,X
+        ora CharStruct::Status3,X
+        sta CharStruct::Status3,X
+        lda #$07                        ; regen's timer
+        c2call StartTimerCurrentChar
+        rtl
+
+; [ DoubleGripMod: twice M with one weapon in two hands ]
+; Advance (0x0E4B08): no shield, a hand empty, and the weapon in the other one
+; can be held in two (its byte 4, $40). The SNES doubles whatever is held, and
+; bare hands.
+DoubleGrip_ext:
+        ldx AttackerOffset
+        lda CharStruct::Passives2,X
+        and #$20                        ; Two-Handed
+        beq @ret
+        lda CharStruct::RHShield,X
+        ora CharStruct::LHShield,X
+        bne @ret
+        lda CharStruct::RHWeapon,X
+        beq :+
+        lda CharStruct::LHWeapon,X
+        bne @ret
+        lda CharStruct::RHWeapon,X
+        bra @hand
+:       lda CharStruct::LHWeapon,X
+@hand:  longa
+        and #$007f
+        asl2
+        sta $0E
+        asl
+        adc $0E                         ; * 12
+        tax
+        shorta0
+        lda f:WeaponProp+4,X
+        and #$40
+        beq @ret
+        asl M
+        rol M+1
+@ret:   rtl
+
+; [ attack type $5D (zombie breath): a miss, after the hit roll, for a party
+;   member with Undead or a Necromancer and for a target that is erased ]
+; Advance's 0x0EA6C4 and 0x05CB60; the SNES has neither
+ZombieBreath_ext:
+        ldx TargetOffset
+        lda CharStruct::Status4,X
+        and #$01
+        bne @miss
+        lda wTargetIndex
+        cmp #4
+        bcs @ret
+        lda CharStruct::Job,X
+        cmp #22                         ; Necromancer
+        beq @miss
+        lda #$a1
+        jsr SlotAbility
+        bcc @ret
+@miss:  inc AtkMissed
+@ret:   rtl
 
 ; [ GetLootExp AP: A16 = AP + encounter AP ($0E), carry on overflow ]
 ; ABP Up ($A2) gives 150% (Advance 0x0573A0: ap * 150 / 100)
@@ -28697,8 +28812,8 @@ CountdownEnd_ext:
 
 ; [ attack type $8F (Ultimate): Condemn's effect when the countdown ends,
 ;   Advance 0x05858C; Param1 = effect 0-7 ]
-; 0 Rejuvenation: heal 180 + 0..5, M 20; 1 Recuperation: status removal;
-; 2-4 Brimstone, Black Frost, Judgment: fire, ice, lightning damage 200 +
+; 0 Rejuvenation: heal 45 + 0..5, M 20; 1 Recuperation: status removal;
+; 2-4 Brimstone, Black Frost, Judgment: fire, ice, lightning damage 50 +
 ; 0..6, M 10; 5 Salientia: toad toggled (not Heavy, not a zombie); 6 Doom:
 ; dead (not Heavy); 7 Still Wing: stop for 90 (as the SNES stop: not immune,
 ; not charmed), not Heavy
@@ -28712,7 +28827,7 @@ AtkCondemnEnd:
         lda #5
         jsr UltRandA
         clc
-        adc #180
+        adc #45                         ; (180 << 14 >> 16 in Advance)
         sta Param2
         lda #20
         jsr UltHeal
@@ -28729,7 +28844,7 @@ AtkCondemnEnd:
         lda #6
         jsr UltRandA
         clc
-        adc #200
+        adc #50                         ; (200 << 14 >> 16)
         sta Param2
         lda #10
         jsr UltDamage
@@ -29038,8 +29153,11 @@ AtkPredictOutcome:
         cmp #4                          ; C: monster
         jmp (.loword(@case),X)
 @case:  .addr   @c0,@c1,@c2,@c3,@c4,@c5,@c6,@c7,@c8,@c9
-@c0:    bcs @dmg                        ; Cleansing: enemies
+@c0:    bcs :+                          ; Cleansing: enemies, stop
         jmp @done
+:       lda f:PO_M
+        jsr UltDamage
+        jmp @stop
 @c4:    bra @dmg                        ; Rockslide
 @c5:    bcs @dmg                        ; Divine Judgment: party healed
         lda #120
@@ -29090,7 +29208,7 @@ AtkPredictOutcome:
 @c7:    bcs @d1                         ; Blessing: party, regen
         lda f:PO_M
         jsr UltHeal
-        jsr @roll
+@stop:  jsr @roll                       ; (status 3 of the outcome's record)
         bcc @d1
         ldx #2
         jsr @stat

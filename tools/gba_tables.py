@@ -71,6 +71,10 @@ TABLES = [
      (0x1468D0, 12, [4, 5, 7, 8, 6, 9, 0, 1, 2, 3, 10, 11], None), ()),
     ("item", "item_prop1", 0xA80, 32, 8, (0x1496BC, 8, [4, 5, 7, 6, 0, 1, 2, 3], None), ()),
     ("attack", "attack_prop", 0, 256, 8, (0x149E7C, 8, ITEM4, None), ()),
+    # (the armor's own records, 5 and 7 bytes of 8: the last ones are for
+    # Advance's armor)
+    ("armor elements", "item_prop2", 0x100, 12, 5, (0x147E38, 8, None, None), ()),
+    ("armor statuses", "item_prop2", 0x240, 21, 7, (0x147E98, 8, None, None), ()),
     ("equip type", "item_prop2", 0, 64, 4, (0x147F40, 4, None, None), R(31, 64)),
     ("random battles", "rand_battle_grp", 0, 256, 8, (0x140FB8, 8, None, None), ()),
     # 144 in Advance (the SNES has 128; Ultimate's table has room for them):
@@ -92,7 +96,7 @@ TABLES = [
 # contents) and the map chest index (0x141BB8), shops (0x1572FC, 20-byte
 # records), item prices (0x1561D8, u32 in 12-byte records), job abilities
 # (0x1554E8, 16-bit ability ids), level-up exp/hp/mp (0x145A28), passive
-# ability tables, armor element and status tables, magic sword table, AI
+# ability tables, magic sword table, AI
 # scripts (0x241EDC, offsets at 0x241384: Advance marks random-choice
 # actions with $FC and its battle structure offsets are 6 lower).
 

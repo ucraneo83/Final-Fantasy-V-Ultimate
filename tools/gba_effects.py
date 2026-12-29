@@ -411,6 +411,9 @@ def main():
         if not 0xF3 <= r <= 0xFF:
             rec[5 * r + 4] = g[REC + 8 * r + 5]
     sheets = {int(k, 16): v for k, v in cfg["effects"].items()}
+    for s, e in sheets.items():         # Silence: Advance's pictures, no SNES graphics
+        if s < NEW:
+            rec[5 * int(e["record"], 16)] = 0xA0
     for r in list(range(0xF3, 0x100)) + list(range(OLDREC, NREC)):
         x = g[REC + 8 * r:REC + 8 * r + 6]
         s = x[2] | x[3] << 8
@@ -442,6 +445,8 @@ def main():
             hub = pixels(int(min(e["round"]), 16), T)
             pics[int(k, 16)] = halved(pixels(int(o, 16), T), how, pal, hub)
         pics = {k: v for k, v in pics.items() if v}
+        if s < NEW:                     # (the SNES's threads start in the second palette)
+            pics = {k: [(x, y, q, p ^ 1) for x, y, q, p in v] for k, v in pics.items()}
         for q in e.get("squeeze", []):
             part = {k: v for k, v in pics.items() if k in {int(i, 16) for i in q["frames"]}}
             pics.update(squeeze(part, q["tiles"], pal))

@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: testing (RC1)
 
-ROM `Final Fantasy V - Ultimate.sfc`, CRC32 **04FF404E** (2026-12-28).
+ROM `Final Fantasy V - Ultimate.sfc`, CRC32 **5FA99254** (2026-12-28).
 Built from the repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
@@ -11,7 +11,7 @@ Japanese ROM (C1BC267D) from the same sources.
   anew, the crystals grow in small steps, the haze at the horizon is a near one.
   The title plays The Prelude, as Advance's; the staff roll keeps time with
   its own song.
-- **Regression suite** (73 cases): the opening from the meteor (Boko, the
+- **Regression suite** (75 cases): the opening from the meteor (Boko, the
   goblin battle, name entry, Lenna joins, dialogue portraits); random
   battles in a dungeon and on the world map with the field checked after
   each; battle timing (no lost key presses); every field menu (Job,
@@ -45,6 +45,9 @@ Japanese ROM (C1BC267D) from the same sources.
   (flying, sailing, diving): the same buttons in the original and here give
   the same moves, step by step.
 - **Speed**: the airship's flight and the battle's clock against the original.
+- **Battle rules** (build 51): every table beside Advance's, and the battle code
+  of both games run on the same characters and numbers: attack types, commands,
+  statuses over time, equipment, level up, rewards, enemy conditions.
 - **Every summon** and the white, black and time spells, cast once each.
 - **The shops' marks**: 288 of them, with random equipment, against
   Advance's rule and tables.

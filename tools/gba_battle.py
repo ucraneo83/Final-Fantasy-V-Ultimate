@@ -7,6 +7,7 @@ byte 0; docs/gba_map.md):
 
   CmdPropU         99 x 8   battle command properties (SNES 96)
   CmdDelayU        99       command time delay
+  CmdDisableU      99 x 2   statuses (1, 2) that grey the command out
   CmdStatBonusU    99 x 4   command stat bonuses
   CmdMapU          99       command -> command routine index ($35-$3B new)
   SpecialPropU    180 x 8   special ability attack properties (SNES 105;
@@ -47,6 +48,7 @@ def main():
 
     rows("CmdPropU", attack8(0x1478D0, 99))
     rows("CmdDelayU", [g[0x147CB0:0x147CB0 + 99]])
+    rows("CmdDisableU", [g[0x147BE8 + 2 * i:0x147BEA + 2 * i] for i in range(99)])
     rows("CmdStatBonusU", [g[0x155FAC + 4 * i:0x155FAC + 4 * i + 4] for i in range(99)])
     rows("CmdMapU", [g[0x14591E:0x14591E + 99]])
     sp = attack8(0x1498DC, 180)

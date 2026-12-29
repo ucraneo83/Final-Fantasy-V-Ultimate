@@ -61,6 +61,17 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  51  5FA99254  2026-12-28  Battle rules compared with Advance's one by one:
+                            the Force Shield and three more pieces of armor
+                            protect as they should; Silence, Sleep and the
+                            like stop the new commands too; Condemn's
+                            effects were four times too strong; Predict's
+                            Cleansing can stop enemies; Open Fire goes by
+                            magic defense; Two-Handed needs a weapon made
+                            for two hands; Vampire takes all it should; the
+                            zombie breath spares the undead. The Silence
+                            spell shows Advance's seal instead of a
+                            Japanese character.
   50  04FF404E  2026-12-28  The scene after the Cloister of the Dead, as in
                             Advance: the Sealed Temple sinks through the
                             sea in a trail of bubbles, settles in a cloud

@@ -214,7 +214,7 @@ effects 0x07F46C, AI conditions 0x0F7E2C.
   RH/LH weapon are u16 at +0x1A/+0x1C).
 - Attack type $84 (Open Fire): shot = shots[index[random 0-15]], 12-byte
   shots (status 1-4, power, message, kill flag); Attack = power +
-  0..power/8, M = level^2/256 + 4, Defense = target defense (0x05C508).
+  0..power/8, M = level^2/256 + 4, Defense = target magic defense (0x05C508).
 - Predict (routine $37, 0x05820C): if the Oracle already has a prediction
   pending (+0x1D490[action] != 0) message $6F; otherwise stores each
   participant's HP digit (+0x1D480[k], HP mod 10), queues name $5E,
