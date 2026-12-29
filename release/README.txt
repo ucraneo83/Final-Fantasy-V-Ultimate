@@ -1,5 +1,5 @@
-FINAL FANTASY V ULTIMATE FOR SNES  RC1
-======================================
+FINAL FANTASY V ULTIMATE FOR SNES
+=================================
 
 Final Fantasy V (Japan 1.0) on the SNES with the content and look of Final
 Fantasy V Advance (GBA), plus the PSX movies through MSU-1.
@@ -44,6 +44,11 @@ PLAYING
   the original SNES game load (tested with saves from the 2005 English
   patch); names are converted.
 
+NOT AS IN THE ORIGINAL SNES GAME
+  * Config has Advance's rows. Three settings are gone: Controller (Normal,
+    Custom: the buttons), Single or Multiple (a second pad in battle) and
+    Sound (Stereo, Mono). Set the buttons in the emulator.
+
 NOTES
   * Tested by script in the Mesen core: see TESTING.md for what was run and
     what is left for a play-test.
@@ -52,8 +57,9 @@ NOTES
 
 SOURCE
   Public repository Final-Fantasy-V-Ultimate on GitHub. Built with make from your own
-  ROMs (the Japanese 1.0 SNES ROM and the US GBA ROM); nothing from them is
-  in the repository.
+  ROMs (the Japanese 1.0 SNES ROM and the US GBA ROM) and a text file with the
+  achievements' names (README.md there); nothing from them is in the
+  repository.
   What this project adds to the disassembly it is based on was built with
   Claude, from Anthropic, under the maintainer's supervision. The disassembly
   is the work of everything8215, mechPenSketch, tylerpersonal and its other
@@ -61,6 +67,9 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  55  1E70C438  2026-12-29  Silence on four or more targets no longer shows a
+                            piece of a seal. The final audit's other points
+                            were in the documents, the build and a test.
   54  45D0453C  2026-12-29  A running sound (a rumble) stops before the next
                             song or sound in eight story scenes, and one
                             scene's song is quieter, as in Advance. The

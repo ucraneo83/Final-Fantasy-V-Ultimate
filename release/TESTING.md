@@ -1,6 +1,6 @@
-# Final Fantasy V Ultimate: testing (RC1)
+# Final Fantasy V Ultimate: testing
 
-ROM `Final Fantasy V - Ultimate.sfc`, CRC32 **45D0453C** (2026-12-29).
+ROM `Final Fantasy V - Ultimate.sfc`, CRC32 **1E70C438** (2026-12-29).
 Built from the repository, branch `ccr-33b53179-uxuwfv`; `make check` rebuilds the original
 Japanese ROM (C1BC267D) from the same sources.
 
@@ -11,7 +11,7 @@ Japanese ROM (C1BC267D) from the same sources.
   anew, the crystals grow in small steps, the haze at the horizon is a near one.
   The title plays The Prelude, as Advance's; the staff roll keeps time with
   its own song.
-- **Regression suite** (78 cases): the opening from the meteor (Boko, the
+- **Regression suite** (79 cases): the opening from the meteor (Boko, the
   goblin battle, name entry, Lenna joins, dialogue portraits); random
   battles in a dungeon and on the world map with the field checked after
   each; battle timing (no lost key presses); every field menu (Job,
@@ -47,7 +47,8 @@ Japanese ROM (C1BC267D) from the same sources.
   (flying, sailing, diving): the same buttons in the original and here give
   the same moves, step by step.
 - **Speed**: the airship's flight and the battle's clock against the original.
-- **Battle rules** (build 51): every table beside Advance's, and the battle code
+- **Battle rules** (build 51; since 55 the test reads the monsters, weapons,
+  armor, items, spells and encounters too): every table beside Advance's, and the battle code
   of both games run on the same characters and numbers: attack types, commands,
   statuses over time, equipment, level up, rewards, enemy conditions.
 - **Every summon** and the white, black and time spells, cast once each.
@@ -112,4 +113,11 @@ A screenshot or a save helps most.
   save screen shows the four files at once (Advance: one a page).
 - In the ending's character scenes Advance's four jobs open with the
   Freelancer's animation (what Advance shows there is not known).
-- Tested in Mesen only.
+- Silence on four or more targets shows three seals at once, not one on each.
+- Config has Advance's rows: the SNES game's Controller, Single / Multiple and
+  Sound (Stereo / Mono) are gone. An emulator can set the buttons.
+- Not taken from Advance: Quicksave, and the pictures of two battle backgrounds
+  (the airship's deck, the Void).
+- Ten of the 95 achievements were not unlocked in the playthrough; their rules
+  are tested one by one.
+- Tested in Mesen and on the Snes9x core, on a PC.

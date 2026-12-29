@@ -9,6 +9,15 @@ your own ROMs at build time.
 - Working on your own PC (and from the phone app): [docs/local_setup.md](docs/local_setup.md).
 - Put the Japanese 1.0 ROM in `vanilla/` and run `make rip` once.
 - Put your FF5 Advance (USA) ROM in `vanilla_gba/ff5a.gba`.
+- The achievements' texts: `assets/achievements/achievements.txt`, 95 lines
+  `name|description` in the order of the old Steam version (app 382890, not the
+  Pixel Remaster), without its store achievement, "FINAL FANTASY V Master"
+  first. They are in neither ROM and belong to that game, so they are not in the
+  repository: they were read from Steam's public achievements page. Without the
+  file the build stops and says so; `make ff5-ult ACH_NAMES=placeholder` builds
+  with "Achievement 1" and so on, a ROM with another CRC32 than the released one.
+- `make ff5-ult` builds Ultimate (`rom/ff5-ult.sfc`); docs/release.md has the
+  CRC32 of the released build.
 - `make check` builds the Japanese ROM and checks it matches the original.
 - `make gba-text` dumps the GBA script to `build/gba/` (never commit it).
 - Ripped files are not ignored by git (upstream layout): stage files by name,

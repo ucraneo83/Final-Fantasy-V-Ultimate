@@ -321,6 +321,11 @@ CASES += [
 CASES.append(dict(name="silence", state="w3_world", end=1045, check=None, shots=[956, 1040],
                   env=dict(_FIGHT, POKE="20:516=37,20:53d=66,20:950=ff,20:951=ff,20:952=ff",
                            SEQ=seq(_WALK, "640:a,720:down,760:a,820:a"))))
+# on six: three seals at most, each whole (until build 54 a piece of a fourth)
+CASES.append(dict(name="silence_group", state="w3_world", end=1175, check=None, shots=[1116, 1132, 1148, 1164],
+                  env=dict(_FIGHT, FIELD="5:p:16a9=ff", FORCEBATTLE="20:12:@FieldLoop:@_c0bde6",
+                           POKE="20:516=37,20:53d=66,20:950=ff,20:951=ff,20:952=ff",
+                           SEQ="640:a,720:down,760:a,800:left,812:left,824:left,836:left,848:left,860:left,890:a")))
 # Advance's effects for its commands ($FC $0B in the queue): the clock, the
 # cannon and its shot, the blade, Combine with two kinds of ammo; Predict
 # and Finisher act after their delay (the others attack meanwhile: Wait mode

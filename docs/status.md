@@ -2055,9 +2055,6 @@ three bugs found and fixed:
 - Checked: both scenes every frame (the portrait identical in all of them;
   the old man shows only while the window grows, as in the original, run
   side by side), suite 16/16 with the opening renewed, make check.
-- Laniker, then named Bovedia (user: "same rules as FF3 Ultimate"): release/README.txt,
-  release/TESTING.md and the ROM at the root of "Espacio de Prueba", a new
-  version at every change.
 
 ## P6: Extra on the load screen (2026-12-21)
 - User: a menu for the extras as FF6 Ultimate's; chosen: Bestiary per file
@@ -3078,3 +3075,27 @@ the colours differ.
 - Seen: the events played on builds 53 and 54 (1700 up to its battle), the stop
   just before the song; the last battle, an old save and power-on on Snes9x.
 - **Suite**: 78 of 78 cases on a second machine.
+
+## The final audit of build 54, closed (build 55, 2026-12-29)
+
+No fault that stops the game, loses a save or breaks Advance's content. Its points:
+
+- **Rebuilding (M1)**: a fresh clone gave another ROM. The achievements' texts are
+  a third input that no document named, and the build went on without them: it
+  stops now and says what is missing (README.md; ACH_NAMES=placeholder builds
+  without). `make rip` took the newest romtools; now the commit recorded here
+  (c6def63, the one build 54 was made with).
+- **test/rules_parity.py (M2)** left out the tables patched at build time. It reads
+  all of them now: monsters, weapons, armor, items, spells, equipment types,
+  Release, encounters. No difference but Advance's unused placeholders (monsters
+  495-501, equipment types 31-63). Eight planted faults of the auditor's, three of
+  which had passed: all caught.
+- **Silence on four or more targets (L1)**: the fourth seal at once had 4 of its 16
+  sprites (the pool has 52). A seal without room is left out now (EffDraw_ext);
+  the first one goes when the fourth comes. Case silence_group, six targets; fails
+  on build 54.
+- **Documents (L2, L3)**: what is not as in the SNES game or Advance is named in
+  docs/release.md, release/README.txt and release/TESTING.md.
+- Left: monsters and equipment types above, which nothing uses (L6, L7).
+- Seen on build 55: the seals every six frames; on Snes9x power-on, an old save, the
+  last battle.

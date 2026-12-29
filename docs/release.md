@@ -1,12 +1,15 @@
-# Final Fantasy V Ultimate: release candidate 1 (2026-12-19)
+# Final Fantasy V Ultimate: release
 
-Build 54, `45D0453C` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
+Build 55, `1E70C438` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
 ROM handed out, is only in the lists: the title showed it in builds 30-41;
 the file is always handed out as `Final Fantasy V - Ultimate.sfc`, `ff5-ult.sfc` until
 2026-12-26, and release/README.txt lists the builds), branch `ccr-33b53179-uxuwfv`.
-Built from your own ROMs (`vanilla/` Japanese 1.0, `vanilla_gba/ff5a.gba`):
-`make rip`, then `make ff5-ult`. `make check` must still report the original
-Japanese ROM (C1BC267D).
+Built from your own ROMs (`vanilla/` Japanese 1.0, `vanilla_gba/ff5a.gba`) and
+the achievements' texts (`assets/achievements/achievements.txt`, not in the
+repository nor in a ROM: README.md says what it is): `make rip`, then `make
+ff5-ult`. Without that file the build stops; `make ff5-ult ACH_NAMES=placeholder`
+builds a ROM that differs from the released one in those texts. `make check`
+must still report the original Japanese ROM (C1BC267D).
 
 ## What is in it
 
@@ -28,7 +31,7 @@ Japanese ROM (C1BC267D).
 
 ## Checked on this build
 
-- Regression suite (test/regress.py): 78 cases (Advance's opening film,
+- Regression suite (test/regress.py): 79 cases (Advance's opening film,
   the title and what is restored after it, the prologue, battles, every
   field menu, save, load, battle timing and speed, the airship's speed,
   leaving the Bestiary, Extra, Achievements and Window Color frame by frame,
@@ -78,7 +81,14 @@ screenshot or a save next to it helps most.
 - The story and the optional places (the Sealed Temple too) were played by
   script with a party at its maximum, the superbosses worn down by the script:
   that says the scenes, doors and rewards work, nothing on how hard they are.
-- Silence on four or more targets it hits at once: the last seal may lack a
-  few pieces (the SNES has 60 sprites for an effect, a seal takes 16).
+- Silence on four or more targets it hits at once shows three seals: with the
+  next one the first goes (the SNES has 52 sprites for them, a seal takes 16).
+- Config has Advance's rows, so three settings of the SNES game are gone:
+  Controller (Normal, Custom: the buttons), Single or Multiple (a second pad in
+  battle) and Sound (Stereo, Mono). An emulator can set the buttons.
+- Advance's Quicksave is not there.
+- Two battle backgrounds are the SNES's: the airship's deck and the Void.
+- 85 of the 95 achievements were unlocked in the playthrough; the other ten are
+  covered by the tests of their rules only.
 - "Greyed weapon icons" from an earlier play-test: the screen is not known
   yet.

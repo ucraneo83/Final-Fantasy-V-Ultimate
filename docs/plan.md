@@ -65,8 +65,7 @@ engine change can be compared against the original game, as in FF3 Ultimate.
 
 ## Reworked plan (audit 2026-12-15)
 
-The audit (Laniker, Claude Projects / FF5 Ultimate, FF5U_audit_2026-12-15)
-found the data side complete and well checked, and three gaps against the
+The audit of 2026-12-15 found the data side complete and well checked, and three gaps against the
 goal: Advance's new content never played by the real path ($F2 undecoded:
 the Sealed Temple door skips the hordes), the GBA look of menus and dialogue
 (portraits), and the endgame. The user's first play-test found a
@@ -87,7 +86,7 @@ was measured in the battle only). So test infrastructure comes first.
 | R3 Dialogue look (portraits and the letter shadow ✓ 2026-12-18) | Portraits from FF3 Ultimate's code (art from the GBA ROM, every page, vehicles intact); letter shadow as Advance | Each speaker checked against Advance | Opus · high |
 | R4 Menus as Advance ✓ (2026-12-21: Item, Status, the gradient in every window (menus, field, battle), the shop's labels; Job, Ability, Magic, Equip already near Advance's) | Per screen: capture, implement, compare: Item, Magic/Ability, Equip, Status, Job, Shop, Save/Load, party select, battle windows (full names, Miss), Bestiary windows | Each screen matches its capture | Sonnet · medium (captures, compare), Opus · high (code) |
 | R5 Endgame ✓ (2026-12-18) | Final battle, ending, cleared save, achievements from battle (superbosses, Real Letter, escape). Done: all played; fixed the prophecy text, the cleared file's start and star, the battle achievements. The ending's character scenes in full names, their backgrounds, Advance's jobs there (Freelancer's animation). The escape achievement as the old Steam version: walking away after the tree scene | Each from an R1a state | Opus · high |
-| R6 Release (RC1 2026-12-19: checks ✓, waiting for your play-test) | Suite and sweeps on the release ROM, docs, Laniker, the user's play-test. RC1 06134908: suite 16/16, event sweep 166 clean of 180 (14 = the sweep's A presses starting the next event), exit sweep as before; docs/release.md | User sign-off | Sonnet · medium |
+| R6 Release (RC1 2026-12-19: checks ✓, waiting for your play-test) | Suite and sweeps on the release ROM, docs, the user's play-test. RC1 06134908: suite 16/16, event sweep 166 clean of 180 (14 = the sweep's A presses starting the next event), exit sweep as before; docs/release.md | User sign-off | Sonnet · medium |
 
 Order: R1a, R1b, R1d, then R2a, R2 and R3, then R4 and R5, R6 last. Bank C2 is
 full and bank C1 has 2 bytes: new menu code goes in the extension banks

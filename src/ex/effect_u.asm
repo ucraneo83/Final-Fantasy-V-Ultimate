@@ -509,7 +509,19 @@ EffDraw_ext:
         sec
         sbc     f:EffBank0+4,x
 :       sta     EF_FIRST
+; Silence: a seal (16 sprites) the pool has no room for is left out, not cut
+; (three fit; with a fourth target the first one's goes)
+        cpx     #.loword(EffSheet_00c)
+        bne     @pool
+        lda     $92
+        clc
+        adc     $8c
+        dec                             ; its last sprite
+        cmp     EF_FIRST
+        bcc     @pool
         plx
+        rtl
+@pool:  plx
 @next:  lda     $92
         cmp     EF_FIRST
         jcs     @done

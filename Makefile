@@ -33,7 +33,7 @@ export PYTHONPATH := tools/romtools:$(PYTHONPATH)
 
 # install submodules
 setup:
-	git submodule update --init --recursive --remote --force
+	git submodule update --init --recursive --force
 
 # rip data from ROMs
 rip: setup

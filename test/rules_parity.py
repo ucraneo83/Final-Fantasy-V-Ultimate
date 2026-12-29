@@ -3,10 +3,11 @@
 
   python3 -B test/rules_parity.py <rom.sfc> <rom.dbg> <gba>
 
-gba_tables.py patches the tables Advance changed; this looks at the ones taken
-over as they are or moved by Ultimate, in the built ROM, and says how many
-records were compared. Differences meant to be are listed in KNOWN with the
-reason; anything else fails. Layouts: docs/gba_map.md. Nothing is ripped."""
+All of them, the ones gba_tables.py patches at build time (monsters, weapons,
+armor, items, spells, encounters: since build 55), the ones taken over as they
+are and the ones moved by Ultimate, as they are in the built ROM; it says how
+many records were compared. Differences meant to be are listed in KNOWN with
+the reason; anything else fails. Layouts: docs/gba_map.md. Nothing is ripped."""
 import os
 import re
 import sys
@@ -14,6 +15,9 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 
 KNOWN = {("special ability", i): "attack type $82 (countdown) is $86 here, Predict's own keeps $82" for i in range(97, 107)}
+UNUSED = "a placeholder of Advance's, in no formation or on no weapon or armor"
+KNOWN |= {(t, i): UNUSED for t in ("monster: stats", "monster: byte 31", "monster: control") for i in range(495, 502)}
+KNOWN |= {("equipment type", i): UNUSED for i in range(31, 64)}
 
 
 def u16(b, i=0):
@@ -76,8 +80,42 @@ def price(b):
     return b[1] * 10 ** (b[0] & 7), {0: "half", 0x40: "5 gil", 0x80: "no"}.get(b[0] & 0xC0, "?")
 
 
+def patched(R):
+    """the tables tools/gba_tables.py and gba_monsters.py write at build time"""
+    for i in [*range(384), *range(470, 502)]:               # our monster, Advance's record
+        k = i if i < 256 else 512 + i - 256 if i < 384 else 256 + i - 470
+        g = R.b(0x14D228, k, 36) if k < 512 else R.b(0x14B2A8, k - 512, 36)
+        s = R.s("MonsterProp", i, 32)
+        yield "monster: stats", i, s[:30], g[:30]
+        yield "monster: byte 31", i, s[31], g[32]
+        h = R.b(0x147FBC, k, 8)
+        yield "monster: items", i, tuple(R.s("MonsterItem", i, 4)), tuple(item(u16(h, 2 * j)) & 255 for j in range(4))
+        yield "monster: special", i, R.s("MonsterSpecialProp", i, 2), R.b(0x146D44, k, 4)[:2]
+        yield "monster: control", i, R.s("MonsterControl", i, 4), R.b(0x14A67C, k, 4)
+    order = (("weapon", "WeaponProp", 0, 128, 12, 0x155810, (4, 5, 7, 8, 6, 9, 10, 11, 0, 1, 2, 3)),
+             ("armor", "ArmorProp", 0, 96, 12, 0x1468D0, (4, 5, 7, 8, 6, 9, 0, 1, 2, 3, 10, 11)),
+             ("usable item", "ArmorProp", 0x480, 32, 8, 0x1496BC, (4, 5, 7, 6, 0, 1, 2, 3)),
+             ("spell, attack", "AttackProp", 0, 256, 8, 0x149E7C, (4, 5, 6, 7, 0, 1, 2, 3)))
+    for name, sym, ofs, n, z, a, p in order:
+        for i in range(n):
+            g = R.b(a, i, z)
+            yield name, i, R.s(sym, i, z, ofs), bytes(g[q] for q in p)
+    same = (("monster: Release", "MonsterRelease", 256, 1, 0x147D14),
+            ("equipment type", "EquipTypeTbl", 64, 4, 0x147F40),
+            ("battles: random groups", "RandBattleGrp", 256, 8, 0x140FB8),
+            ("battles: of events", "EventBattleGrp", 144, 4, 0x13A374),
+            ("battles: world", "WorldBattleGrp", 192, 8, 0x13A5B4),
+            ("battles: world, how often", "WorldBattleRate", 192, 1, 0x13AFF8),
+            ("battles: dungeons", "SubBattleGrp", 128, 8, 0x13ABB4),
+            ("battles: dungeons, how often", "SubBattleRate", 128, 1, 0x13B0B8))
+    for name, sym, n, z, a in same:
+        for i in range(n):
+            yield name, i, R.s(sym, i, z), R.b(a, i, z)
+
+
 def tables(R):
     """(table, record, ours, Advance's)"""
+    yield from patched(R)
     it4 = [4, 5, 6, 7, 0, 1, 2, 3]
     for i in range(639):
         s, g = R.s("BattleProp", i, 16), R.b(0x14FAA8, i, 28)

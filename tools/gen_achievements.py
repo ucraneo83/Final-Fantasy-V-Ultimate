@@ -6,7 +6,8 @@ Remaster), less its store achievement: 95, the master achievement first.
 
 Reads (untracked, never committed):
   assets/achievements/achievements.txt   95 lines "name|description"
-                                         (without it: "Achievement n")
+                                         (without it the build stops; "Achievement n"
+                                         with make ff5-ult ACH_NAMES=placeholder)
 Writes build/gba/achieve_u.inc: ACH_COUNT, AchNamePtrs and AchDescPtrs (the
 description in two lines, each ended by $00), the screen's labels; FF5U menu
 codes, widths from the GBA menu font (build/gba/menu_vwf_font.bin).
@@ -59,6 +60,12 @@ def main():
 
     if os.path.exists(LIST):
         rows = [ln.rstrip("\n").split("|", 1) for ln in open(LIST, encoding="utf8") if ln.strip()]
+    elif os.environ.get("ACH_NAMES") != "placeholder":
+        raise SystemExit(
+            "\ngen_achievements: assets/achievements/achievements.txt is missing. It is the\n"
+            "third thing the build needs besides the two ROMs: 95 lines \"name|description\"\n"
+            "(README.md, \"The achievements' texts\"). To build without it, with\n"
+            "\"Achievement 1\" and so on for names: make ff5-ult ACH_NAMES=placeholder\n")
     else:
         rows = [[f"Achievement {i + 1}", ""] for i in range(COUNT)]
     if len(rows) != COUNT:
