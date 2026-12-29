@@ -3050,3 +3050,5 @@ script; one flag was poked for the last night in Tycoon ($051, the first night).
   $65-$68. Not looked at yet.
 - Seen on Mesen and on the Snes9x core. Cases adv_weapons_1, 2 and 3; all fail on
   build 52.
+- **Suite**: 78 of 78 cases on a second machine. On the Snes9x core: power-on, an
+  old save, the achievements on the map, the last battle and its two kills.
