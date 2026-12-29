@@ -433,8 +433,7 @@ EffDraw_ext:
         sta     f:EF_LAST,x
         plx
         shorta0
-@draw:  sty     $9a
-        lda     f:EffFrames+1,x         ; sprites
+@draw:  lda     f:EffFrames+1,x         ; sprites
         sta     $8c
 ; the thread's centre less half its script's frame: $8e, $90
         lda     $d1e6,y
@@ -448,7 +447,7 @@ EffDraw_ext:
         clc
         adc     $d1e1,y
         sta     $90
-        shorta0
+        shorta
         lda     $d1e5,y
         asl3
         sta     $9c
@@ -504,13 +503,16 @@ EffDraw_ext:
         phx
         ldx     EF_SHT
         lda     #$3c
-        ldy     $9a                     ; the thread: the first one has some
+        cpy     #$0000                  ; the thread: the first one has some
         beq     :+                      ; sprites of its own (the pool)
         sec
         sbc     f:EffBank0+4,x
 :       sta     EF_FIRST
 ; Silence: a seal (16 sprites) the pool has no room for is left out, not cut
 ; (three fit; with a fourth target the first one's goes)
+; Every effect pays for this test, and Pestilence fills its frames to the last
+; cycles: 6 cycles more here made it 6 frames longer. The time was saved above
+; (y was kept and read back, b cleared for nothing)
         cpx     #.loword(EffSheet_00c)
         bne     @pool
         lda     $92

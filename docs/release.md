@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release
 
-Build 55, `1E70C438` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
+Build 55, `D90CCF11` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
 ROM handed out, is only in the lists: the title showed it in builds 30-41;
 the file is always handed out as `Final Fantasy V - Ultimate.sfc`, `ff5-ult.sfc` until
 2026-12-26, and release/README.txt lists the builds), branch `ccr-33b53179-uxuwfv`.

@@ -3093,7 +3093,11 @@ No fault that stops the game, loses a save or breaks Advance's content. Its poin
 - **Silence on four or more targets (L1)**: the fourth seal at once had 4 of its 16
   sprites (the pool has 52). A seal without room is left out now (EffDraw_ext);
   the first one goes when the fourth comes. Case silence_group, six targets; fails
-  on build 54.
+  on build 54. A first version (1E70C438, not handed out) failed adv_future_9 in the
+  suite: its test, 6 cycles for every thread of every effect, made Pestilence lose 6
+  frames. Found by the frames on which the bubbles draw their random numbers ($e6);
+  the same code only moved by 18 bytes changed nothing. Paid for with two needless
+  steps taken out of the routine: every draw is on build 54's frame or before it.
 - **Documents (L2, L3)**: what is not as in the SNES game or Advance is named in
   docs/release.md, release/README.txt and release/TESTING.md.
 - Left: monsters and equipment types above, which nothing uses (L6, L7).

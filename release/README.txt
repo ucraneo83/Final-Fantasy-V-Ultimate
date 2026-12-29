@@ -67,7 +67,7 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
-  55  1E70C438  2026-12-29  Silence on four or more targets no longer shows a
+  55  D90CCF11  2026-12-29  Silence on four or more targets no longer shows a
                             piece of a seal. The final audit's other points
                             were in the documents, the build and a test.
   54  45D0453C  2026-12-29  A running sound (a rumble) stops before the next
