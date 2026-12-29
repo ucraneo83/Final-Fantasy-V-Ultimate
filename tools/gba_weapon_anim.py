@@ -10,14 +10,17 @@ colours, $80-$88 (pointers at 0x1184B0: 8 bytes, then the colours).
 The numbers of the two pictures in the new records are not used by Advance and
 partly wrong: it has a picture of its own for every weapon (LZ77, pointers at
 0x117F78, and 0x118214 for the hit). Each new weapon's is the same as an old
-one's, and that one's number is the SNES's picture.
+one's, and that one's number is the SNES's picture. In hit picture $0A (weapons
+$15 and $16 on the SNES, $71 and $72 here) Advance has colours 4 and 6 the other
+way round: its new weapons' colours for that hit are exchanged for our tiles, in
+sets of their own after $88.
 
 Advance made the SNES's colours brighter for its screen; a colour of the new
 sets that it also uses in the old ones is given back its SNES value.
 
 Writes (build/gba, GBA data, never committed):
   weapon_anim_u.inc  the ten records
-  weapon_pal_u.inc   the nine sets, 8 colours each
+  weapon_pal_u.inc   the nine sets, 8 colours each, and the exchanged ones
 
 Usage: python3 -I gba_weapon_anim.py <gba> <attack_pal dir> <outdir>
 """
@@ -30,6 +33,7 @@ PICS = ((0, 0x117F78), (3, 0x118214))    # the byte of the record, the pictures
 WEAPONS = 0xA7
 FIRST, LAST = 0x6F, 0x78
 OLD, NEW = 0x80, 0x89
+EXCHANGED = 0x0A                        # the hit picture with 4 and 6 exchanged
 
 
 def main():
@@ -64,15 +68,25 @@ def main():
             rec[k] = twins.pop()
         return rec
     line = lambda b: "        .byte   " + ",".join(f"${v:02x}" for v in b) + "\n"
+    extra = []                          # the sets with 4 and 6 exchanged
     with open(os.path.join(out, "weapon_anim_u.inc"), "w") as f:
         f.write("; Advance's new weapons (tools/gba_weapon_anim.py; GBA data, not committed)\n")
         for w in range(FIRST, LAST + 1):
-            f.write(line(record(w)))
+            rec = record(w)
+            if rec[3] == EXCHANGED:
+                extra.append(rec[4])
+                rec[4] = NEW + len(extra) - 1
+            f.write(line(rec))
     with open(os.path.join(out, "weapon_pal_u.inc"), "w") as f:
-        f.write("; colour sets $80-$88 (tools/gba_weapon_anim.py; GBA data, not committed)\n")
+        sets = {}
+        f.write("; colour sets from $80 (tools/gba_weapon_anim.py; GBA data, not committed)\n")
         for i in range(OLD, NEW):
             c = [max(back[v].items(), key=lambda t: t[1])[0] if v in back else v for v in colours(i)]
             f.write(line(struct.pack("<8H", *c)))
+            sets[i] = c
+        for i in extra:
+            c = sets[i]
+            f.write(line(struct.pack("<8H", *c[:4], c[6], c[5], c[4], c[7])))
 
 
 if __name__ == "__main__":

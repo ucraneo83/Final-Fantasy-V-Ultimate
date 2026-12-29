@@ -3045,10 +3045,35 @@ script; one flag was poked for the last night in Tycoon ($051, the first night).
   weapon's picture is the same as an old one's, with the same script and start
   function; that one's number is used ($71 as $58, $72 as $16, $74 as $27, $78 as
   $45).
-- The hits of the older weapons: every piece Advance shows is among ours but for
-  some of $15 and $16 (other shades) and two to four tiles of $3F-$46 and
-  $65-$68. Not looked at yet.
+- The hits of the older weapons: looked at for build 54, below.
 - Seen on Mesen and on the Snes9x core. Cases adv_weapons_1, 2 and 3; all fail on
   build 52.
 - **Suite**: 78 of 78 cases on a second machine. On the Snes9x core: power-on, an
   old save, the achievements on the map, the last battle and its two kills.
+
+## The sprite, map and sound list closed (build 54, 2026-12-29)
+
+Each compared with Advance itself, by the shape of the tiles where the format or
+the colours differ.
+
+- **Weapon hits**: every piece of Advance's is in ours (the arrows of $3F-$46 come
+  from the bows' weapon picture). In hit picture $0A (weapons $15, $16) Advance has
+  colours 4 and 6 the other way round, and the colours of its own $71 and $72 are
+  made for that: their slashes were shaded inversely in build 53. The two sets are
+  exchanged for our tiles (tools/gba_weapon_anim.py).
+- **Animated map tiles**, the 2-bit ones too, **world map tiles**, THE END: the same.
+  Advance's sea floor has tiles 128-191 more, which its tile set does not use.
+  Its worlds: 8-bit LZ77 blocks 0x272CF0, 0x27082C, 0x2750F0; tile sets raw at
+  0x2793A0, 0x278F94, 0x2797AC (16 a row, 32 tiles wide).
+- **Sounds**: the 510 effects, the 167 weapon records, the songs of all maps and
+  battles: the same. 54 effect scripts differ in places, distances and tints only.
+  Advance's songs 71-78 are variants, an ambient sound, and 77, played by nothing
+  that was found.
+- **Sound commands of the events**: tools/event_diff.py never listed them. Advance
+  stops the running sound effect ($D0 $F2) in eight more events (39, 95, 115, 291,
+  1700, 1702, 1735, 1842) before the next song or sound (on the SNES a running
+  effect takes voices from the song), and lowers event 350's song. Taken over
+  (EVENT_PATCHES). Kept as the SNES: two sounds in 115, the thunder's volume in 921.
+  New: test/event_sounds.py, all 1930 comparable events; fails on build 53.
+- Seen: the events played on builds 53 and 54 (1700 up to its battle), the stop
+  just before the song; the last battle, an old save and power-on on Snes9x.

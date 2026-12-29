@@ -42,6 +42,8 @@ screen: object moves, camera positions, waits, kept SNES):
   1931/1932 from its NPC script 735);
 - event 1924: Advance's flag $0214 before the battle (its staging and its
   battle's fade bit kept SNES);
+- events 39, 95, 115, 291, 1700, 1702, 1735 and 1842: Advance's "stop the sound
+  effect" ($D0 $F2); 350: its song's volume;
 - NPC scripts: every SNES script Advance changed (18): events of its new
   content (46: event 2062 with $021B; 735: 1931/1932 by facing; 922: 1945)
   and its own lines for 15 NPCs.
@@ -65,7 +67,20 @@ ADV_EVENTS = (1547, 1548, 33, 537, 1077, 1093, 1151, 1896, 1903,
               1929, 1930, 1931, 1932, 1933, 1934, 1935)
 # SNES events patched with one of Advance's commands: (before these bytes,
 # insert these) -- the first occurrence
-EVENT_PATCHES = {1924: (bytes.fromhex("bdba1c"), bytes.fromhex("de14"))}
+EVENT_PATCHES = {
+    1924: (bytes.fromhex("bdba1c"), bytes.fromhex("de14")),
+    # the running sound effect (a rumble) is stopped before the next song or sound:
+    # it would keep two of the sound chip's voices; 350: the song's volume
+    39: (bytes.fromhex("b43ea4fe"), bytes.fromhex("d0f200")),
+    95: (bytes.fromhex("a4feb43e"), bytes.fromhex("d0f200")),
+    115: (bytes.fromhex("b4088009"), bytes.fromhex("d0f200")),
+    291: (bytes.fromhex("b50ec5e070b50ec5"), bytes.fromhex("d0f200")),
+    350: (bytes.fromhex("b102c30a"), bytes.fromhex("d08118")),
+    1700: (bytes.fromhex("cb9403a4"), bytes.fromhex("d0f200")),
+    1702: (bytes.fromhex("b55fff"), bytes.fromhex("d0f200")),
+    1735: (bytes.fromhex("71c103d9"), bytes.fromhex("d0f200")),
+    1842: (bytes.fromhex("b5aebe0a"), bytes.fromhex("d0f200")),
+}
 # After a cutscene the SNES's interrupts are off until a map is loaded. Advance
 # waits between the two (event 2054: the song's end, a second, its sounds): here
 # that waited for ever on a black screen. The map first, then the sound commands

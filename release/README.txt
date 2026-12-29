@@ -61,6 +61,12 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  54  45D0453C  2026-12-29  A running sound (a rumble) stops before the next
+                            song or sound in eight story scenes, and one
+                            scene's song is quieter, as in Advance. The
+                            slashes of two new swords are shaded as they
+                            should be. With this every picture, sound and
+                            song has been compared with Advance.
   53  2E53F64C  2026-12-29  Advance's ten new weapons (Gladius to the Fairy's
                             Bow) are seen and heard when they strike: their
                             pictures, colours, hits and sounds were missing.
