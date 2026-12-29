@@ -2982,3 +2982,10 @@ script; one flag was poked for the last night in Tycoon ($051, the first night).
   have byte $0A as $0D in Advance, a fault of its conversion, not taken over. Its
   effect palettes are the SNES's, many made brighter for its screen: not taken over.
 - Cases adv_gear and silence; both fail on build 50.
+- **Suite**: 65 of the 75 cases as before, also on a second machine; in ten battle
+  cases pictures had changed and were judged one by one. The battle starts one
+  frame earlier than in build 50, so glints and effects are caught in another
+  phase: with the frame made up for, the menu and gauge pictures are the same, and
+  the work RAM of a battle's first five seconds differs in counters, animation and
+  scratch space only. adv_open_fire's damage is the new rule's. Reference pictures
+  renewed. Why the battle loads a frame faster was not looked for.
