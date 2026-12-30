@@ -43,6 +43,10 @@ builds the following ROMs:
 
 I'm happy to give access to this repo to anyone interested in contributing.
 
+## AI disclosure
+
+What this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
+
 ## Dependencies
 
 Below is a minimal list of dependencies needed to build this project.
