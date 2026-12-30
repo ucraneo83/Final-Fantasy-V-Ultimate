@@ -436,7 +436,7 @@ SAVE_CASES = [
          env=dict(SRM="none", DUMP="2000:a10,1000:40"),
          shots=[270, 500, 1500, 1900, 2294, 2350, 2700, 3000, 3434, 3494, 3600, 4000, 4500, 4800, 5180, 5400, 5920, 6300, 7100],
          check="intro"),
-    # the title with its ribbon, its menu; left alone, the staff roll
+    # the title, its menu; left alone, the staff roll
     dict(name="title", state=None, end=2600,
          env=dict(SRM="none", SEQ="160:a", MEM="spcRam", WATCH="ec"), shots=[900, 2600], check="title"),
     dict(name="title_menu", state=None, end=700,

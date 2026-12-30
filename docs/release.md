@@ -1,6 +1,6 @@
 # Final Fantasy V Ultimate: release
 
-Build 56, `36B45909` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
+Build 57, `D1927605` (CRC32 of `rom/ff5-ult.sfc`; the number, one more for every
 ROM handed out, is only in the lists: the title showed it in builds 30-41;
 the file is always handed out as `Final Fantasy V - Ultimate.sfc`, `ff5-ult.sfc` until
 2026-12-26, and release/README.txt lists the builds), branch `ccr-33b53179-uxuwfv`.
@@ -23,9 +23,8 @@ must still report the original Japanese ROM (C1BC267D).
   the letter shadow; the Bestiary; 95 achievements (the 2013 mobile / old
   Steam list); the cleared game's save (a star on the file).
 - Advance's own opening film before the title, computed from its data at build
-  time and played by src/ex/intro_u.asm, with the SNES's "The Airship"; an
-  ULTIMATE ribbon on the title (our own art), which plays The Prelude as
-  Advance's does.
+  time and played by src/ex/intro_u.asm, with the SNES's "The Airship"; the
+  title plays The Prelude, as Advance's does.
 - The PSX movies through MSU-1 (needs the .msu/.pcm files and an MSU-1
   emulator or cart).
 

@@ -2731,7 +2731,7 @@ Found by letting it run; nobody had waited.
   songs' instruments are there: the roll's song starts as many frames before the
   logo turns as in build 41 (62-63), the opening's first notes 5506 frames before
   the wind drake's take-off (the same). Not compared: Advance's load screen.
-- **Ribbon**: our own drawing (`assets/title_ribbon.txt`, the letters), sprites
+- **Ribbon** (builds 42 to 56; taken off in 57): our own drawing, sprites
   16-51, 16 tiles more, sprite palettes 0 and 1, all put back for the staff roll.
 - **Tests**: `intro`, `title` (with its songs), `title_menu`; `prologue` counts from
   the song's first notes (its loading is 24 frames shorter now); the cases from power-on press A at 160.
@@ -3144,3 +3144,16 @@ and looked at, beside the original's and, where in doubt, Advance's.
   off. Taken out again; they match.
 - **Suite**: 87 of 87 cases, the references of 12 menu cases renewed after looking at
   each picture.
+
+## The ribbon off the title (build 57, 2026-12-30)
+
+- The user: "just the ribbon should be removed"; the ROM and the documents keep their
+  name. Gone from ex/title_u.asm and tools/gba_title.py: sprites 16-51, 16 tiles, two
+  sprite palettes, what was kept to put them back; and assets/title_ribbon.txt.
+- Seen on Snes9x: rows 0-135 of the title are the original's to the pixel at six
+  moments; below them only PRESS ANY BUTTON is ours. The staff roll starts two frames
+  earlier (two palettes fewer to put back) and is otherwise build 56's.
+- No other text of ours says Ultimate; Advance's dialogues use the word twice.
+- **Suite**: 87 cases; 86 as before, and the last picture of `intro` (the title after the film)
+  differs by the ribbon and the ripple beside it: looked at and renewed, as those of
+  `title` and `title_menu` before the run.

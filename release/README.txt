@@ -28,7 +28,7 @@ WHAT IS IN IT
     and fortune tellers.
   * Advance's battle backgrounds, monster graphics, dialogue portraits and
     letter shadow; Advance's own opening at power-on (any button ends it); a
-    title menu (New Game, Load Game, Extra) under our ribbon, Extra with
+    title menu (New Game, Load Game, Extra) under the logo, Extra with
     the Bestiary of a file and the Music Player; 95 achievements (the old
     Steam list), each with its icon; dash; the cleared game's save (a star
     on the file).
@@ -67,6 +67,9 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  57  D1927605  2026-12-30  The ribbon "ULTIMATE" is off the title, which is the
+                            original's again with our menu below. Nothing
+                            else has changed.
   56  36B45909  2026-12-30  All menus looked at one by one. Descriptions are
                              shown to their end (21 of 26 jobs, 17 items and
                              some abilities lost it); blue magic and jobs have
