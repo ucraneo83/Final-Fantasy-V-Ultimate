@@ -60,11 +60,13 @@ SOURCE
   ROMs (the Japanese 1.0 SNES ROM and the US GBA ROM) and a text file with the
   achievements' names (README.md there); nothing from them is in the
   repository.
-  What this project adds to the disassembly it is based on was built with
-  Claude, from Anthropic, under the maintainer's supervision. The disassembly
-  is the work of everything8215, mechPenSketch, tylerpersonal and its other
-  contributors, under the GNU GPL v3 (LICENSE in the repository), as are the
-  additions.
+  The disassembly this project is built on is the work of everything8215,
+  mechPenSketch, tylerpersonal and its other contributors, under the GNU GPL
+  v3 (LICENSE in the repository), as are the additions.
+
+AI DISCLOSURE
+  What this project adds was written with Claude, an AI model from Anthropic,
+  under the maintainer's supervision.
 
 BUILDS (newest first; CRC32 of the ROM)
   57  D1927605  2026-12-30  The ribbon "ULTIMATE" is off the title, which is the

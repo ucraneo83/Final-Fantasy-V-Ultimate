@@ -23,8 +23,13 @@ your own ROMs at build time.
 - Ripped files are not ignored by git (upstream layout): stage files by name,
   or run `make distclean` before committing.
 
-What this project adds to the disassembly was built with Claude, from
-Anthropic, under the maintainer's supervision. The disassembly itself is the
+## AI disclosure
+
+What this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
+
+## Credits and licence
+
+The disassembly this project is built on is the
 work of everything8215, mechPenSketch, tylerpersonal and its other
 contributors; its README and its licence (GNU GPL v3, [LICENSE](LICENSE)) are
 kept, and what is added here is under the same licence.
@@ -42,10 +47,6 @@ builds the following ROMs:
 - Final Fantasy V 1.10 (RPGe), CRC32: `0x17444605`
 
 I'm happy to give access to this repo to anyone interested in contributing.
-
-## AI disclosure
-
-What this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
 
 ## Dependencies
 
