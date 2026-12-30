@@ -376,6 +376,34 @@ CASES += [_weapons("adv_weapons_1", (0x6F, 0x70, 0x71, 0x72), [540, 704, 880, 10
           _weapons("adv_weapons_2", (0x73, 0x74, 0x75, 0x76), [452, 640, 868, 1048]),
           _weapons("adv_weapons_3", (0x77, 0x78, 0x02, 0x15), [456, 688])]
 # menu_main: just the main menu (the A on Item is a second picture)
+# the menus, looked at one by one (build 56): Config's values and its hand on each
+# row (Battle Speed lit two numbers; Right did nothing on "Wait"; the hand stood at
+# the options: beside nothing on Bestiary), all of a description's text, blue
+# magic's full names, the save prompt's windows, the shortcut settings, a shop's
+# text in its narrower window, a blue mage's list in battle
+CASES += [
+    dict(name="config_values", state="w3_world", end=620, check=None, shots=[250, 300, 350, 500, 610],
+         env=dict(SEQ=seq(CONFIG, "230:right,270:down,284:right,310:down,324:right,360:down,380:down,400:down,"
+                          "420:down,440:down,470:right,520:down,540:down"))),
+    dict(name="job_text", state="w3_world", end=560, check=None, shots=[330, 440, 550],
+         env=dict(SEQ=seq("30:x,80:up,94:up,110:a,140:a", [f"{240 + 16 * i}:right" for i in range(5)],
+                          "340:right,356:right,372:right,388:right,450:right,466:right,482:right,498:right"))),
+    dict(name="magic_blue", state="w3_world", end=520, check=None, shots=[250, 420, 510],
+         env=dict(SEQ=seq("30:x,80:down,110:a,140:a", [f"{260 + 14 * i}:down" for i in range(5)], "340:a,440:b,460:down,480:a"))),
+    dict(name="save_prompt", state="w3_world", end=420, check=None, shots=[410],
+         env=dict(SEQ=seq("30:x", [f"{80 + 14 * i}:down" for i in range(6)], "180:a,300:a"))),
+    dict(name="shortcut", state="w3_world", end=460, check=None, shots=[450],
+         env=dict(SEQ=seq(CONFIG, "230:down,250:down,270:down,290:right,320:a"))),
+    dict(name="ability_text", state="w3_world", end=480, check=None, shots=[380, 470],
+         env=dict(SEQ="30:x,80:up,110:a,140:a,260:a,290:down,304:down,318:down,400:b,420:down")),
+    # (the ammo shop's list with a lance, a lamp and the Medal of Smiting)
+    dict(name="shop_text", state="w3_world", end=790, check=None, shots=[470, 620, 780],
+         env=dict(FIELD=_GIL + "w:266:30:34;@120;e:2094", PRGPOKE="112f1f=1aef7c",
+                  SEQ="300:a,360:a,480:b,510:down,540:a,630:b,660:down,690:a")),
+    dict(name="battle_blue", state="w3_world", end=835, check=None, shots=[730, 830],
+         env=dict(_FIGHT, POKE="20:516=4d," + ",".join(f"20:{a:x}=ff" for a in range(0x950, 0x970)),
+                  SEQ=seq(_WALK, "640:a,740:down,755:down,770:down,785:down"))),
+]
 CASES = [c for c in CASES if c["name"] != "menu_main"] + [
     dict(name="menu_main", state="w3_world", end=200, env=dict(SEQ="30:x"),
          shots=[150], check=None)]

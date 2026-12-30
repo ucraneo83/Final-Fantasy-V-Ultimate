@@ -67,6 +67,15 @@ SOURCE
   additions.
 
 BUILDS (newest first; CRC32 of the ROM)
+  56  36B45909  2026-12-30  All menus looked at one by one. Descriptions are
+                             shown to their end (21 of 26 jobs, 17 items and
+                             some abilities lost it); blue magic and jobs have
+                             their full names. Config: one Battle Speed is lit,
+                             not two; the hand stands beside the rows' names;
+                             left and right the right way round on Battle
+                             Mode; Auto-Dash is "On Off". Windows and hands put
+                             right on the save question, Shortcut Command
+                             Settings, Equip, Magic and Ability.
   55  D90CCF11  2026-12-29  Silence on four or more targets no longer shows a
                             piece of a seal. The final audit's other points
                             were in the documents, the build and a test.

@@ -51,6 +51,8 @@ BV_POOL         = 104
 BV_RUNS         = 64
 BV_RUNSZ        = 24
 BV_MAXT         = 16                    ; tiles (and characters) a run
+BV_LONGN        = 18                    ; a full name's letters: below this
+                                        ; ("Lilliputian Lyric", 60 px, has 17)
 BV_JOIN         = 9                     ; a run joins words over a blank up to this
 BV_MAP          = $4800                 ; bg3 tilemap (vram words)
 BV_CHR          = $4000                 ; bg3 tiles (vram words)
@@ -1349,7 +1351,7 @@ LongName:
         longa
         inx
         iny
-        cpy     #BV_MAXT
+        cpy     #BV_LONGN
         bne     :-
         jmp     @next                   ; longer than a run: the next entry
 :       lda     V_HASH

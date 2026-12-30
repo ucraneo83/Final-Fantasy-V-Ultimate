@@ -132,9 +132,9 @@ $(GBA_BUILD)/battle_text_en.asm: $(GBA_ROM) tools/gba_battle_text.py tools/ff5u_
 $(GBA_BUILD)/menu_vwf_font.bin: $(GBA_ROM) tools/gba_menu_vwf_font.py tools/ff5u_charmap.py
 	@mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_menu_vwf_font.py $(GBA_ROM) $@
-$(GBA_BUILD)/desc_en.asm: $(GBA_ROM) tools/gba_desc.py tools/ff5u_charmap.py
+$(GBA_BUILD)/desc_en.asm: $(GBA_ROM) tools/gba_desc.py tools/ff5u_charmap.py $(GBA_BUILD)/menu_vwf_font.bin
 	@mkdir -p $(GBA_BUILD)
-	$(PYTHON) -I tools/gba_desc.py $(GBA_ROM) $@
+	$(PYTHON) -I tools/gba_desc.py $(GBA_ROM) $(GBA_BUILD)/menu_vwf_font.bin $@
 $(OBJ_DIR)/gfx-ult.o: $(GBA_BUILD)/small_font_en.2bpp $(GBA_BUILD)/battle_char_new.4bpp
 
 # battle sprites and palettes of Advance's four jobs (Galuf: his SNES Mime)

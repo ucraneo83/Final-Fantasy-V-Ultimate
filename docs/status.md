@@ -3104,3 +3104,43 @@ No fault that stops the game, loses a save or breaks Advance's content. Its poin
 - Seen on build 55: the seals every six frames; on Snes9x power-on, an old save, the
   last battle.
 - **Suite**: 79 of 79 cases on a second machine.
+
+## Every menu looked at (build 56, 2026-12-30)
+
+From the user's screenshots: two numbers lit at Battle Speed, the hand beside
+nothing on Bestiary, a time window narrower than gil's. The suite had not seen the
+first one: its reference picture had it. So every menu screen was opened on Snes9x
+and looked at, beside the original's and, where in doubt, Advance's.
+
+- **Descriptions cut (ours)**: tools/gba_desc.py broke lines after 27 letters, and
+  the windows have two lines (abilities three): 21 of 26 job texts, 17 item texts and
+  6 ability texts lost their end. Now broken by the font's pixels: all fit as on
+  Advance. Each line ends with $00 (_c2da16), a long one starts with $1d n; the shop's
+  window is narrower and has its own list (ItemDescShopEnPtrs). A text that does not
+  fit stops the build.
+- **Names cut (ours)**: blue magic in the field's list was cut at 8 letters of the
+  short form's 9, and digits split it, so its full name was not found ("AquaBret",
+  "Levl 5 Det"); job names at 7 ("Red Mag", "Summone", "Berserk"). In battle
+  "Lilliputian Lyric" was "LllpLyric": it has 17 letters, a full name could have 15.
+- **Config (ours)**: Battle Speed's highlight was 4 cells wide (_c0f18e); right did
+  nothing on "Wait", whose other option is at its right. The hand is left of the
+  rows' names and Auto-Dash reads "On Off", as on Advance.
+- **Other windows (ours)**: a dark patch beside Shortcut Command Settings' title; the
+  hand over the L button in Songs.
+- **As in the original, changed**: the time window of the save and load questions was
+  a cell narrower than gil's (its mask, _c3ad1f, too); the list of magics hid half of
+  the name; the hand lay over Equip's commands; the description's rest showed around
+  Ability's End.
+- **Left as in the original**: the list's arrow beside "on whom" in Item.
+- Bartz's green shoes are the original's: field graphics and palettes and his battle
+  palette are byte for byte the same.
+- Cursor speed, a direction held for 4 seconds: items 23 steps (23 before), Config 9
+  (9), abilities 25 (24), blue magic 32 (34), jobs 17 (21: whole texts are drawn).
+- Segment intro_6 starts 256 bytes later (the names' bank was full).
+- New cases: config_values, job_text, ability_text, magic_blue, battle_blue,
+  save_prompt, shortcut, shop_text.
+- A first version (43471586, not handed out) had one more entry in the names' table
+  that menus and battle search for every text: three battle cases were a few frames
+  off. Taken out again; they match.
+- **Suite**: 87 of 87 cases, the references of 12 menu cases renewed after looking at
+  each picture.

@@ -16,6 +16,7 @@
 
 .export DlgNextLine_ext, DlgRenderNextLine_ext, DlgAdvance_ext
 .export DlgFlush_ext, DlgNmiUndo_ext
+.export ItemDescShopEnPtrs
 .export ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs, BtlGetName_ext
 .export BattleMsgEnPtrs, BattleDlgEnPtrs, MapTitleEn_ext, ProphecyEn
 .export DlgFontGfx, DlgFontWidth

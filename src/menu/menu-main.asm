@@ -25,6 +25,7 @@ inc_lang "text/ability_desc_%s.inc"
 .import TitleNew_ext, TitleOpen_ext, TitleLoadB_ext
 .export CommonReturn, _c2a4f0
 .endif
+.import ItemDescShopEnPtrs
 .import MenuTextEnPtrs, ItemDescEnPtrs, JobDescEnPtrs, AbilityDescEnPtrs
 .import VwfDrawText_ext, VwfInit_ext, VwfNmi_ext
 .import OldPreviewName_ext, OldConfirmNames_ext, SaveSram_ext, LoadSram_ext, GetJobData_ext, SetJobData_ext, JobName26
@@ -1246,6 +1247,15 @@ _a79c:  lda $55
         lda $58
         and #$00ff
         dec2
+.if ULTIMATE
+        cpx #$0000              ; Battle Mode and Auto-Dash: the option with
+        beq :+                  ; the higher value is the left one here
+        cpx #$0007
+        bne :++
+:       eor #$ffff
+        inc
+:
+.endif
         shorta
         clc
         adc $2c9c,x
@@ -1466,6 +1476,11 @@ _c2a91c:
         rts
 
 _c2a925:
+.if ULTIMATE
+        longa
+        lda #near _c3ae53       ; the description goes when the list is left
+        jsr LoadMenuTilemap     ; (its rest showed around the End window)
+.endif
         jsr _c2d717
         jsr _c2a698
         .a8
@@ -1802,7 +1817,7 @@ _ab4c:  jsr _c2a67a
         and #$00ff
         asl
         tax
-        lda f:ItemDescEnPtrs,x
+        lda f:ItemDescShopEnPtrs,x      ; (a window of 23 cells)
 .else
         lda $2810
         and #$00ff
@@ -8373,6 +8388,37 @@ _da16:  phb
         plb
         plb
         longa
+.if ULTIMATE
+; english descriptions (tools/gba_desc.py, bank e0): each line ends with
+; $00, the text with one more; a line has more letters than cells ($1d)
+        lda #$0001
+        sta f:$7ee8fe           ; digits are letters (V_PROSE)
+        lda $2ce5
+        sta $2ced
+        stz $2cef
+@line:  ldx $2ced
+        ldy $2ceb
+        lda #(^ItemDescEnPtrs << 8) | $40
+        jsr _c2e59d
+        iny
+        sty $2ceb
+        lda $2ced
+        clc
+        adc #$0080
+        sta $2ced
+        lda $2ce7
+        clc
+        adc $2cef
+        sta $2cef
+        cmp $2ce9
+        beq @dend
+        tyx
+        lda f:ItemDescEnPtrs & $ff0000,x
+        and #$00ff
+        bne @line
+@dend:  lda #$0000
+        sta f:$7ee8fe
+.else
         lda $2ce5
         sta $2ced
         stz $2cef
@@ -8382,9 +8428,6 @@ _da16:  phb
 .if LANG_EN
         .import _e03191
         jsl _e03191
-.elseif ULTIMATE
-        dec
-        mvn #^ItemDescEnPtrs,#$7e       ; english descriptions (bank e0)
 .else
         dec
         mvn #$d1,#$7e
@@ -8414,11 +8457,7 @@ _da16:  phb
         clc
         adc $2ceb
         tax
-.if ULTIMATE
-        lda f:ItemDescEnPtrs & $ff0000,x
-.else
         lda $d10000,x
-.endif
         and #$00ff
         beq @da9a
         cmp #$0001
@@ -8436,6 +8475,7 @@ _da16:  phb
         cmp $2ce9
         beq @da9a
         bra @da28
+.endif
 @da9a:  plp
         plb
         rts
@@ -9095,9 +9135,22 @@ _df7f:  lda $c00000,x
         bne @dfbc
         dex2
         stx $eb
+.if ULTIMATE
+@dfbc:  lda $29e2       ; blue magic: 9 letters (attack names), digits are
+        and #$00ff      ; letters too (V_PROSE, ex/vwf_menu.asm). Cut at 8
+        cmp #$0005      ; ("AquaBret") or in pieces ("Levl 5 Det") a short
+        bne :+          ; name was not known and its full one not drawn
+        sta f:$7ee8fe
+:       ldy $e9
+        lda $ed
+        jsr _c2e59d     ; draw text
+        lda #$0000
+        sta f:$7ee8fe
+.else
 @dfbc:  ldy $e9
         lda $ed
         jsr _c2e59d     ; draw text
+.endif
         ldx $eb
         lda $29e2
         and #$00ff
@@ -9125,7 +9178,11 @@ _df7f:  lda $c00000,x
         longa
         inc $f2
         dec $85
+.if ULTIMATE
+        jne _df7f
+.else
         bne _df7f
+.endif
         plp
         plb
         rts
@@ -9762,7 +9819,18 @@ _e42c:  php
         bpl @e446
         lda #$d106      ; spells $00-$56: 6 bytes each
         bra @e449
+.if ULTIMATE
+@e446:  lda #$0001      ; spells $57-...: 9 bytes each, and their digits are
+        sta f:$7ee8fe   ; letters too (V_PROSE, ex/vwf_menu.asm): cut at 8
+        lda #$d109      ; ("AquaBret") or in pieces ("Levl 5 Det") a short
+        jsr _c2e59d     ; name was not known and its full one not drawn
+        lda #$0000
+        sta f:$7ee8fe
+        plp
+        rts
+.else
 @e446:  lda #$d108      ; spells $57-...: 8 bytes each
+.endif
 @e449:  jsr _c2e59d
         plp
         rts
@@ -9906,7 +9974,8 @@ _e4c7:  php
         tyx
         tay
 .if ULTIMATE
-        lda #(^JobName26 << 8) | 7    ; 7 cells, as the Japanese menu
+        lda #(^JobName26 << 8) | 8    ; 8 cells (in the Japanese menu's 7
+                                      ; "Red Mage", "Summoner" lost a letter)
 .elseif LANG_EN
         lda #$d108
 .else
@@ -12636,6 +12705,9 @@ _f7a6:  phb
         cpx #$51ac      ; Battle Mode: its first option (Active) is the right
         bne :+          ; one here, and 13 cells from it ran over the window's
         ldx #$519e      ; border into the next line: grey the row from the left
+:       cpx #$552c      ; Auto-Dash the same (On, Off)
+        bne :+
+        ldx #$551e
 :
 .endif
         tya
@@ -14585,7 +14657,11 @@ _c0ef35:
 
 ; c0/ef43
 _c0ef43:
+.if ULTIMATE                            ; (blue magic: all 9 letters)
+        .byte   $06,$d1,$06,$d1,$06,$d1,$06,$d1,$06,$d1,$09,$d1,$09,$d1,$13,$00
+.else
         .byte   $06,$d1,$06,$d1,$06,$d1,$06,$d1,$06,$d1,$08,$d1,$09,$d1,$13,$00
+.endif
 
 ; c0/ef53
 _c0ef53:
@@ -14608,7 +14684,11 @@ _c0ef6d:
 
 ; c0/ef85
 _c0ef85:
+.if ULTIMATE                            ; the name 2 cells further right: the
+        .byte   $00,$00,$00,$00,$eb,$07,$10,$02 ; list of magics hid half of it
+.else
         .byte   $00,$00,$00,$00,$eb,$07,$0c,$02
+.endif
         .byte   $28,$02,$20,$02,$68,$02,$6a,$02
         .byte   $6e,$02,$52,$02,$94,$02,$28,$02
 
@@ -14718,7 +14798,12 @@ _c0f0f2:
 .endif
         .word   $521e,$5222,$5226,$522a,$522e,$5232
         .word   $529e,$52a2,$52a6,$52aa,$52ae,$52b2,$531e,$532c
-        .word   $539e,$53ac,$541e,$542c,$549e,$54ac,$551e,$552c
+        .word   $539e,$53ac,$541e,$542c,$549e,$54ac
+.if ULTIMATE
+        .word   $552c,$551e             ; Auto-Dash: Off, On (On first: Advance)
+.else
+        .word   $551e,$552c
+.endif
         .word   $559e,$55ac,$561e,$562c,$42d8,$42ea,$4358,$436a
         .word   $43d8,$43ea,$4458,$446a,$4208,$4210,$4218,$4220
         .word   $4228,$4230,$42c8,$42d0,$42d8,$42e0,$42e8,$42f0
@@ -14730,7 +14815,7 @@ _c0f0f2:
 ; c0/f18e
 _c0f18e:
 .if ULTIMATE                            ; english widths; Wait first
-        .byte   $06,$04,$01,$06,$06,$06,$06,$06,$06,$06,$01,$01,$01,$04,$04,$04
+        .byte   $06,$01,$01,$06,$06,$06,$06,$06,$06,$06,$01,$01,$01,$04,$04,$04
 .elseif LANG_EN
         .byte   $06,$01,$01,$06,$06,$06,$06,$06,$06,$06,$01,$01,$01,$04,$04,$04
         .byte   $04,$04,$04,$04,$08,$08,$08,$08,$01,$01,$01,$01,$01,$01,$01,$01
@@ -15522,6 +15607,18 @@ _c3a434:
 ; c3/a4ee
 _c3a4ee:
         .word   $00a8
+.if ULTIMATE
+        .byte   $07,$01,$3a,$1f,$04,$01,$04,$01
+        .byte   $07,$02,$3a,$2b,$00,$02,$00,$02
+        .byte   $07,$03,$3a,$3b,$01,$03,$01,$03
+        .byte   $07,$04,$3a,$47,$02,$04,$02,$04
+        .byte   $07,$05,$3a,$53,$03,$00,$03,$00
+        .byte   $08,$04,$08,$0f,$05,$05,$09,$06
+        .byte   $08,$01,$30,$0f,$06,$06,$05,$07
+        .byte   $08,$03,$60,$0f,$07,$07,$06,$08
+        .byte   $08,$02,$90,$0f,$08,$08,$07,$09
+        .byte   $08,$05,$c9,$0f,$09,$09,$08,$05
+.else
         .byte   $07,$01,$38,$1f,$04,$01,$04,$01
         .byte   $07,$02,$38,$2b,$00,$02,$00,$02
         .byte   $07,$03,$38,$3b,$01,$03,$01,$03
@@ -15532,6 +15629,7 @@ _c3a4ee:
         .byte   $08,$03,$68,$0f,$07,$07,$06,$08
         .byte   $08,$02,$90,$0f,$08,$08,$07,$09
         .byte   $08,$05,$c8,$0f,$09,$09,$08,$05
+.endif
         .byte   $09,$01,$00,$67,$13,$0b,$13,$0b
         .byte   $09,$02,$00,$73,$0a,$0c,$0a,$0c
         .byte   $09,$03,$00,$7f,$0b,$0d,$0b,$0d
@@ -15713,7 +15811,11 @@ _c3a856:
         .byte   $13,$11,$58,$ae,$14,$08,$16,$18
         .byte   $13,$12,$a0,$ae,$15,$09,$17,$16
         .byte   $14,$01,$08,$56,$1b,$1c,$1d,$1e
+.if ULTIMATE                            ; (songs: nothing to choose, no hand;
+        .byte   $15,$01,$00,$f0,$1a,$1a,$1a,$1a ; at 0, 0 it lay over the L tab)
+.else
         .byte   $15,$01,$00,$00,$1a,$1a,$1a,$1a
+.endif
         .byte   $87,$01,$00,$00,$00,$00,$00,$00
         .byte   $87,$02,$00,$00,$00,$00,$00,$00
         .byte   $87,$03,$00,$00,$00,$00,$00,$00
@@ -15777,22 +15879,24 @@ _c3aa26:
 _c3aa38:
         .word   $0180
 .if ULTIMATE
-; rows 12 px apart (_c3b93e); rows 9-10 (controller) not shown
-        .byte   $20,$01,$68,$22,$00,$01,$0e,$0d
-        .byte   $20,$02,$68,$2e,$00,$02,$0e,$0d
-        .byte   $20,$03,$68,$3a,$01,$03,$0e,$0d
-        .byte   $20,$04,$68,$46,$02,$04,$0e,$0d
-        .byte   $20,$05,$68,$52,$03,$05,$0e,$0d
-        .byte   $20,$06,$68,$5e,$04,$06,$0e,$0d
-        .byte   $20,$07,$68,$6a,$05,$07,$0e,$0d
-        .byte   $20,$08,$68,$76,$06,$0a,$0e,$0d
-        .byte   $20,$09,$68,$8e,$0a,$08,$0e,$0d ; Bestiary (row 9, the last:
+; the hand left of the rows' names, as Advance (Bestiary has no option
+; for it to point at); rows 12 px apart (_c3b93e); rows 9-10 (controller)
+; not shown
+        .byte   $20,$01,$10,$22,$00,$01,$0e,$0d
+        .byte   $20,$02,$10,$2e,$00,$02,$0e,$0d
+        .byte   $20,$03,$10,$3a,$01,$03,$0e,$0d
+        .byte   $20,$04,$10,$46,$02,$04,$0e,$0d
+        .byte   $20,$05,$10,$52,$03,$05,$0e,$0d
+        .byte   $20,$06,$10,$5e,$04,$06,$0e,$0d
+        .byte   $20,$07,$10,$6a,$05,$07,$0e,$0d
+        .byte   $20,$08,$10,$76,$06,$0a,$0e,$0d
+        .byte   $20,$09,$10,$8e,$0a,$08,$0e,$0d ; Bestiary (row 9, the last:
                                         ; the Music Player is in the load
                                         ; screen's Extra, ex/extra.asm)
-        .byte   $20,$0a,$68,$9a,$08,$09,$0e,$0d ; Music Player (row 10)
-        .byte   $20,$0b,$68,$82,$07,$08,$0e,$0d ; Window Color (row 8, one row)
-        .byte   $20,$0c,$68,$82,$0b,$0b,$0e,$0d ; (G, B: not reached)
-        .byte   $20,$0d,$68,$82,$0c,$0c,$0e,$0d
+        .byte   $20,$0a,$10,$9a,$08,$09,$0e,$0d ; Music Player (row 10)
+        .byte   $20,$0b,$10,$82,$07,$08,$0e,$0d ; Window Color (row 8, one row)
+        .byte   $20,$0c,$10,$82,$0b,$0b,$0e,$0d ; (G, B: not reached)
+        .byte   $20,$0d,$10,$82,$0c,$0c,$0e,$0d
 .else
         .byte   $20,$01,$68,$22,$00,$01,$0e,$0d
         .byte   $20,$02,$68,$32,$00,$02,$0e,$0d
@@ -16023,7 +16127,11 @@ _c3ad1f:
         .word   $0010
         .byte   $63,$00,$af
         .byte   $3c,$00,$ff
+.if ULTIMATE                            ; (time as wide as gil)
+        .byte   $1c,$00,$af
+.else
         .byte   $1c,$00,$b7
+.endif
         .byte   $1c,$00,$af
         .byte   $01,$00,$00
         .byte   $00
@@ -16071,8 +16179,13 @@ _c3ad65:
 
 ; c3/ada6
 _c3ada6:
+.if ULTIMATE                            ; (the save and load prompts) time as
+        .byte   $06,$0e,$00,$16,$15,$09,$05     ; wide as the prompt and gil
+        .byte   $04,$0d,$00,$17,$16,$80
+.else
         .byte   $06,$0e,$00,$17,$15,$08,$05
         .byte   $04,$0d,$00,$18,$16,$80
+.endif
         .byte   $04,$0e,$00,$19,$18,$80
         .byte   $06,$0e,$00,$16,$1a,$09,$05
         .byte   $04,$0f,$00,$1c,$1d,$00
@@ -16309,15 +16422,16 @@ _c3b036:
         .byte   $06,$0e,$00,$01,$01,$1e,$04
         .byte   $04,$09,$00,$03,$03,$00
         .byte   $04,$18,$00,$08,$03,$00
-        .byte   $04,$1a,$00,$0f,$03,$00
-.if ULTIMATE
-        .byte   $04,$8c,$00,$14,$03,$00         ; Unequip All (label 140), one
-        .byte   $04,$00,$00,$17,$03,$00         ; label for "all" + "unequip"
+.if ULTIMATE                                    ; (the hand fits between them)
+        .byte   $04,$1a,$00,$0e,$03,$00
+        .byte   $04,$8c,$00,$14,$03,$00         ; Unequip All (label 140)
+        .byte   $04,$50,$00,$1b,$03,$00
 .else
+        .byte   $04,$1a,$00,$0f,$03,$00
         .byte   $04,$19,$00,$14,$03,$00
         .byte   $04,$1a,$00,$17,$03,$00
-.endif
         .byte   $04,$50,$00,$1b,$03,$00
+.endif
         .byte   $00
 
 ; c3/b065
@@ -17126,7 +17240,11 @@ _c3b7d2:
 ; c3/b7e9
 _c3b7e9:
         .byte   $05,$00,$40
+.if ULTIMATE                            ; up to Sort's window (the one
+        .byte   $06,$0e,$00,$0b,$01,$14,$04     ; under both showed between)
+.else
         .byte   $06,$0e,$00,$0f,$01,$10,$04
+.endif
         .byte   $04,$7c,$00,$10,$03,$00
         .byte   $06,$0e,$00,$01,$01,$0a,$04
         .byte   $04,$40,$00,$04,$03,$00
