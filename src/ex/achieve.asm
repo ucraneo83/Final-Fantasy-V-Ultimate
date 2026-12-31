@@ -915,6 +915,7 @@ Achieve_ext:
         lda     #$ffff                  ; no icons yet
         sta     f:ACH_SHOWN
         jsr     AchDraw
+        jsr     AchFadeIn
 @loop:  jsl     BestWaitC2
         longa
         lda     f:$00010a               ; buttons pressed (menu dp $0100)
@@ -992,11 +993,18 @@ AchOpenFaded:                           ; (extra.asm: already faded out)
         lda     #$00
         sta     f:$7e7522
         sta     f:$7e7525
-        lda     #$03                    ; fade in
-        sta     f:$7e7513
         pea     $7e7e                   ; as the menu loop (_c2a2e9)
         plb
         plb
+        longa
+        rts                             ; still black: AchFadeIn
+
+; [ fade in: once the screen's own text has been sent (what AchOpen sent is
+;   Config's: it showed for a frame or two) ]
+AchFadeIn:
+        shorta
+        lda     #$03
+        sta     f:$7e7513
         longa
         rts
 

@@ -146,6 +146,7 @@ Extra_ext:
         tsb     $ca                     ; title some colours were not in)
 :       longai
         jsr     ExDraw
+        jsr     AchFadeIn
 @loop:  jsl     BestWaitC2
         longai
         lda     f:$00010a               ; buttons pressed (menu dp $0100)

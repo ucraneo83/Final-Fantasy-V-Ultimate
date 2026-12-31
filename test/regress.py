@@ -134,6 +134,14 @@ def exit_case(name, seq_, b, state="w3_world", env=None):
                 shots=[], check="fade")
 
 
+def open_case(name, seq_, a, state="w3_world", env=None):
+    """Entering such a screen with A at frame a: every frame of the fade in."""
+    return dict(name=name, state=state, end=a + 60,
+                env=dict(SEQ=seq(seq_, f"{a}:a"),
+                         SHOTS=",".join(str(f) for f in range(a, a + 60)), **(env or {})),
+                shots=[], check="open")
+
+
 # (Config's last rows: 9 down Window Color, 10 down the Bestiary)
 CONFIG = ["30:x"] + [f"{80 + 14 * i}:down" for i in range(4)] + ["180:a"]
 ROWS = lambda n: [f"{240 + 12 * i}:down" for i in range(n)]  # noqa: E731
@@ -142,6 +150,9 @@ CASES += [
     exit_case("exit_color", seq(CONFIG, ROWS(9), "385:a"), 480),
     exit_case("exit_achievements",
               seq("30:x", [f"{80 + 14 * i}:down" for i in range(5)], "180:a"), 330),
+    # and entering one (Config's text showed for 11 frames until build 57)
+    open_case("open_achievements",
+              seq("30:x", [f"{80 + 14 * i}:down" for i in range(5)]), 180),
     # the achievements' icons: the last page, moving back, another page; the
     # party's sprites (their tiles were borrowed) on the main menu and in Job
     dict(name="ach_icons", state="w3_world", end=820,
@@ -634,6 +645,37 @@ def check_fade(out, c):
     return ["the screen did not fade out"]
 
 
+def check_open(out, c):
+    """While the picture fades in, every white dot is one of the screen's own:
+    white (or nearly) on the last picture too (until build 57 the Config
+    screen's text was there first on Achievements, for 11 frames)."""
+    import glob
+    from PIL import Image, ImageChops
+    fr = sorted(glob.glob(os.path.join(out, c["name"], "s_*.png")))
+    if not fr:
+        return ["no screenshots"]
+    def white(f):                       # a dot's darkest channel: blue is none
+        r, g, b = Image.open(f).convert("RGB").split()
+        return ImageChops.darker(ImageChops.darker(r, g), b)
+    last = white(fr[-1])
+    if last.getextrema()[1] < 200:
+        return ["the screen was not shown"]
+    dark = last.point(lambda v: 255 if v < 100 else 0)
+    black = [i for i, f in enumerate(fr) if Image.open(f).convert("RGB").getbbox() is None]
+    if not black:
+        return ["the screen before did not fade out"]
+    for f in fr[black[-1] + 1:]:
+        im = white(f)
+        top = im.getextrema()[1]
+        if not top:
+            continue
+        box = ImageChops.multiply(im.point(lambda v: 255 if v > top * 3 / 4 else 0), dark).getbbox()
+        if box:
+            return [f"{os.path.basename(f)}: another screen's text while this one fades in, "
+                    f"x {box[0]}-{box[2] - 1}, y {box[1]}-{box[3] - 1}"]
+    return []
+
+
 def check_prologue(out, c):
     """The wind drake takes off 5506 frames after the Opening Theme's first
     notes (5588 after its command: how long the instruments take to load depends
@@ -896,6 +938,8 @@ def main():
             fails += check_timing(out, c)
         elif c["check"] == "speed":
             fails += check_speed(out, c)
+        elif c["check"] == "open":
+            fails += check_open(out, c)
         elif c["check"] == "prologue":
             fails += check_prologue(out, c)
         elif c["check"] == "title":

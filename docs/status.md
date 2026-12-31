@@ -3157,3 +3157,18 @@ and looked at, beside the original's and, where in doubt, Advance's.
 - **Suite**: 87 cases; 86 as before, and the last picture of `intro` (the title after the film)
   differs by the ribbon and the ripple beside it: looked at and renewed, as those of
   `title` and `title_menu` before the run.
+
+## Config showing before Achievements (build 58, 2026-12-31)
+
+- The user: "When opening achievements config menu shows ip for a frame". The screen
+  borrows Config's window: AchOpen (ex/achieve.asm) sent Config's text and started the
+  fade in, and the list came after the achievements had been counted: 11 frames with
+  Config at a third of the brightness (Snes9x, every frame looked at). The fade now
+  starts after the list has been sent (AchFadeIn); it is lit 2 frames later than before.
+- Extra opens by the same routine: it was drawn before the fade's first step, so
+  nothing showed; it waits too now (1 frame later).
+- Looked at frame by frame as well, nothing found: Config, Save, Item, Window Color,
+  the Bestiary from Extra, and the way back from those that borrow the window.
+- New case: open_achievements (fails on build 57).
+- **Suite**: 88 of 88 cases; Snes9x power-on, old save and last battle pass; the original
+  still builds as C1BC267D.

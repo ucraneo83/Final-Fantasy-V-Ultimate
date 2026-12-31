@@ -69,6 +69,9 @@ AI DISCLOSURE
   under the maintainer's supervision.
 
 BUILDS (newest first; CRC32 of the ROM)
+  58  DF1F1715  2026-12-31  Achievements: the Config screen no longer shows
+                            for a moment before the list appears. Nothing
+                            else has changed.
   57  D1927605  2026-12-30  The ribbon "ULTIMATE" is off the title, which is the
                             original's again with our menu below. Nothing
                             else has changed.
