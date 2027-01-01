@@ -24,6 +24,7 @@ Writes OUT/report.txt and exits 1 if anything failed or changed.
 """
 import argparse
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -279,6 +280,15 @@ CASES += [
                   + "w:266:30:34;@120;e:2094",
                   SEQ="300:right,330:a,390:a,440:a,490:b,530:right,560:a,600:a", DUMP="640:310"),
          shots=[380, 640], check="shop"),
+]
+# a bag with every item (build 59), scrolled to the 45th row. Until build 58 the menu's
+# text tiles ran out on the way and names, title and description were mixed up
+_BAG = [i for i in [*range(0x02, 0x7D), *range(0x81, 0xDB), *range(0xE0, 0xFF)] if i != 0xEE]
+random.Random(1).shuffle(_BAG)
+CASES += [
+    dict(name="bag_full", state="w3_world", end=1420, check=None, shots=[900, 1410],
+         env=dict(FIELD="10:" + "".join(f"p:{0x640 + k:x}={i:x};p:{0x740 + k:x}=2;" for k, i in enumerate(_BAG)),
+                  SEQ=seq("60:x,120:a", [f"{200 + 26 * i}:down" for i in range(45)]))),
 ]
 # build 51, from the comparison of all rule tables (test/rules_parity.py): Advance's
 # armor protects (Force Shield and three more had empty entries), and a muted

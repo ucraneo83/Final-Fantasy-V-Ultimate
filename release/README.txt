@@ -69,6 +69,10 @@ AI DISCLOSURE
   under the maintainer's supervision.
 
 BUILDS (newest first; CRC32 of the ROM)
+  59  35D7480E  2026-12-31  Item list: scrolling a very full bag (some 60 kinds of
+                            items and more) no longer mixes up the names, the
+                            title and the description. Only the display was
+                            wrong, never the items. Nothing else has changed.
   58  DF1F1715  2026-12-31  Achievements: the Config screen no longer shows
                             for a moment before the list appears. Nothing
                             else has changed.

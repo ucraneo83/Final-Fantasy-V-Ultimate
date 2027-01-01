@@ -48,6 +48,8 @@ VWF_Q_SIZE      = $0400
 VWF_LONG        = $ff00                 ; full name being drawn (64 codes)
 
 VWF_RUNS        = 96
+VWF_HOLD_MAX    = 6
+VWF_LONG_RUN    = 12                    ; tiles: longer than any name in a list
 ICON_FIRST      = $e3                   ; the item and magic icons
 ICON_LAST       = $f4
 ICON_GAP        = 2
@@ -61,6 +63,9 @@ VWF_COLUMN      = $1e                   ; english strings: $1e n = column n
 VWF_FIELDLEN    = $1d                   ; english labels: $1d n = the next run's
                                         ; field is n cells (its japanese text)
 V_FIELD         = $e67e                 ; (a free word after VWF_MAP)
+V_HOLD          = $e676                 ; (after VWF_MAP's 278) frames the tiles wait
+                                        ; for the tilemap that shows them; menu-main.asm's
+                                        ; nmi clears it when it sends one
 V_PADS          = $e79e                 ; (and one after VWF_DIRTY) blanks of
                                         ; the string after a run that its
                                         ; full name took
@@ -130,6 +135,7 @@ V_PROSE         = VWF_VAR + 62          ; not 0: digits and marks are letters to
         stz     V_QHEAD
         stz     V_QTAIL
         stz     V_PROSE
+        stz     V_HOLD
         lda     #VWF_POOL
         sta     V_POOLN
         lda     $0143                   ; menu state ($43, menu dp $0100)
@@ -737,10 +743,21 @@ EntryOfs:
         jsr     SweepMaps               ; pool short: keep what is on screen
         jsr     AllocRun
         bcs     :+
-        jsl     VwfInit_ext             ; still short: start over
+; still short (a full bag: 22 names, the title and two descriptions, the old one
+; and the new): the text this run covers goes first. Never start over with text
+; on screen: its tiles would be given to other words
+        lda     V_NT
+        pha
+        stz     V_NT
+        lda     #$ffff
+        sta     V_ENT
+        jsr     WriteCells
+        pla
+        sta     V_NT
+        jsr     SweepMaps
         jsr     AllocRun
         bcs     :+
-        rts
+        rts                             ; (no room at all: blank)
 :       jsr     Render
         jsr     WriteCells
         rts
@@ -857,6 +874,8 @@ VWF_MAPS_END    = $7000
         tax
         cpx     #VWF_RUNS * 8
         bne     @run
+        lda     #VWF_HOLD_MAX           ; the screen may still show what was
+        sta     V_HOLD                  ; freed: new tiles go with the new tilemap
         rts
 .endproc
 
@@ -912,8 +931,26 @@ VWF_MAPS_END    = $7000
         rts
 @have_rec:
         stx     V_ENT
+; a long run (a description's line) from the pool's end, the names from its
+; start: mixed, the free tiles lay in pieces too short for a line
+        lda     V_NT
+        cmp     #VWF_LONG_RUN
+        bcc     @first
+        ldx     V_POOLN
+        ldy     #0                      ; free tiles in a row
+@down:  dex
+        bmi     @fail
+        iny
+        lda     VWF_MAP,x
+        and     #$00ff
+        beq     :+
+        ldy     #0
+:       cpy     V_NT
+        bne     @down
+        stx     V_TILE
+        bra     @take
 ; first fit in the pool
-        ldx     #0
+@first: ldx     #0
 @start: txa
         clc
         adc     V_NT
@@ -929,7 +966,7 @@ VWF_MAPS_END    = $7000
         dey
         bne     @chk
 ; take it
-        ldx     V_ENT
+@take:  ldx     V_ENT
         lda     V_CELL
         sta     VWF_ENT + ENT_CELL,x
         lda     V_HASH
@@ -1237,8 +1274,12 @@ VWF_MAPS_END    = $7000
         pea     $7e7e
         plb
         plb
-        jsl     VwfSendQueue
-        ply
+        lda     V_HOLD
+        beq     :+
+        dec     V_HOLD
+        bne     @wait
+:       jsl     VwfSendQueue
+@wait:  ply
         plx
         pla
         plb

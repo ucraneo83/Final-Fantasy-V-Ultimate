@@ -3172,3 +3172,26 @@ and looked at, beside the original's and, where in doubt, Advance's.
 - New case: open_achievements (fails on build 57).
 - **Suite**: 88 of 88 cases; Snes9x power-on, old save and last battle pass; the original
   still builds as C1BC267D.
+
+## A full bag garbled the Item list (build 59, 2026-12-31)
+
+- Found with the save made for the user (every item in the bag): some 35 rows down the
+  names, the title bar and the description were pieces of other texts until the screen
+  was left. The menu's text has 278 tiles; 22 names, the title and the old and the new
+  description together need more, and PlaceRun then started over (VwfInit_ext) with
+  the old text still on screen, so its tiles went to other words.
+- Now (ex/vwf_menu.asm): the text about to be covered is blanked and its tiles freed
+  first; lines longer than any name (12 tiles) come from the pool's far end, so the
+  names no longer leave gaps too short for them; if there is still no room the run stays
+  blank, nothing else is touched.
+- After tiles were recycled the new ones wait for the tilemap that shows them (V_HOLD,
+  6 frames at most; the nmi in menu-main.asm clears it): for one frame the old
+  cells showed new letters.
+- Checked on Snes9x: six shuffled bags of every item, each row down and up, 38 pages a
+  bag against the same page freshly opened: all the same but for one shadow pixel
+  beside some names (it was there before). The widest names, 75 rows frame by frame: no
+  foreign letters. Equip's lists and a shop's Sell list with the same bag were never
+  wrong. All 83 pictures of the menu tour as on build 58.
+- New case: bag_full (fails on build 58).
+- **Suite**: 89 of 89 cases; Snes9x power-on, old save and last battle pass; the original
+  still builds as C1BC267D.

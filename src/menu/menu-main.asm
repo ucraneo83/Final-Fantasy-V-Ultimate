@@ -13301,6 +13301,9 @@ _fb0c:  phb
         and #$01
         sta f:hMDMAEN
         stz $7511
+.if ULTIMATE
+        stz $e676       ; V_HOLD (ex/vwf_menu.asm): the text tiles may go
+.endif
 @fbe7:
 .if ULTIMATE
         jsl     VwfNmi_ext              ; proportional text tiles
